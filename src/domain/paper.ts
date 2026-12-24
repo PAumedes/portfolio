@@ -51,15 +51,19 @@ export function parsePaper(json: string): Result<Paper> {
   if (direction !== 'horizontal' && direction !== 'vertical') {
     return fail('A paper direction is "horizontal" or "vertical"');
   }
-  if (!Array.isArray(stops)) return fail('A paper needs a list of stops');
+  const parsed = parseStops(stops);
+  return parsed.ok ? createPaper(direction, parsed.value) : parsed;
+}
 
-  const parsed: Stop[] = [];
-  for (const item of stops as unknown[]) {
+function parseStops(data: unknown): Result<Stop[]> {
+  if (!Array.isArray(data)) return fail('A paper needs a list of stops');
+  const stops: Stop[] = [];
+  for (const item of data as unknown[]) {
     const stop = parseStop(item);
     if (!stop.ok) return stop;
-    parsed.push(stop.value);
+    stops.push(stop.value);
   }
-  return createPaper(direction, parsed);
+  return ok(stops);
 }
 
 function parseStop(data: unknown): Result<Stop> {
