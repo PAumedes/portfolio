@@ -2,6 +2,21 @@ import js from '@eslint/js';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
+/** An import path that goes through one of these folders. */
+function folders(names) {
+  return `(^|/)(${names})(/|$)`;
+}
+
+/** An import path that resolves to src/index.ts. */
+const ENTRY_POINT = '(^|/)index(\\.[jt]sx?)?$|(^|/)\\.\\./?$';
+
+function layer(name, patterns) {
+  return {
+    files: [`src/${name}/**`],
+    rules: { '@typescript-eslint/no-restricted-imports': ['error', { patterns }] },
+  };
+}
+
 export default defineConfig(
   globalIgnores(['dist/', '.wrangler/', 'docs/', 'worker-configuration.d.ts']),
   js.configs.recommended,
@@ -22,46 +37,37 @@ export default defineConfig(
 
   // Layer rules (docs/ARCHITECTURE.md): dependencies point inwards.
   {
-    files: ['src/domain/**'],
+    // A dynamic import or an `import()` type would slip past the import rules below.
+    files: ['src/{domain,data,web}/**'],
     rules: {
-      'no-restricted-imports': [
+      'no-restricted-syntax': [
         'error',
-        {
-          patterns: [{ regex: '^(?!\\./)', message: 'domain/ imports only from domain/.' }],
-        },
+        { selector: 'ImportExpression', message: 'Import statically, so the layer rules apply.' },
+        { selector: 'TSImportType', message: 'Use import type, so the layer rules apply.' },
       ],
     },
   },
-  {
-    files: ['src/data/**'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['**/web/**', '**/admin/**', '**/media/**'],
-              message: 'data/ may use domain/ only.',
-            },
-          ],
-        },
-      ],
+  layer('domain', [
+    { regex: '^(?!\\./)|/\\.\\.(/|$)', message: 'domain/ imports only from domain/.' },
+  ]),
+  layer('data', [
+    { regex: folders('web|admin|media|client'), message: 'data/ may use domain/ only.' },
+    { regex: '^cloudflare:', message: 'data/ is handed its bindings.' },
+    { regex: ENTRY_POINT, message: 'Nothing imports the entry point.' },
+  ]),
+  layer('web', [
+    {
+      regex: folders('data'),
+      allowTypeImports: true,
+      message: 'web/ may import types from data/, not code: index.ts wires it in.',
     },
-  },
+    { regex: folders('media|admin'), message: 'web/ does not reach into media/ or admin/.' },
+    { regex: '^cloudflare:', message: 'web/ does not reach Cloudflare directly.' },
+    { regex: ENTRY_POINT, message: 'Nothing imports the entry point.' },
+  ]),
   {
     files: ['src/web/**'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['**/media/**', '**/admin/**', 'cloudflare:*'],
-              message: 'web/ does not reach Cloudflare storage directly; index.ts wires it in.',
-            },
-          ],
-        },
-      ],
       '@typescript-eslint/no-restricted-types': [
         'error',
         {
@@ -70,6 +76,29 @@ export default defineConfig(
             R2Bucket: 'Storage belongs to media/.',
             Env: 'Bindings are wired in index.ts.',
           },
+        },
+      ],
+    },
+  },
+
+  // Every test runs, every time.
+  {
+    files: ['test/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'MemberExpression[property.name=/^(only|skip|skipIf|runIf|todo)$/]',
+          message: 'No focused, skipped or pending tests.',
+        },
+        {
+          selector:
+            'CallExpression[callee.name=/^(it|test|describe)$/] > ObjectExpression > Property[key.name=/^(only|skip|todo)$/]',
+          message: 'No focused, skipped or pending tests.',
+        },
+        {
+          selector: 'CallExpression[callee.name="skip"]',
+          message: 'No focused, skipped or pending tests.',
         },
       ],
     },
