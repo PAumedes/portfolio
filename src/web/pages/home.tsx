@@ -1,8 +1,7 @@
 import type { StoredPhoto, StoredSeries } from '../../data/rows';
 import { localisedPath } from '../../domain/language';
 import { isGraded, isLight } from '../../domain/paper';
-import { openingPhotos } from '../../domain/photo';
-import type { Layout } from '../../domain/series';
+import { openingOf, type Opening } from '../../domain/opening';
 import { CreditSummary } from '../credits';
 import { htmlDocument } from '../document';
 import { photoLook } from '../looks';
@@ -12,24 +11,16 @@ import { seriesUrl } from '../urls';
 import type { SiteView } from '../view';
 import { NAME, WORDS } from '../words';
 
-interface Scene {
+interface Scene extends Opening<StoredPhoto> {
   readonly series: StoredSeries;
-  readonly photos: readonly StoredPhoto[];
-  readonly layout: Layout;
-}
-
-/** The opening of one series. A `pair` needs two photos and shows two; `framed` shows all. */
-function sceneOf(series: StoredSeries): Scene | null {
-  const opening = openingPhotos(series.photos);
-  if (opening.length === 0) return null;
-  const layout = series.layout === 'pair' && opening.length < 2 ? 'single' : series.layout;
-  const shown = { cover: 1, single: 1, pair: 2, framed: opening.length }[layout];
-  return { series, layout, photos: opening.slice(0, shown) };
 }
 
 export function homePage(view: SiteView, rack: readonly StoredSeries[]) {
   const words = WORDS[view.language];
-  const scenes = rack.flatMap((series) => sceneOf(series) ?? []);
+  const scenes = rack.flatMap((series) => {
+    const opening = openingOf(series.layout, series.photos);
+    return opening ? [{ series, ...opening }] : [];
+  });
   const [first] = scenes;
   return htmlDocument(
     view,
