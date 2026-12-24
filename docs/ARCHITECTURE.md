@@ -64,3 +64,4 @@ Deleting a series removes its photos and credits, and their files in R2. Deletin
 4. Every phase is reviewed by a separate adversarial reviewer before the pull request is opened.
 5. Lint, types, format and tests must pass. No skipped tests, no `any`, no lint suppressions without a reason beside them.
 6. Warn rather than block in the admin, unless saving would break the site.
+7. Expected failures (bad input, a taken slug) are returned as `Result` values; exceptions are for bugs, broken infrastructure and corrupt stored data.
