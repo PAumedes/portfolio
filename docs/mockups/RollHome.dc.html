@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Seamless 2 home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit;text-decoration:underline;text-underline-offset:5px}
+a:focus-visible,button:focus-visible{outline:2px solid currentColor;outline-offset:-5px}
+@keyframes drop{0%{clip-path:inset(0 var(--r) 100% var(--l))}55%{clip-path:inset(0 var(--r) 0 var(--l))}100%{clip-path:inset(0)}}
+@keyframes develop{from{opacity:0}}
+.scene{position:absolute;inset:0;overflow:hidden}
+.scene h1,.scene h2{position:absolute;left:44px;top:34px;margin:0;font-weight:500;font-size:132px;line-height:.86;letter-spacing:-.06em}
+.scene img{display:block;object-fit:cover}
+.roll{flex:1 1 0;min-width:0;height:48px;padding:0 14px;border:0;text-align:left;font:400 16px 'Host Grotesk',sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden}
+.roll:hover{text-decoration:underline;text-underline-offset:4px}
+@media (prefers-reduced-motion:reduce){.scene,.scene img{animation:none!important}}
+</style>
+</helmet>
+<div style="height: 100vh; min-height: 640px; display: flex; flex-direction: column; font-family: 'Host Grotesk', sans-serif; font-size: 16px; line-height: 1.4; background: {{paper}}; color: {{ink}}">
+
+<div role="group" aria-label="Choose a series" style="flex: 0 0 48px; display: flex">
+<button type="button" class="roll" onClick="{{p0}}" aria-pressed="{{on0}}" style="background: #fde9fb; color: #a3125f">Lilac</button>
+<button type="button" class="roll" onClick="{{p1}}" aria-pressed="{{on1}}" style="background: linear-gradient(90deg, #b0c8a6 50%, #ead9b1 50%); color: #7a0d0a">Mint, butter</button>
+<button type="button" class="roll" onClick="{{p2}}" aria-pressed="{{on2}}" style="background: #7d2f31; color: #ffd9cf">Gloss</button>
+<button type="button" class="roll" onClick="{{p3}}" aria-pressed="{{on3}}" style="background: #e6e5e3; color: #14110f">Tailoring</button>
+<button type="button" class="roll" onClick="{{p4}}" aria-pressed="{{on4}}" style="background: #a09993; color: #14110f">Grey</button>
+<button type="button" class="roll" onClick="{{p5}}" aria-pressed="{{on5}}" style="background: #023867; color: #ffffff">Coast</button>
+<button type="button" class="roll" onClick="{{p6}}" aria-pressed="{{on6}}" style="background: #6b2412; color: #fbe6bd">City</button>
+</div>
+
+<main style="position: relative; flex: 1 1 0; min-height: 0">
+<section class="scene" aria-label="Lilac" style="--l: 0%; --r: 85.7%; z-index: {{z0}}; animation: {{a0}}; background: #fde9fb; color: #a3125f">
+<img src="/_blob/0f439c76136d9e8e9dba2fb8ff19cb97" alt="Beauty portrait on lilac paper, magenta lips, hair blowing across the face" style="width: 100%; height: 100%; object-position: 50% 0; animation: {{d0}}">
+<h1 style="left: 55.5%; top: 48px; font-size: 10.4vw; mix-blend-mode: multiply">Patricio<br>Aumedes</h1>
+</section>
+<section class="scene" aria-label="Mint and butter" style="--l: 14.3%; --r: 71.4%; z-index: {{z1}}; animation: {{a1}}; background: linear-gradient(90deg, #b0c8a6 50%, #ead9b1 50%); color: #8c0f0b">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))"><img src="/_blob/536cea8cf02225916edc2ca6981d9eb7" alt="Beauty portrait on mint paper, face painted pink and green with red lips" style="width: 100%; aspect-ratio: 2 / 3; animation: {{d1}}"><img src="/_blob/58124a1f39b1c6a6c82033dc6b0d710f" alt="Beauty portrait on butter yellow paper, gold eyeshadow, hands framing the face" style="width: 100%; aspect-ratio: 2 / 3; animation: {{d1}}"></div>
+<h2 style="top: 20px; font-size: 84px">Mint</h2><h2 style="top: 20px; font-size: 84px; left: calc(50% + 44px); color: #5b2420">Butter</h2>
+</section>
+<section class="scene" aria-label="Gloss" style="--l: 28.6%; --r: 57.1%; z-index: {{z2}}; animation: {{a2}}; background: #7d2f31; color: #ffd9cf">
+<div style="position: absolute; right: 0; top: 0; height: 100%; display: flex"><img src="/_blob/40f6dad7825992280c6144c0ac50308f" alt="Frontal close-up with rose eyeshadow and glossy lips" style="height: 100%; aspect-ratio: 2 / 3; animation: {{d2}}"><img src="/_blob/3845552f1fdc8d25566e975695ad1f67" alt="Three-quarter close-up of the same look, highlight on the cheek" style="height: 100%; aspect-ratio: 2 / 3; animation: {{d2}}"></div>
+<h2>Gloss</h2>
+</section>
+<section class="scene" aria-label="Tailoring" style="--l: 42.9%; --r: 42.9%; z-index: {{z3}}; animation: {{a3}}; background: linear-gradient(180deg, #e7e6e4 0%, #e6e5e3 35%, #e2e1df 60%, #dedddb 80%, #d2cdc9 100%); color: #14110f">
+<img src="/_blob/818d12d7f6e0bc973e7b5dfc64a126d2" alt="Model arched backwards on a studio floor in a black blazer, tights and heels" style="position: absolute; right: 0; bottom: 0; height: 100%; aspect-ratio: 3 / 2; mask-image: linear-gradient(90deg, transparent, #000 4%); -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%); animation: {{d3}}">
+<h2>Tailoring</h2>
+</section>
+<section class="scene" aria-label="Grey" style="--l: 57.1%; --r: 28.6%; z-index: {{z4}}; animation: {{a4}}; background: linear-gradient(180deg, #b2aba5 0%, #bcb5af 20%, #c0b9b3 45%, #b9b2ac 70%, #a29b95 100%); color: #14110f">
+<div style="position: absolute; inset: 0 50% 0 0; background: linear-gradient(180deg, #857e78 0%, #908983 25%, #88817b 50%, #726d69 70%, #585451 100%)"></div>
+<img src="/_blob/e02d7450d75d405bd4653dd74897280a" alt="Black and white portrait of a blonde model in a black tank top" style="position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 100%; aspect-ratio: 2 / 3; mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); animation: {{d4}}">
+<h2>Grey</h2>
+</section>
+<section class="scene" aria-label="Coast" style="--l: 71.4%; --r: 14.3%; z-index: {{z5}}; animation: {{a5}}; background: linear-gradient(180deg, #023867 0%, #023c68 18%, #02506b 38%, #026078 50%, #40818f 62%, #558f9c 74%, #6f9ea6 90%, #69979f 100%); color: #ffffff">
+<img src="/_blob/f388eb4bb8a7140e00ccd2dab3dc0caa" alt="Model in a white cut-out swimsuit against a deep blue sky" style="position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 100%; aspect-ratio: 2 / 3; mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent); animation: {{d5}}">
+<h2>Coast</h2>
+</section>
+<section class="scene" aria-label="City" style="--l: 85.7%; --r: 0%; z-index: {{z6}}; animation: {{a6}}; background: #6b2412; color: #fbe6bd">
+<div style="position: absolute; right: 0; bottom: 0; height: 88%; display: flex"><img src="/_blob/1133ff8c716133fa31e3c074a39591bc" alt="Low angle, white top and lace skirt, striped tower behind" style="height: 100%; aspect-ratio: 2 / 3; animation: {{d6}}"><img src="/_blob/e973419285098fcdae9684db16a3cf93" alt="Reclining on a stone wall in a white dress, red buildings behind" style="height: 100%; aspect-ratio: 4 / 5; animation: {{d6}}"></div>
+<h2>City</h2>
+</section>
+</main>
+
+<footer style="flex: 0 0 60px; box-sizing: border-box; padding: 0 44px; display: flex; align-items: center; gap: 32px">
+<a href="RollHome.dc.html" style="font-weight: 500">Patricio Aumedes</a>
+<p style="margin: 0 auto 0 0">{{credits}}</p>
+<nav aria-label="Main" style="display: flex; gap: 26px"><a href="SwatchWall.dc.html">All work</a><a href="SeamlessGallery.dc.html">This series</a><a href="#about">About</a><a href="#contact">Contact</a><a href="#es" lang="es">Español</a></nav>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { i: 0, prev: -1 }; }
+renderVals() {
+const s = [
+['#fde9fb', '#a3125f', 'Beauty. Makeup [name], hair [name], retouch [name]'],
+['#ead9b1', '#5b2420', 'Beauty. Makeup [name], hair [name], retouch [name]'],
+['#7d2f31', '#ffd9cf', 'Beauty. Makeup [name], retouch [name]'],
+['#d8d4d0', '#14110f', 'Model test. [Model], [agency], styling [name]'],
+['#a59e98', '#14110f', 'Model test. [Model], [agency], makeup [name]'],
+['#023867', '#ffffff', 'Editorial for [publication]. Styling [name]'],
+['#6b2412', '#fbe6bd', 'Editorial for [publication]. Styling [name]']
+];
+const { i, prev } = this.state;
+const out = { paper: s[i][0], ink: s[i][1], credits: s[i][2] };
+s.forEach((_, k) => {
+const moving = k === i && prev !== -1;
+out['z' + k] = k === i ? 3 : (k === prev ? 2 : 1);
+out['a' + k] = moving ? 'drop .95s cubic-bezier(.65,0,.15,1)' : 'none';
+out['d' + k] = moving ? 'develop .7s .6s backwards' : 'none';
+out['on' + k] = k === i;
+out['p' + k] = () => { if (k !== this.state.i) this.setState({ i: k, prev: this.state.i }); };
+});
+return out;
+}
+}
+</script>
+</body>
+</html>

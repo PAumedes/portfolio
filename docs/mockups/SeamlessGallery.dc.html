@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Seamless gallery</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit;text-decoration:underline;text-underline-offset:5px}
+a:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+</style>
+</helmet>
+<div style="width: 100%; overflow: hidden; background: #fde8fb; color: #a3125f; font-family: 'Host Grotesk', sans-serif; font-size: 18px; line-height: 1.45">
+
+<section style="background: linear-gradient(180deg, #fae2f8 0%, #fbe6f9 10%, #fde8fb 20%, #fde9fc 45%, #fce7fa 65%, #fbe3f9 80%, #f9e0f6 100%); position: relative; display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr)">
+<div style="padding: 28px 0 48px 48px; display: flex; flex-direction: column; justify-content: space-between">
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 28px">
+<a href="Main.dc.html" style="font-weight: 500">Patricio Aumedes</a><a href="SeamlessGallery.dc.html" aria-current="page" style="text-decoration: underline; text-underline-offset: 5px">Beauty</a><a href="Main.dc.html">Tests</a><a href="Main.dc.html">Editorial</a><a href="Main.dc.html">Contact</a>
+</nav>
+<div style="display: flex; flex-direction: column; gap: 40px">
+<h1 style="margin: 0; font-weight: 500; font-size: 13vw; line-height: 0.86; letter-spacing: -0.06em">Lilac</h1>
+<dl style="margin: 0; display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 6px 20px">
+<dt>Model</dt><dd style="margin: 0"><a href="#credits">[name]</a>, <a href="#credits">[agency]</a></dd>
+<dt>Makeup</dt><dd style="margin: 0"><a href="#credits">[name]</a></dd>
+<dt>Hair</dt><dd style="margin: 0"><a href="#credits">[name]</a></dd>
+<dt>Styling</dt><dd style="margin: 0"><a href="#credits">[name]</a></dd>
+<dt>Retouch</dt><dd style="margin: 0"><a href="#credits">[name or an outside retouch studio]</a></dd>
+</dl>
+</div>
+</div>
+<img src="/_blob/17af8bb33d616259df48bb1d43088828" alt="Profile beauty portrait on lilac paper, long hair over a bare shoulder" style="display: block; box-sizing: border-box; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; mask-image: linear-gradient(90deg, transparent, #000 2.5%); -webkit-mask-image: linear-gradient(90deg, transparent, #000 2.5%)">
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end">
+<img src="/_blob/565528593eee771247b6f6ed711f77f0" alt="Frontal beauty portrait on lilac paper with magenta lips and freckles" style="display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover">
+<img src="/_blob/6d42c52a011816ea01842a80b2f855d6" alt="Close crop of the same face, green eyes, freckles and magenta lips" style="display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover">
+</section>
+
+<img src="/_blob/0f439c76136d9e8e9dba2fb8ff19cb97" alt="Horizontal portrait on lilac paper, hair blowing across the face" style="display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover">
+
+<a href="Main.dc.html" style="display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 48px; background: #b0c8a6; color: #8c0f0b"><span style="font-weight: 500; font-size: 64px; line-height: 1; letter-spacing: -0.045em">Mint</span><span>Next series</span></a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3782}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

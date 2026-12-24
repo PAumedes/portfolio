@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Swatch wall</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+nav a:hover{text-decoration:underline;text-underline-offset:5px}
+a:focus-visible{outline:3px solid #000;outline-offset:-6px}
+.s{position:relative;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;padding:18px 20px;aspect-ratio:2/3;min-width:0;overflow:hidden}
+.w{grid-column:span 2;aspect-ratio:4/3}
+.s b{font-weight:500;font-size:40px;line-height:1;letter-spacing:-.045em}
+.s img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s}
+.on img,.s:hover img,.s:focus-visible img{opacity:1}
+.on:hover img,.on:focus-visible img{opacity:0}
+@media (prefers-reduced-motion:reduce){.s img{transition:none}}
+</style>
+</helmet>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); font-family: 'Host Grotesk', sans-serif; font-size: 16px; line-height: 1.35; background: #ffffff; color: #14110f">
+
+<header style="grid-column: span 3; box-sizing: border-box; padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; min-height: 0">
+<nav aria-label="Main" style="display: flex; gap: 26px"><a href="RollHome.dc.html">Home</a><a href="SwatchWall.dc.html" aria-current="page">All work</a><a href="#about">About</a><a href="#contact">Contact</a><a href="#es" lang="es">Español</a></nav>
+<h1 style="margin: 0 0 0 -8px; font-weight: 500; font-size: 12.6vw; line-height: 0.86; letter-spacing: -0.06em">Patricio<br>Aumedes</h1>
+</header>
+<a class="s" href="SeamlessGallery.dc.html" style="background: #b5cdad; color: #8c0f0b"><b>Mint</b><span>Beauty. Makeup [name]</span><img src="/_blob/536cea8cf02225916edc2ca6981d9eb7" alt="Pink and green painted face on mint paper"></a>
+<a class="s on" href="SeamlessGallery.dc.html" style="background: #066349; color: #ffe27a"><b>Emerald</b><span>Beauty. Makeup [name]</span><img src="/_blob/05986dd723cab5239861caec4345e938" alt="Green and gold eyeshadow with glossy red lips"></a>
+
+<a class="s on" href="SeamlessGallery.dc.html" style="background: #fbe4f9; color: #a3125f"><b>Lilac</b><span>Beauty. Makeup [name]</span><img src="/_blob/17af8bb33d616259df48bb1d43088828" alt="Profile beauty portrait on lilac paper"></a>
+<a class="s" href="SeamlessGallery.dc.html" style="background: #f3e6c1; color: #5b2420"><b>Butter</b><span>Beauty. Makeup [name]</span><img src="/_blob/58124a1f39b1c6a6c82033dc6b0d710f" alt="Gold eyeshadow on butter paper, hands framing the face"></a>
+<a class="s on" href="SeamlessGallery.dc.html" style="background: #7d2f31; color: #ffd9cf"><b>Gloss</b><span>Beauty. Makeup [name]</span><img src="/_blob/40f6dad7825992280c6144c0ac50308f" alt="Frontal close-up with rose eyeshadow and glossy lips"></a>
+<a class="s w" href="SeamlessGallery.dc.html" style="background: #fde9fb; color: #a3125f"><b>Lilac, wind</b><span>Beauty. Hair [name]</span><img src="/_blob/0f439c76136d9e8e9dba2fb8ff19cb97" alt="Horizontal portrait on lilac paper, hair blowing"></a>
+
+<a class="s w on" href="SeamlessGallery.dc.html" style="background: #e6e5e3; color: #14110f"><b>Tailoring</b><span>Model test. [Model], [agency]</span><img src="/_blob/818d12d7f6e0bc973e7b5dfc64a126d2" alt="Model arched backwards in tights and heels"></a>
+<a class="s" href="SeamlessGallery.dc.html" style="background: #0c5f74; color: #fff3dc"><b>Coast, rock</b><span>Editorial. Styling [name]</span><img src="/_blob/70a46a89ceaf47b505b45ea429f99030" alt="Cream bikini, leaning on a rock by the sea"></a>
+<a class="s on" href="SeamlessGallery.dc.html" style="background: #024b69; color: #ffffff"><b>Coast</b><span>Editorial. Styling [name]</span><img src="/_blob/f388eb4bb8a7140e00ccd2dab3dc0caa" alt="White swimsuit against a blue sky"></a>
+<a class="s" href="SeamlessGallery.dc.html" style="background: #1c2540; color: #f0b46a"><b>Coast, dusk</b><span>Editorial. Styling [name]</span><img src="/_blob/d106015d14fc46e4016e4bce2c3b56b1" alt="White knit dress at dusk by the sea"></a>
+
+<a class="s" href="SeamlessGallery.dc.html" style="background: #6b2412; color: #fbe6bd"><b>City, wall</b><span>Editorial. For [publication]</span><img src="/_blob/e973419285098fcdae9684db16a3cf93" alt="Reclining on a stone wall in a white dress"></a>
+<a class="s on" href="SeamlessGallery.dc.html" style="background: #2a5569; color: #ffffff"><b>City</b><span>Editorial. For [publication]</span><img src="/_blob/1133ff8c716133fa31e3c074a39591bc" alt="Low angle, white top and lace skirt, striped tower behind"></a>
+<a class="s" href="SeamlessGallery.dc.html" style="background: #2a2725; color: #ecdccb"><b>Coast, sun</b><span>Editorial. Styling [name]</span><img src="/_blob/4b7bb0cf136809c153221ac0a20d5429" alt="Sepia portrait against dark wood, eyes closed in the sun"></a>
+<a class="s w" href="SeamlessGallery.dc.html" style="background: #dedcda; color: #14110f"><b>Tailoring, floor</b><span>Model test. [Model], [agency]</span><img src="/_blob/e4b001ce0066a1079be96175bd2b4f96" alt="Model lying on a studio floor in a black blazer" style="object-position: 40% 50%"></a>
+
+<a class="s on" href="SeamlessGallery.dc.html" style="background: #a59e98; color: #14110f"><b>Grey</b><span>Model test. [Model], [agency]</span><img src="/_blob/e02d7450d75d405bd4653dd74897280a" alt="Black and white portrait, black tank top"></a>
+<a class="s" href="SeamlessGallery.dc.html" style="background: #b8506a; color: #ffffff"><b>Gloss, cheek</b><span>Beauty. Retouch [name]</span><img src="/_blob/3845552f1fdc8d25566e975695ad1f67" alt="Three-quarter close-up, highlight on the cheek"></a>
+<a class="s on" href="SeamlessGallery.dc.html" style="background: #fbe4f9; color: #a3125f"><b>Lilac, front</b><span>Beauty. Makeup [name]</span><img src="/_blob/565528593eee771247b6f6ed711f77f0" alt="Frontal portrait on lilac paper"></a>
+<a class="s" href="SeamlessGallery.dc.html" style="background: #a3125f; color: #ffe3f3"><b>Lilac, close</b><span>Beauty. Retouch [name]</span><img src="/_blob/6d42c52a011816ea01842a80b2f855d6" alt="Close crop, freckles and magenta lips"></a>
+<a class="s on" href="SeamlessGallery.dc.html" style="background: #d6d6d6; color: #14110f"><b>Tailoring, crouch</b><span>Model test. [Model], [agency]</span><img src="/_blob/73b6190c8563ac0d911b851ed231760d" alt="Model crouching in a black blazer and heels"></a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2160}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Swatch wall on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+.s{position:relative;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;padding:14px;height:292px;min-width:0;overflow:hidden}
+.w{grid-column:span 2}
+.s b{font-weight:500;font-size:30px;line-height:1;letter-spacing:-.045em}
+.s img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s}
+.on img{opacity:1}
+</style>
+</helmet>
+<div style="width: 390px; font-family: 'Host Grotesk', sans-serif; font-size: 16px; line-height: 1.35; background: #ffffff; color: #14110f">
+<header style="height: 232px; box-sizing: border-box; padding: 0 8px 18px 18px; display: flex; flex-direction: column; justify-content: space-between"><nav aria-label="Main" style="display: flex; justify-content: space-between"><a href="RollPhone.dc.html" style="padding: 11px 0">Home</a><a href="#menu" style="padding: 11px 12px">Menu</a></nav><h1 style="margin: 0 0 0 -4px; font-weight: 500; font-size: 88px; line-height: 0.86; letter-spacing: -0.06em">Patricio<br>Aumedes</h1></header>
+<div style="display: grid; grid-template-columns: repeat(2, 195px)">
+<a class="s" href="SeamlessGalleryPhone.dc.html" style="background: #b5cdad; color: #8c0f0b"><b>Mint</b><span>Beauty</span></a>
+<a class="s on" href="SeamlessGalleryPhone.dc.html" style="background: #066349; color: #ffe27a"><b>Emerald</b><span>Beauty</span><img src="/_blob/05986dd723cab5239861caec4345e938" alt="Green and gold eyeshadow with glossy red lips"></a>
+<a class="s on" href="SeamlessGalleryPhone.dc.html" style="background: #fbe4f9; color: #a3125f"><b>Lilac</b><span>Beauty</span><img src="/_blob/17af8bb33d616259df48bb1d43088828" alt="Profile beauty portrait on lilac paper"></a>
+<a class="s" href="SeamlessGalleryPhone.dc.html" style="background: #f3e6c1; color: #5b2420"><b>Butter</b><span>Beauty</span></a>
+<a class="s w on" href="SeamlessGalleryPhone.dc.html" style="background: #e6e5e3; color: #14110f"><b>Tailoring</b><span>Model test</span><img src="/_blob/818d12d7f6e0bc973e7b5dfc64a126d2" alt="Model arched backwards in tights and heels"></a>
+<a class="s" href="SeamlessGalleryPhone.dc.html" style="background: #1c2540; color: #f0b46a"><b>Coast, dusk</b><span>Editorial</span></a>
+<a class="s on" href="SeamlessGalleryPhone.dc.html" style="background: #024b69; color: #ffffff"><b>Coast</b><span>Editorial</span><img src="/_blob/f388eb4bb8a7140e00ccd2dab3dc0caa" alt="White swimsuit against a blue sky"></a>
+<a class="s on" href="SeamlessGalleryPhone.dc.html" style="background: #a59e98; color: #14110f"><b>Grey</b><span>Model test</span><img src="/_blob/e02d7450d75d405bd4653dd74897280a" alt="Black and white portrait, black tank top"></a>
+<a class="s" href="SeamlessGalleryPhone.dc.html" style="background: #a3125f; color: #ffe3f3"><b>Lilac, close</b><span>Beauty</span></a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1692}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

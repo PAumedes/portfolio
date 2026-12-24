@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { createSeries } from '../../src/domain/series';
+import { seriesInput } from '../support/builders';
+import { errorOf, valueOf } from '../support/result';
+
+describe('createSeries', () => {
+  it('makes an unpublished series, outside the rack, with a slug from the Spanish title', () => {
+    const series = valueOf(
+      createSeries(seriesInput({ title: { es: ' Sastrería ', en: 'Tailoring' } })),
+    );
+
+    expect(series).toMatchObject({
+      slug: 'sastreria',
+      title: { es: 'Sastrería', en: 'Tailoring' },
+      publication: null,
+      homePosition: null,
+      published: false,
+    });
+  });
+
+  it('keeps a given slug, so renaming does not break links', () => {
+    const input = seriesInput({ slug: 'first-name', title: { es: 'Otro', en: 'Other' } });
+
+    expect(valueOf(createSeries(input)).slug).toBe('first-name');
+  });
+
+  it('treats a blank publication as none', () => {
+    expect(valueOf(createSeries(seriesInput({ publication: '  ' }))).publication).toBeNull();
+    expect(valueOf(createSeries(seriesInput({ publication: ' Revista ' }))).publication).toBe(
+      'Revista',
+    );
+  });
+
+  it.each([
+    ['a blank Spanish title', { title: { es: ' ', en: 'Lilac' } }, 'title'],
+    ['a blank English title', { title: { es: 'Lila', en: '' } }, 'title'],
+    ['an unknown category', { category: 'wedding' }, 'category'],
+    ['an unknown layout', { layout: 'grid' }, 'layout'],
+    ['a negative home position', { homePosition: -1 }, 'home position'],
+    ['a fractional home position', { homePosition: 1.5 }, 'home position'],
+    ['a home position too large to store', { homePosition: 1e300 }, 'home position'],
+    ['an invalid slug', { slug: 'No Good' }, 'slug'],
+  ])('rejects %s', (_, overrides, message) => {
+    expect(errorOf(createSeries(seriesInput(overrides)))).toContain(message);
+  });
+});

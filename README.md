@@ -1,207 +1,46 @@
 # Portfolio
 
-A minimalist portfolio application with elegant image galleries, built with Laravel 13, Vue 3, and Docker.
+The website of Patricio Aumedes, fashion photographer: `patricioaumedes.ar`.
 
-## What This Is
+**Status: phase 1 of 5.** There is no visible site yet. What exists is the foundation: the
+rules of the site, its database, and a Worker that answers `/health` and shows a plain
+not-found page. It is not deployed. See [docs/PLAN.md](docs/PLAN.md) for what comes next.
 
-A clean, professional portfolio that displays your work with:
-- Multi-image galleries for each project (like Behance)
-- Click to view full project details
-- About page with your story
-- Contact form with notifications
-- Social media links (minimal footer)
-- Fast performance with optimized images (AVIF/WebP)
+It runs on Cloudflare Workers with Hono, D1 (database) and, from phase 3, R2 (photos).
 
-## Tech Stack
+## Run it
 
-- **Backend**: Laravel 13 + Laravel Octane (PHP 8.3)
-- **Frontend**: Vue 3 + TailwindCSS v4
-- **Database**: MySQL 8
-- **Cache**: Redis
-- **Everything**: Runs in Docker containers
+You need Node 22.24 or newer (see `.nvmrc`). No Cloudflare account is needed; everything
+runs locally.
 
-## Requirements
-
-Just install Docker:
-- **Docker Desktop** (Mac/Windows)
-- **Docker + Docker Compose** (Linux)
-
-That's it. You don't need PHP, Node, or MySQL installed locally.
-
-## Quick Start
-
-### 1. Get the Code
-
-```bash
-git clone <repository-url>
-cd portfolio
+```sh
+npm ci
+npm run db:migrate:local   # creates the local database
+npm run dev                # http://localhost:8787/health
 ```
 
-### 2. Check `.env` File
+## Test it
 
-The `.env` file is already in the repo. Just verify it exists:
-
-```bash
-ls .env
+```sh
+npm test         # tests, inside the Workers runtime against a local D1
+npm run check    # everything CI runs: lint, format, types, tests, build
 ```
 
-If missing, create it with your database and Redis credentials.
+`npm run format` fixes formatting.
 
-### 3. Start Everything
+## Where things are
 
-```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
-```
+| Path          | What                                              |
+| ------------- | ------------------------------------------------- |
+| `src/domain/` | Rules: colour, papers, series, credits, languages |
+| `src/data/`   | Database repositories                             |
+| `src/web/`    | Routes and pages of the public site               |
+| `migrations/` | Database schema                                   |
+| `test/`       | Tests, mirroring `src/`                           |
+| `docs/`       | Design, architecture, plan and mockups            |
 
-Wait 10 seconds for services to start. Then:
+The old Laravel version of this project is in the Git history; its last commit is `0bb225d`.
 
-```bash
-docker exec portfolio_app composer install
-docker exec portfolio_app php artisan key:generate
-docker exec portfolio_app php artisan migrate
-docker exec portfolio_app php artisan db:seed
-docker exec portfolio_node npm install
-```
+## Rights
 
-### 4. Open Your Browser
-
-- **Portfolio**: http://localhost:8000
-- **Admin**: http://localhost:8000/admin
-
-Done! Edit files and refresh to see changes (hot reload works automatically).
-
-**Note for WSL2 users**: Use port 8000 (direct app access). Port 8080 (nginx) has networking issues in WSL2.
-
-## Common Commands
-
-Run these from the project directory:
-
-### Backend (PHP/Laravel)
-
-```bash
-# Run tests
-docker exec portfolio_app php artisan test --parallel
-
-# Run one test
-docker exec portfolio_app php artisan test --filter=testName
-
-# Fix code formatting
-docker exec portfolio_app ./vendor/bin/pint
-
-# Run migrations
-docker exec portfolio_app php artisan migrate
-
-# Seed database
-docker exec portfolio_app php artisan db:seed
-```
-
-### Frontend (Vue/Node)
-
-```bash
-# Format code
-docker exec portfolio_node npm run format
-
-# Check for errors
-docker exec portfolio_node npm run lint
-
-# Build for production
-docker exec portfolio_node npm run build
-```
-
-### Database & Cache
-
-```bash
-# See what's in the database
-docker exec portfolio_db mysql -u portfolio_user -p${DB_PASSWORD} portfolio -e "SELECT * FROM works;"
-
-# Flush Redis cache
-docker exec portfolio_redis redis-cli flushall
-```
-
-## Development
-
-### Making Code Changes
-
-Just edit files. Your changes reload automatically:
-- **PHP files** → Reload automatically in Octane
-- **Vue files** → Hot reload in your browser
-- **CSS** → Recompile on save
-
-No container restart needed. Just refresh your browser.
-
-### After Changing Configuration
-
-If you modify `.env` or `config/` files, restart the app:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml restart app
-```
-
-### After Adding Packages
-
-If you update `composer.json` or `package.json`, rebuild:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
-```
-
-## Stop Everything
-
-```bash
-# Keep your database (just stop containers)
-docker compose -f docker-compose.yml -f docker-compose.dev.yml down
-
-# Remove everything including database (fresh start)
-docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v
-```
-
-## Project Structure
-
-```
-portfolio/
-├── app/                  # Backend logic (Models, Controllers, etc.)
-├── resources/
-│   ├── js/Pages/         # Vue pages
-│   ├── js/Components/    # Vue components
-│   └── css/              # Tailwind styles
-├── database/
-│   ├── migrations/       # Database schema
-│   └── seeders/          # Sample data
-├── docker/               # Dockerfile configs
-├── routes/web.php        # URL routes
-├── tests/                # Tests
-└── CLAUDE.md             # Developer notes
-```
-
-## How It Works
-
-1. User visits your portfolio at `http://localhost:8080`
-2. Nginx (web server) receives the request
-3. Laravel runs the request in Octane (very fast)
-4. Vue renders the page in the browser
-5. When you click a project, it shows the gallery with multiple images
-6. Images are automatically optimized (AVIF/WebP with fallbacks)
-
-No API. No JSON. Just direct server-to-browser rendering with Inertia.js.
-
-## Admin Panel
-
-Go to http://localhost:8000/admin to manage:
-- Projects (works) and their images
-- Contact form submissions
-- Notifications
-
-Login with your admin credentials.
-
-## Important
-
-⚠️ **After changing `.env` or config files**, restart the app:
-```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml restart app
-```
-
-Octane keeps your app in memory for speed, so changes need a restart.
-
-## Need Help?
-
-Check `CLAUDE.md` for detailed developer docs, testing, deployment, and architecture decisions.
+All rights reserved.
