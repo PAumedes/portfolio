@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { createPhoto } from '../../src/domain/photo';
+import { photoInput } from '../support/builders';
+import { errorOf, valueOf } from '../support/result';
+
+describe('createPhoto', () => {
+  it('starts as plain paper on the wall, with no tile title or colours of its own', () => {
+    expect(valueOf(createPhoto(photoInput()))).toMatchObject({
+      startsDeveloped: false,
+      title: null,
+      paper: null,
+      ink: null,
+    });
+  });
+
+  it('accepts alt text that is still empty', () => {
+    expect(createPhoto(photoInput({ alt: { es: '', en: '' } })).ok).toBe(true);
+  });
+
+  it.each([
+    ['an empty storage key', { storageKey: '' }, 'storage key'],
+    ['a zero width', { width: 0 }, 'size'],
+    ['a fractional height', { height: 10.5 }, 'size'],
+    ['a tile title in one language only', { title: { es: 'Frente', en: ' ' } }, 'title'],
+  ])('rejects %s', (_, overrides, message) => {
+    expect(errorOf(createPhoto(photoInput(overrides)))).toContain(message);
+  });
+});
