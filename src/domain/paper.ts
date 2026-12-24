@@ -17,9 +17,11 @@ export interface Paper {
 
 const CSS_ANGLE: Record<Direction, string> = { horizontal: '90deg', vertical: '180deg' };
 const MINIMUM_CONTRAST = 4.5;
+const MAXIMUM_STOPS = 16;
 
 export function createPaper(direction: Direction, stops: readonly Stop[]): Result<Paper> {
   if (stops.length === 0) return fail('A paper needs at least one colour stop');
+  if (stops.length > MAXIMUM_STOPS) return fail(`A paper takes at most ${MAXIMUM_STOPS} stops`);
   let previous = 0;
   for (const { position } of stops) {
     if (!(position >= 0 && position <= 100)) return fail('Stop positions go from 0 to 100');

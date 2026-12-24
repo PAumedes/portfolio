@@ -43,6 +43,13 @@ describe('paper', () => {
     expect(paper.stops).toHaveLength(1);
   });
 
+  it('takes up to 16 stops', () => {
+    const stops = (count: number) => Array.from({ length: count }, () => stop('#000000', 0));
+
+    expect(createPaper('vertical', stops(16)).ok).toBe(true);
+    expect(errorOf(createPaper('vertical', stops(17)))).toContain('16');
+  });
+
   it.each([
     ['no stops', []],
     ['a position below 0', [stop('#000000', -1)]],
