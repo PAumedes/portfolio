@@ -24,18 +24,35 @@ function insertSeries(overrides: Record<string, string> = {}) {
     position: '0',
     ...overrides,
   };
+  return insert('series', columns);
+}
+
+/** Values are SQL literals, so that a test can write what no repository would. */
+function insert(table: string, columns: Record<string, string>) {
   return run(
-    `INSERT INTO series (${Object.keys(columns).join()}) VALUES (${Object.values(columns).join()})`,
+    `INSERT INTO ${table} (${Object.keys(columns).join()})
+     VALUES (${Object.values(columns).join()})`,
   );
 }
 
-const insertPhoto = (seriesId = 1, key = 'photos/1', extra = { columns: '', values: '' }) =>
-  run(`INSERT INTO photo (series_id, storage_key, width, height, alt_es, alt_en, position${extra.columns})
-       VALUES (${seriesId}, '${key}', 2, 3, '', '', 0${extra.values})`);
-const insertPerson = (slug = 'ana') =>
-  run(`INSERT INTO person (id, name, slug) VALUES (1, 'Ana', '${slug}')`);
-const insertCredit = (role = 'model') =>
-  run(`INSERT INTO credit (series_id, person_id, role, position) VALUES (1, 1, '${role}', 0)`);
+function insertPhoto(overrides: Record<string, string> = {}) {
+  return insert('photo', {
+    series_id: '1',
+    storage_key: "'photos/1'",
+    width: '2',
+    height: '3',
+    alt_es: "''",
+    alt_en: "''",
+    position: '0',
+    ...overrides,
+  });
+}
+
+const insertPerson = (name = 'Ana') =>
+  run(`INSERT INTO person (id, name, slug) VALUES (1, '${name}', 'ana')`);
+const insertCredit = (role = 'model', position = 0) =>
+  run(`INSERT INTO credit (series_id, person_id, role, position)
+       VALUES (1, 1, '${role}', ${position})`);
 
 describe('schema', () => {
   it('fills in a series as unpublished, outside the rack and dated', async () => {
@@ -56,9 +73,14 @@ describe('schema', () => {
     ['position', { position: '-1' }],
     ['ink', { ink: "'red'" }],
     ['paper that is not JSON', { paper: "'red'" }],
-    ['empty title', { title_es: "''" }],
+    ['empty Spanish title', { title_es: "''" }],
+    ['empty English title', { title_en: "''" }],
   ])('refuses a series with a bad %s', async (_, overrides) => {
     await expect(insertSeries(overrides)).rejects.toThrow('CHECK constraint');
+  });
+
+  it('does not coerce types', async () => {
+    await expect(insertSeries({ position: '1.5' })).rejects.toThrow('cannot store REAL');
   });
 
   it('refuses two series with one slug', async () => {
@@ -68,7 +90,23 @@ describe('schema', () => {
   });
 
   it('refuses a photo of a series that does not exist', async () => {
-    await expect(insertPhoto(99)).rejects.toThrow('FOREIGN KEY constraint');
+    await expect(insertPhoto({ series_id: '99' })).rejects.toThrow('FOREIGN KEY constraint');
+  });
+
+  it.each([
+    ['storage key', { storage_key: "''" }],
+    ['width', { width: '0' }],
+    ['height', { height: '0' }],
+    ['position', { position: '-1' }],
+    ['developed flag', { starts_developed: '2' }],
+    ['paper that is not JSON', { paper: "'red'" }],
+    ['ink', { ink: "'red'" }],
+    ['Spanish tile title without an English one', { title_es: "'Frente'" }],
+    ['English tile title without a Spanish one', { title_en: "'Front'" }],
+  ])('refuses a photo with a bad %s', async (_, overrides) => {
+    await insertSeries();
+
+    await expect(insertPhoto(overrides)).rejects.toThrow('CHECK constraint');
   });
 
   it('refuses a repeated storage key', async () => {
@@ -78,12 +116,15 @@ describe('schema', () => {
     await expect(insertPhoto()).rejects.toThrow('UNIQUE constraint');
   });
 
-  it('refuses half a tile title', async () => {
+  it('refuses a person without a name', async () => {
+    await expect(insertPerson('')).rejects.toThrow('CHECK constraint');
+  });
+
+  it('refuses a negative credit position', async () => {
     await insertSeries();
+    await insertPerson();
 
-    const half = { columns: ', title_es', values: ", 'Frente'" };
-
-    await expect(insertPhoto(1, 'photos/1', half)).rejects.toThrow('CHECK constraint');
+    await expect(insertCredit('model', -1)).rejects.toThrow('CHECK constraint');
   });
 
   it('refuses an unknown role, or the same credit twice', async () => {

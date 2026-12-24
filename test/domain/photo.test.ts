@@ -13,6 +13,12 @@ describe('createPhoto', () => {
     });
   });
 
+  it('trims the alt text', () => {
+    const input = photoInput({ alt: { es: '  Retrato ', en: '\nPortrait\t' } });
+
+    expect(valueOf(createPhoto(input)).alt).toEqual({ es: 'Retrato', en: 'Portrait' });
+  });
+
   it('accepts alt text that is still empty', () => {
     expect(createPhoto(photoInput({ alt: { es: '', en: '' } })).ok).toBe(true);
   });

@@ -37,6 +37,19 @@ describe('people repository', () => {
     expect(await people.findBySlug('ana-maria')).toMatchObject({ url: 'https://example.com/am' });
   });
 
+  it('leaves everyone else alone when updating or deleting one person', async () => {
+    const ana = valueOf(await people.create(person('Ana')));
+    await people.create(person('Berta'));
+    const carla = valueOf(await people.create(person('Carla')));
+    const berta = await people.findBySlug('berta');
+
+    valueOf(await people.update(ana, person('Ana Maria', 'https://example.com/am')));
+    valueOf(await people.delete(carla));
+
+    expect(await people.findBySlug('berta')).toEqual(berta);
+    expect(await people.findBySlug('ana-maria')).toMatchObject({ id: ana });
+  });
+
   it('refuses to update onto the slug of someone else', async () => {
     await people.create(person('Ana'));
     const id = valueOf(await people.create(person('Berta')));

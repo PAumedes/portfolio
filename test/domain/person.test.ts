@@ -22,12 +22,18 @@ describe('createPerson', () => {
     expect(valueOf(createPerson({ name: 'Ana', url: ' ' })).url).toBeNull();
   });
 
-  it.each(['javascript:alert(1)', 'data:text/html,x', 'example.com', 'https://', 'http:// x'])(
-    'rejects %j as a web address, because it becomes a link',
-    (url) => {
-      expect(errorOf(createPerson({ name: 'Ana', url }))).toContain('http');
-    },
-  );
+  it.each([
+    'javascript:alert(1)',
+    'javascript:alert(1)//http://x',
+    'data:text/html,x',
+    'example.com',
+    'https://',
+    'http:// x',
+    'https://example.com/a b',
+    'https://example.com/\n<script>',
+  ])('rejects %j as a web address, because it becomes a link', (url) => {
+    expect(errorOf(createPerson({ name: 'Ana', url }))).toContain('http');
+  });
 
   it('rejects a blank name even when the slug is given', () => {
     expect(errorOf(createPerson({ name: '  ', slug: 'ana' }))).toContain('name');

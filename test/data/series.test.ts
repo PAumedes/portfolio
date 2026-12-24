@@ -172,6 +172,29 @@ describe('writing a series', () => {
     expect(updated).not.toBe('2000-01-01 00:00:00');
   });
 
+  it('leaves other series alone when updating or deleting one', async () => {
+    const one = await add('One');
+    await add('Two');
+    const three = await add('Three');
+    const two = await repository.findPublishedBySlug('two');
+
+    valueOf(await repository.update(one, series('Uno', { published: true })));
+    valueOf(await repository.delete(three));
+
+    expect(await repository.findPublishedBySlug('two')).toEqual(two);
+    expect(await slugs(repository.listPublished())).toEqual(['uno', 'two']);
+  });
+
+  it('adds a series at the end even after a reorder', async () => {
+    const one = await add('One');
+    const two = await add('Two');
+    valueOf(await repository.reorder([two, one]));
+
+    await add('Three');
+
+    expect(await slugs(repository.listPublished())).toEqual(['two', 'one', 'three']);
+  });
+
   it('refuses to update onto the slug of another series', async () => {
     await add('Lilac');
     const id = await add('Mint');

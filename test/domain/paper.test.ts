@@ -93,6 +93,16 @@ describe('legibility', () => {
     expect(report.warning).toBe(false);
   });
 
+  it.each([
+    ['#9a6c5a', 4.4999999, true],
+    ['#7c7290', 4.5000006, false],
+  ])('puts the line at 4.5:1: %s on white is %d', (ink, contrast, warning) => {
+    const report = legibility(colour(ink), flatPaper(colour('#ffffff')));
+
+    expect(report.worstContrast).toBeCloseTo(contrast, 7);
+    expect(report.warning).toBe(warning);
+  });
+
   it('warns below 4.5:1', () => {
     const report = legibility(colour('#777777'), flatPaper(colour('#ffffff')));
 

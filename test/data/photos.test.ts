@@ -28,6 +28,30 @@ describe('photo repository', () => {
     expect(await keys()).toEqual(['photos/b', 'photos/a']);
   });
 
+  it('adds a photo at the end even after a reorder', async () => {
+    const first = await add('photos/1');
+    const second = await add('photos/2');
+    valueOf(await photos.reorder(id, [second, first]));
+
+    await add('photos/3');
+
+    expect(await keys()).toEqual(['photos/2', 'photos/1', 'photos/3']);
+  });
+
+  it('leaves other photos alone when updating or deleting one', async () => {
+    const first = await add('photos/1');
+    await add('photos/2');
+    const third = await add('photos/3');
+    const second = async () => (await allSeries.findPublishedBySlug('lilac'))?.photos[1];
+    const before = await second();
+
+    valueOf(await photos.update(first, photo('photos/1', { alt: { es: 'Otro', en: 'Other' } })));
+    valueOf(await photos.delete(third));
+
+    expect(await second()).toEqual(before);
+    expect(await keys()).toEqual(['photos/1', 'photos/2']);
+  });
+
   it('refuses a photo for a series that does not exist', async () => {
     expect(errorOf(await photos.add(99, photo('photos/1')))).toContain('No series');
   });
