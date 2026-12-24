@@ -21,8 +21,8 @@ await mkdir(OUTPUT, { recursive: true });
 /** CSS has no names for media queries yet, so the stylesheet's two are written in here. */
 const screens: Plugin = {
   name: 'screens',
-  setup({ onLoad }) {
-    onLoad({ filter: /site\.css$/ }, async ({ path }) => ({
+  setup(build) {
+    build.onLoad({ filter: /site\.css$/ }, async ({ path }) => ({
       loader: 'css',
       contents: (await readFile(path, 'utf8'))
         .replaceAll('(--upright)', UPRIGHT)

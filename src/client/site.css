@@ -205,10 +205,22 @@ img {
   container-type: inline-size;
 }
 
+.photos {
+  display: flex;
+  container-type: size;
+}
+
 .photos img {
+  flex: none;
   min-width: 0;
+  object-fit: cover;
   object-position: var(--focus);
   transition: opacity 0.4s;
+}
+
+/* Without its picture's box, a source would be an item of the row and take a share of its space. */
+.photos source {
+  display: none;
 }
 
 .photos img.late {
@@ -257,16 +269,29 @@ img {
   min-width: 0;
 }
 
+.bar-credits > div {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.bar-credits > [hidden] {
+  display: none;
+}
+
+.bar-title {
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 .bar-credits p {
   display: -webkit-box;
   overflow: hidden;
   margin: 0;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-}
-
-.bar-credits p[hidden] {
-  display: none;
 }
 
 .bare .bar {
@@ -278,17 +303,45 @@ img {
 }
 
 @media (min-width: 601px) {
+  /* The menu is only a wrapper here. */
+  .menu,
+  .menu:popover-open {
+    color: inherit;
+  }
+}
+
+/*
+ * Wide screens. The stage is filled by the photos, so a title shows only where one of them
+ * leaves paper beside it; --ratio and --ratios say how much that is.
+ */
+@media (--landscape) {
+  .scene {
+    container-type: size;
+  }
+
   .caption {
     position: absolute;
     z-index: 1;
     top: 26px;
-    right: 44px;
     left: 44px;
     pointer-events: none;
   }
 
-  .caption p,
-  .first .caption h2 {
+  .layout-single .caption {
+    width: calc(50cqw - (100cqh - var(--bar)) * var(--ratio) / 2 - 68px);
+  }
+
+  .layout-framed .caption {
+    width: calc(100cqw - min(76cqw, (100cqh - var(--bar)) * 0.88 * var(--ratios)) - 68px);
+  }
+
+  .caption p {
+    display: none;
+  }
+
+  .first .caption h2,
+  .layout-cover .caption h2,
+  .layout-pair .caption h2 {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -297,48 +350,28 @@ img {
     white-space: nowrap;
   }
 
-  .caption p {
-    display: none;
-  }
-
-  .layout-pair .caption h2 {
-    font-size: min(84px, 8vh, calc(50cqw / (var(--longest, 8) * 0.55)));
-  }
-
-  /* A gradient ends where the photos do, so the two meet; its last colour goes on under the bar. */
+  /* A gradient is as tall as the photos, so the two meet; its end colours go on beyond them. */
   .scene.graded {
-    background-color: var(--paper-end);
-    background-position: 0 var(--over, 0px);
-    background-size: 100% calc(100% - var(--over, 0px) - var(--bar));
-    background-repeat: no-repeat;
+    background: linear-gradient(to top, var(--paper-end) var(--bar), var(--paper-top) 0);
   }
 
-  .scene.graded::before {
-    position: absolute;
-    inset: 0 0 auto;
-    height: var(--over, 0px);
-    background: var(--paper-top);
-    content: '';
-  }
-
-  /* The menu is only a wrapper here. */
-  .menu,
-  .menu:popover-open {
-    color: inherit;
+  .scene.graded .photos {
+    background: var(--paper);
   }
 
   .photos {
     position: absolute;
     inset: var(--over, 0px) 0 var(--bar);
-    display: flex;
     align-items: flex-end;
-    container-type: size;
+  }
+
+  .photos picture {
+    display: contents;
   }
 
   .layout-cover .photos img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
   }
 
   .layout-single .photos {
@@ -346,10 +379,8 @@ img {
   }
 
   .layout-single .photos img {
-    flex: none;
     width: min(100cqw, calc(100cqh * var(--ratio)));
     height: 100cqh;
-    object-fit: cover;
     mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
   }
 
@@ -359,20 +390,18 @@ img {
 
   /* At least 78% of each photo stays in sight, so faces survive a short screen. */
   .layout-pair .photos img {
-    flex: none;
     width: min(50cqw, calc(100cqh / 0.78 * var(--ratio)));
     height: min(100cqh, calc(50cqw / var(--ratio)));
-    object-fit: cover;
   }
 
   .layout-framed .photos {
     justify-content: flex-end;
   }
 
+  /* Whole photos of one height, which leave at least 24% of the width to the paper. */
   .layout-framed .photos img {
-    flex: 0 1 auto;
-    width: calc(88cqh * var(--ratio));
-    height: 88cqh;
+    width: calc(min(88cqh, var(--room, 76cqw) / var(--ratios)) * var(--ratio));
+    height: min(88cqh, var(--room, 76cqw) / var(--ratios));
     object-fit: contain;
     object-position: bottom;
   }
@@ -380,7 +409,11 @@ img {
   /* The large name of an opening without a cover: a column of paper for it beside the photos. */
   .first.layout-single .photos,
   .first.layout-framed .photos {
-    left: 40%;
+    padding-left: 40%;
+  }
+
+  .first.layout-framed {
+    --room: 100cqw;
   }
 
   .first .masthead {
@@ -410,36 +443,88 @@ img {
   }
 }
 
-/* Upright screens wider than a phone: names go above the photos. */
-@media (min-width: 601px) and (max-aspect-ratio: 1/1) {
-  .first.layout-single,
-  .first.layout-framed,
-  .first.layout-pair {
-    --over: calc(11vw + 60px);
+/*
+ * Upright screens: one vertical photo, under a band of paper for the name or the title, which
+ * therefore never lies across a face or hair.
+ */
+@media (--upright) {
+  .scene {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: var(--bar);
   }
 
-  .first.layout-single .photos,
-  .first.layout-framed .photos {
-    left: 0;
+  .scene.graded-upright {
+    background: linear-gradient(to top, var(--paper-end) var(--bar), var(--paper-top) 0);
   }
 
-  .first.layout-single .masthead,
-  .first.layout-framed .masthead,
-  .first.layout-pair .masthead {
-    font-size: 11vw;
+  /* As tall as the whole photo and placed by its focus point, so it is cropped as the photo is. */
+  .scene.graded-upright picture {
+    --width: min(100cqw, calc(100cqh / 0.78 * var(--ratio)));
+    --height: min(100cqh, 100cqw / 0.78 / var(--ratio));
+    background: var(--paper);
+    background-position: var(--focus);
+    background-size: 100% max(var(--height), var(--width) / var(--ratio));
   }
 
-  .first:not(.layout-cover) .masthead br {
+  .caption {
+    flex: none;
+    padding: 20px 28px 16px;
+  }
+
+  .caption p,
+  .bar-title {
     display: none;
   }
 
-  .scene:not(.first).layout-framed {
-    --over: 140px;
+  .photos {
+    flex: 1;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 0;
   }
 
-  /* The photo keeps its full height here, so the title over it stays small. */
-  .layout-single .caption h2 {
-    font-size: min(84px, calc(100cqw / (var(--longest, 8) * 0.55)));
+  .photos picture {
+    display: flex;
+    flex: none;
+    justify-content: center;
+  }
+
+  .photos picture:not(:first-child) {
+    display: none;
+  }
+
+  /* It fills the space, but at least 78% of it stays in sight each way. */
+  .photos img {
+    width: min(100cqw, calc(100cqh / 0.78 * var(--ratio)));
+    height: min(100cqh, 100cqw / 0.78 / var(--ratio));
+  }
+}
+
+/* A tablet held upright: the large name is the band of the first paper. */
+@media (min-width: 601px) and (--upright) {
+  /* Room for the descenders of a large title above the photo. */
+  .caption {
+    padding-bottom: 28px;
+  }
+
+  .first .caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .scene .masthead {
+    position: static;
+    order: -1;
+    padding: 20px 28px 28px;
+    font-size: 11vw;
+  }
+
+  .scene .masthead br {
+    display: none;
   }
 }
 
@@ -463,6 +548,10 @@ img {
 }
 
 @media (max-width: 600px) {
+  .floor {
+    --bar: 0px;
+  }
+
   .rack {
     flex-basis: 44px;
   }
@@ -484,13 +573,10 @@ img {
   }
 
   .scene {
-    display: flex;
-    flex-direction: column;
     padding-top: 44px;
   }
 
   .caption {
-    flex: none;
     padding: 4px 20px 12px;
   }
 
@@ -499,47 +585,8 @@ img {
   }
 
   .caption p {
+    display: block;
     margin: 6px 0 0;
-  }
-
-  /* A gradient is as tall as a whole photo and ends with it; its first colour goes on above. */
-  .scene.graded-phone {
-    background-color: var(--paper-top);
-    background-position: bottom;
-    background-size: 100% calc(100vw / var(--ratio));
-    background-repeat: no-repeat;
-  }
-
-  .photos {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    justify-content: flex-end;
-    min-height: 0;
-    container-type: size;
-  }
-
-  .photos img {
-    flex: 0 1 auto;
-    width: 100%;
-    height: auto;
-    min-height: 0;
-    aspect-ratio: var(--ratio);
-    object-fit: cover;
-  }
-
-  .photos img:not(:first-child) {
-    display: none;
-  }
-
-  /*
-   * The top edge feathers into the paper only where the photo is whole: a cropped one may have
-   * hair at its edge, and a person is never feathered.
-   */
-  @container (max-aspect-ratio: 2 / 3) {
-    .scene:not(.layout-framed) .photos img {
-      mask-image: linear-gradient(180deg, transparent, #000 9%);
-    }
   }
 
   .masthead {
@@ -783,9 +830,14 @@ img {
 
 /* A series */
 
+/*
+ * The photo takes half the width at its own height. A gradient is as tall as the screen, not as
+ * the photo, so all of it shows behind the title.
+ */
 .series-head.has-lead {
   display: grid;
-  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background-attachment: fixed;
 }
 
 .series-title {
@@ -805,6 +857,20 @@ img {
   font-size: min(13vw, 188px, calc(100cqw / (var(--longest, 8) * 0.55)));
 }
 
+/* The title stays while the photo scrolls, where the screen is tall enough to hold it. */
+@media (min-width: 601px) and (min-height: 40rem) and (min-aspect-ratio: 1/1) {
+  .series-title {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    min-height: 100svh;
+  }
+
+  .series-title .display {
+    font-size: min(13vw, 188px, 16vh, calc(100cqw / (var(--longest, 8) * 0.55)));
+  }
+}
+
 .credits {
   display: grid;
   grid-template-columns: 110px minmax(0, 1fr);
@@ -817,15 +883,10 @@ img {
   overflow-wrap: anywhere;
 }
 
-/* The whole photo, no taller than the screen, so the title beside it is in sight. */
 .lead {
-  align-self: end;
-  justify-self: end;
-  width: auto;
-  max-width: 100%;
+  align-self: start;
+  width: 100%;
   height: auto;
-  max-height: 100vh;
-  max-height: 100svh;
   mask-image: linear-gradient(90deg, transparent, #000 2.5%);
 }
 
@@ -866,6 +927,12 @@ img {
   overflow-wrap: anywhere;
 }
 
+/* Beside a long title the words stay together. */
+.next-series > span:last-child {
+  flex: none;
+  white-space: nowrap;
+}
+
 @media (max-width: 600px) {
   .site-header {
     column-gap: 8px;
@@ -878,6 +945,7 @@ img {
 
   .series-head.has-lead {
     display: block;
+    background-attachment: scroll;
   }
 
   .series-title {
@@ -899,8 +967,6 @@ img {
   }
 
   .lead {
-    width: 100%;
-    max-height: none;
     mask-image: none;
   }
 
@@ -941,8 +1007,18 @@ img {
   font-size: 1.25rem;
 }
 
+.prose p {
+  text-wrap: pretty;
+}
+
 .prose h1 + p {
   margin-top: 32px;
+}
+
+/* With nothing else written this line is the page, so it is larger. */
+.prose .tagline {
+  font-size: 1.75rem;
+  text-wrap: balance;
 }
 
 .prose section {
@@ -971,6 +1047,10 @@ img {
 
   .prose h1 {
     font-size: 19cqw;
+  }
+
+  .prose .tagline {
+    font-size: 1.25rem;
   }
 }
 

@@ -87,6 +87,6 @@ describe('uprightPhoto', () => {
   });
 
   it('is nothing without photos', () => {
-    expect(uprightPhoto([], [])).toBeUndefined();
+    expect(uprightPhoto<ReturnType<typeof tall>>([], [])).toBeUndefined();
   });
 });

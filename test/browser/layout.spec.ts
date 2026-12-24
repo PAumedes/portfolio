@@ -29,7 +29,7 @@ const boxes = (page: Page, selector: string) =>
   );
 
 for (const size of SIZES) {
-  const desktop = size.width > 600;
+  const desktop = size.width > size.height;
 
   test.describe(`at ${size.width}x${size.height}`, () => {
     test.use({ viewport: size });
@@ -59,14 +59,16 @@ for (const size of SIZES) {
     test('the name stays off the photos of an opening without a cover', async ({ page }) => {
       for (const slug of ['menta-y-manteca', 'sastreria', 'ciudad']) {
         await openWith(page, slug);
-        if (!desktop) {
+        if (size.width <= 600) {
           await expect(page.locator('.masthead')).toBeHidden();
           continue;
         }
         const [name] = await boxes(page, '.masthead');
         for (const photo of await boxes(page, `[data-scene="${slug}"] img`)) {
+          const hidden = photo.right === photo.left;
           const apart =
             !name ||
+            hidden ||
             name.right <= photo.left ||
             name.left >= photo.right ||
             name.bottom <= photo.top;
@@ -89,20 +91,18 @@ for (const size of SIZES) {
   });
 }
 
-test('a gradient paper ends where its photo does, so the two meet', async ({ page }) => {
+test('a gradient paper is as tall as its photo, so the two meet', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-roll="costa"]').click();
   await settled(page);
 
-  const scene = page.locator('[data-scene="costa"]');
-  const { bottom, height } = await scene.locator('img').evaluate((image) => ({
-    bottom: image.getBoundingClientRect().bottom,
-    height: image.getBoundingClientRect().height,
-  }));
-  const top = await scene.evaluate((node) => node.getBoundingClientRect().top);
+  const photos = page.locator('[data-scene="costa"] .photos');
+  const image = await photos.locator('img').boundingBox();
+  const paper = await photos.boundingBox();
 
-  expect(bottom - top).toBeCloseTo(height, 0);
-  await expect(scene).toHaveCSS('background-size', '100% calc(100% - 60px)');
+  expect(image?.y).toBeCloseTo(paper?.y ?? 0, 0);
+  expect(image?.height).toBeCloseTo(paper?.height ?? 0, 0);
+  await expect(photos).toHaveCSS('background-image', /^linear-gradient/);
 });
 
 test('the name keeps its space when it sits on one line', async ({ page }) => {
