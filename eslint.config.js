@@ -33,7 +33,12 @@ export default defineConfig(
     extends: [tseslint.configs.strictTypeChecked],
     languageOptions: {
       parserOptions: {
-        project: ['./tsconfig.json', './tsconfig.client.json', './tsconfig.node.json'],
+        project: [
+          './tsconfig.json',
+          './tsconfig.client.json',
+          './tsconfig.node.json',
+          './tsconfig.scripts.json',
+        ],
         tsconfigRootDir: import.meta.dirname,
       },
     },

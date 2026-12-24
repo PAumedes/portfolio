@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { BUILT_IN } from '../../scripts/sample/built-in';
+import { parseManifest } from '../../scripts/sample/manifest';
+import { isLandscape } from '../../src/domain/photo';
+import { CATEGORIES, LAYOUTS } from '../../src/domain/series';
+import { errorOf, valueOf } from '../support/result';
+
+const photo = { file: 'a.jpg', alt: { es: 'a', en: 'a' } };
+const one = {
+  title: { es: 'Lila', en: 'Lilac' },
+  category: 'beauty',
+  paper: '#fde9fb',
+  ink: '#a3125f',
+  layout: 'single',
+  photos: [photo],
+};
+const manifest = (changes: object = {}) => ({ series: [{ ...one, ...changes }] });
+
+describe('parseManifest', () => {
+  it('takes a series with the least it needs: published, in the rack, without credits', () => {
+    const [series] = valueOf(parseManifest(manifest())).series;
+
+    expect(series?.series).toMatchObject({ slug: 'lila', published: true, homePosition: 0 });
+    expect(series?.credits).toEqual([]);
+    expect(series?.photos.map(({ file }) => file)).toEqual(['a.jpg']);
+  });
+
+  it('takes the people from the credits, with an address when listed', () => {
+    const parsed = valueOf(
+      parseManifest({
+        people: [{ name: 'Ada Invented', url: 'https://example.com' }],
+        ...manifest({
+          credits: [
+            { person: 'Ada Invented', role: 'model' },
+            { person: 'Bea Invented', role: 'hair' },
+          ],
+        }),
+      }),
+    );
+
+    expect(parsed.people.map(({ name, url }) => [name, url])).toEqual([
+      ['Ada Invented', 'https://example.com'],
+      ['Bea Invented', null],
+    ]);
+  });
+
+  it.each([
+    ['no series', {}],
+    ['an unknown layout', manifest({ layout: 'grid' })],
+    ['a colour that is not one', manifest({ ink: 'red' })],
+    ['a file outside the folder', manifest({ photos: [{ ...photo, file: '../a.jpg' }] })],
+    ['a photo without a file', manifest({ photos: [{ alt: photo.alt }] })],
+    ['an unknown role', manifest({ credits: [{ person: 'Ada', role: 'catering' }] })],
+  ])('refuses %s, saying where', (_name, data) => {
+    expect(errorOf(parseManifest(data))).toMatch(/series|manifest/);
+  });
+});
+
+describe('the built-in sample', () => {
+  const { series, settings } = valueOf(parseManifest(BUILT_IN));
+  const published = series.filter((one) => one.series.published);
+  const photos = series.flatMap((one) => one.photos);
+
+  it('covers every layout and category, with a draft and three landscapes', () => {
+    expect(published).toHaveLength(7);
+    expect(series).toHaveLength(8);
+    expect(new Set(published.map((one) => one.series.layout))).toEqual(new Set(LAYOUTS));
+    expect(new Set(published.map((one) => one.series.category))).toEqual(new Set(CATEGORIES));
+    expect(photos).toHaveLength(20);
+    expect(photos.filter((p) => isLandscape(p.size ?? { width: 0, height: 0 }))).toHaveLength(3);
+  });
+
+  it('has credits on some series only, and leaves the settings empty', () => {
+    expect(published.some((one) => one.credits.length > 0)).toBe(true);
+    expect(published.some((one) => one.credits.length === 0)).toBe(true);
+    expect(settings).toEqual({});
+  });
+});
