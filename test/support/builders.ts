@@ -1,5 +1,6 @@
 import { parseColour, type Colour } from '../../src/domain/colour';
 import { flatPaper } from '../../src/domain/paper';
+import { createPerson, type Person } from '../../src/domain/person';
 import type { PhotoInput } from '../../src/domain/photo';
 import type { SeriesInput } from '../../src/domain/series';
 import { valueOf } from './result';
@@ -25,4 +26,8 @@ export function photoInput(overrides: Partial<PhotoInput> = {}): PhotoInput {
     alt: { es: 'Retrato inventado', en: 'Invented portrait' },
     ...overrides,
   };
+}
+
+export function person(name: string, url?: string): Person {
+  return valueOf(createPerson(url === undefined ? { name } : { name, url }));
 }
