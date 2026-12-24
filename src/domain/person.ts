@@ -1,5 +1,5 @@
 import { fail, ok, type Result } from './result';
-import { parseSlug, slugFromName, type Slug } from './slug';
+import { givenSlugOr, type Slug } from './slug';
 import { optionalText } from './text';
 
 export interface Person {
@@ -17,7 +17,7 @@ export interface PersonInput {
 
 export function createPerson(input: PersonInput): Result<Person> {
   const name = input.name.trim();
-  const slug = input.slug === undefined ? slugFromName(name) : parseSlug(input.slug);
+  const slug = givenSlugOr(input.slug, name);
   if (!slug.ok) return slug;
   const url = optionalText(input.url);
   if (url !== null && !/^https?:\/\/[^\s/?#]+[^\s]*$/i.test(url)) {

@@ -2,7 +2,7 @@ import { parseChoice } from './choice';
 import type { Colour } from './colour';
 import type { Paper } from './paper';
 import { fail, ok, type Result } from './result';
-import { parseSlug, slugFromName, type Slug } from './slug';
+import { givenSlugOr, type Slug } from './slug';
 import { isComplete, optionalText, trimText, type LocalisedText } from './text';
 
 export const CATEGORIES = ['beauty', 'test', 'editorial'] as const;
@@ -41,7 +41,7 @@ export function createSeries(input: SeriesInput): Result<Series> {
   const title = trimText(input.title);
   if (!isComplete(title)) return fail('A series needs a title in Spanish and in English');
 
-  const slug = input.slug === undefined ? slugFromName(title.es) : parseSlug(input.slug);
+  const slug = givenSlugOr(input.slug, title.es);
   if (!slug.ok) return slug;
   const category = parseChoice(CATEGORIES, input.category, 'category');
   if (!category.ok) return category;
