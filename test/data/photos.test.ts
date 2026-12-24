@@ -73,6 +73,26 @@ describe('photo repository', () => {
     expect(found?.photos[0]).toMatchObject({ storageKey: 'photos/1', alt: { en: 'New' } });
   });
 
+  it('changes the focus and the home position', async () => {
+    const photoId = await add('photos/1');
+
+    valueOf(
+      await photos.update(photoId, photo('photos/1', { focus: { x: 0, y: 25 }, homePosition: 3 })),
+    );
+
+    const found = await allSeries.findPublishedBySlug('lilac');
+    expect(found?.photos[0]).toMatchObject({ focus: { x: 0, y: 25 }, homePosition: 3 });
+  });
+
+  it('refuses a home position that another photo of the series has', async () => {
+    valueOf(await photos.add(id, photo('photos/1', { homePosition: 0 })));
+    const second = await add('photos/2');
+    const marked = photo('photos/3', { homePosition: 0 });
+
+    expect(errorOf(await photos.add(id, marked))).toContain('home position');
+    expect(errorOf(await photos.update(second, marked))).toContain('home position');
+  });
+
   it('deletes a photo and returns its storage key', async () => {
     const photoId = await add('photos/1');
     await add('photos/2');

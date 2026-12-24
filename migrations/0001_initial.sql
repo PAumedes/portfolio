@@ -36,10 +36,17 @@ CREATE TABLE photo (
   title_en TEXT,
   paper TEXT CHECK (json_valid(paper)),
   ink TEXT CHECK (ink GLOB '#[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
+  -- The point that stays visible when the photo is cropped, in percent.
+  focus_x INTEGER NOT NULL DEFAULT 50 CHECK (focus_x BETWEEN 0 AND 100),
+  focus_y INTEGER NOT NULL DEFAULT 50 CHECK (focus_y BETWEEN 0 AND 100),
+  -- Order among the photos that open the series on the home page; apart from position.
+  home_position INTEGER CHECK (home_position >= 0),
   CHECK ((title_es IS NULL) = (title_en IS NULL))
 ) STRICT;
 
 CREATE INDEX photo_by_series ON photo (series_id, position);
+CREATE UNIQUE INDEX photo_home_position ON photo (series_id, home_position)
+  WHERE home_position IS NOT NULL;
 
 CREATE TABLE person (
   id INTEGER PRIMARY KEY,

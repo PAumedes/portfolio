@@ -17,14 +17,19 @@ export interface PhotoRepository {
 
 export function photoRepository(db: D1Database): PhotoRepository {
   const missing = (id: number) => `No photo with id ${id}`;
+  const homeTaken = {
+    'UNIQUE constraint failed: photo.series_id, photo.home_position':
+      'Another photo of the series has that home position',
+  };
 
   return {
     add(seriesId, photo) {
       const insert = db
         .prepare(
           `INSERT INTO photo (series_id, storage_key, width, height, alt_es, alt_en,
-             starts_developed, title_es, title_en, paper, ink, position)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11,
+             starts_developed, title_es, title_en, paper, ink, focus_x, focus_y, home_position,
+             position)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14,
              (SELECT COALESCE(MAX(position) + 1, 0) FROM photo WHERE series_id = ?1))
            RETURNING id`,
         )
@@ -32,6 +37,7 @@ export function photoRepository(db: D1Database): PhotoRepository {
       return expecting(
         {
           'UNIQUE constraint failed: photo.storage_key': 'That storage key is in use',
+          ...homeTaken,
           'FOREIGN KEY constraint failed': noSeries(seriesId),
         },
         () => insertedId(insert),
@@ -42,11 +48,11 @@ export function photoRepository(db: D1Database): PhotoRepository {
       const update = db
         .prepare(
           `UPDATE photo SET alt_es = ?, alt_en = ?, starts_developed = ?, title_es = ?,
-             title_en = ?, paper = ?, ink = ?
+             title_en = ?, paper = ?, ink = ?, focus_x = ?, focus_y = ?, home_position = ?
            WHERE id = ? RETURNING id`,
         )
         .bind(...detailValues(photo), id);
-      return changingOne(update, missing(id));
+      return expecting(homeTaken, () => changingOne(update, missing(id)));
     },
 
     async delete(id) {
@@ -74,5 +80,8 @@ function detailValues(photo: Photo) {
     photo.title?.en ?? null,
     photo.paper && serialisePaper(photo.paper),
     photo.ink,
+    photo.focus.x,
+    photo.focus.y,
+    photo.homePosition,
   ];
 }

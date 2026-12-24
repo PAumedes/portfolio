@@ -101,6 +101,9 @@ describe('schema', () => {
     ['developed flag', { starts_developed: '2' }],
     ['paper that is not JSON', { paper: "'red'" }],
     ['ink', { ink: "'red'" }],
+    ['horizontal focus', { focus_x: '101' }],
+    ['vertical focus', { focus_y: '-1' }],
+    ['home position', { home_position: '-1' }],
     ['Spanish tile title without an English one', { title_es: "'Frente'" }],
     ['English tile title without a Spanish one', { title_en: "'Front'" }],
   ])('refuses a photo with a bad %s', async (_, overrides) => {
@@ -114,6 +117,28 @@ describe('schema', () => {
     await insertPhoto();
 
     await expect(insertPhoto()).rejects.toThrow('UNIQUE constraint');
+  });
+
+  it('centres the focus and keeps a photo off the home page by default', async () => {
+    await insertSeries();
+    await insertPhoto();
+
+    const row = await db.prepare('SELECT * FROM photo').first();
+
+    expect(row).toMatchObject({ focus_x: 50, focus_y: 50, home_position: null });
+  });
+
+  it('refuses one home position twice in a series, but not across series', async () => {
+    await insertSeries();
+    await insertSeries({ id: '2', slug: "'mint'" });
+    await insertPhoto({ home_position: '0' });
+    await insertPhoto({ storage_key: "'photos/2'" });
+    await insertPhoto({ storage_key: "'photos/3'" });
+    await insertPhoto({ storage_key: "'photos/4'", series_id: '2', home_position: '0' });
+
+    await expect(insertPhoto({ storage_key: "'photos/5'", home_position: '0' })).rejects.toThrow(
+      'UNIQUE constraint',
+    );
   });
 
   it('refuses a person without a name', async () => {

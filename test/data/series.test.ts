@@ -42,6 +42,8 @@ describe('reading a series', () => {
     const id = valueOf(await repository.create(written));
     const shot = photo('photos/1', {
       startsDeveloped: true,
+      focus: { x: 30, y: 10 },
+      homePosition: 0,
       title: { es: 'Frente', en: 'Front' },
       paper,
       ink: colour('#000000'),

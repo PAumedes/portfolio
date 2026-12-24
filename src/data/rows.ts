@@ -55,6 +55,9 @@ export interface PhotoRow {
   title_en: string | null;
   paper: string | null;
   ink: string | null;
+  focus_x: number;
+  focus_y: number;
+  home_position: number | null;
 }
 
 export type CreditRow = PersonRow & { series_id: number; role: string };
@@ -87,6 +90,8 @@ export function toPhoto(row: PhotoRow, seriesSlug: string): StoredPhoto {
     title: es !== null && en !== null ? { es, en } : null,
     paper: row.paper === null ? null : intact(parsePaper(row.paper), record),
     ink: row.ink === null ? null : intact(parseColour(row.ink), record),
+    focus: { x: row.focus_x, y: row.focus_y },
+    homePosition: row.home_position,
   });
   return { id: row.id, ...intact(photo, record) };
 }
