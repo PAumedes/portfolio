@@ -14,6 +14,7 @@
     "types": "wrangler types",
     "typecheck": "npm run types && tsc -p tsconfig.domain.json && tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "test": "vitest run",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm test"
   },
   "dependencies": {
