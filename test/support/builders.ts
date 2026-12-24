@@ -1,8 +1,8 @@
 import { parseColour, type Colour } from '../../src/domain/colour';
 import { flatPaper } from '../../src/domain/paper';
 import { createPerson, type Person } from '../../src/domain/person';
-import type { PhotoInput } from '../../src/domain/photo';
-import type { SeriesInput } from '../../src/domain/series';
+import { createPhoto, type Photo, type PhotoInput } from '../../src/domain/photo';
+import { createSeries, type Series, type SeriesInput } from '../../src/domain/series';
 import { valueOf } from './result';
 
 export const colour = (hex: string): Colour => valueOf(parseColour(hex));
@@ -30,4 +30,13 @@ export function photoInput(overrides: Partial<PhotoInput> = {}): PhotoInput {
 
 export function person(name: string, url?: string): Person {
   return valueOf(createPerson(url === undefined ? { name } : { name, url }));
+}
+
+/** A valid series titled `name` in both languages. */
+export function series(name: string, overrides: Partial<SeriesInput> = {}): Series {
+  return valueOf(createSeries(seriesInput({ title: { es: name, en: name }, ...overrides })));
+}
+
+export function photo(storageKey: string, overrides: Partial<PhotoInput> = {}): Photo {
+  return valueOf(createPhoto(photoInput({ storageKey, ...overrides })));
 }
