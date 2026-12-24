@@ -26,3 +26,24 @@ describe('languages', () => {
     expect(resolvePath(pathname)).toEqual({ language, path });
   });
 });
+
+describe('paths that would leave the site', () => {
+  it.each([
+    ['/en//evil.com', 'en', '/evil.com'],
+    ['/en/\\evil.com', 'en', '/evil.com'],
+    ['//evil.com', 'es', '/evil.com'],
+    ['\\/\\evil.com', 'es', '/evil.com'],
+    ['//en//evil.com', 'en', '/evil.com'],
+    ['/\t/evil.com', 'es', '/evil.com'],
+  ] as const)('reads %j as %s at %s', (pathname, language, path) => {
+    expect(resolvePath(pathname)).toEqual({ language, path });
+  });
+
+  it.each([
+    ['es', '//evil.com', '/evil.com'],
+    ['es', '/\\evil.com', '/evil.com'],
+    ['en', '//evil.com', '/en/evil.com'],
+  ] as const)('builds the %s path of %j as %s', (language, path, expected) => {
+    expect(localisedPath(language, path)).toBe(expected);
+  });
+});
