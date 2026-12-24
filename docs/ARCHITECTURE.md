@@ -57,6 +57,9 @@ Deleting a series removes its photos and credits, and their files in R2. Deletin
 - Image sizes come from a fixed list, so nobody can run up transformations.
 - Strict Content-Security-Policy, no third-party scripts.
 - The CSP stays strict when pages take series colours (phase 2): paper and ink reach the page through one generated `<style>` element per response, carrying a per-response nonce, with class names and never `style` attributes. Only domain functions produce that CSS.
+- Static assets (`build/public`, made by `scripts/build-client.ts` with hashed names) are served without running the Worker, so their headers come from `src/client/_headers`.
+- HTML carries the nonce, so it is sent `private, no-cache`.
+- Photos are served at `/photos/<storage key>` while their series is published, and are cached as immutable: unpublishing does not recall copies a browser or cache already holds.
 - The repository is public: no secrets, no photos, no real credits in it. Tests use generated images and invented names.
 
 ## Engineering rules
