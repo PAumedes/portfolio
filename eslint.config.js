@@ -93,6 +93,12 @@ export default defineConfig(
     { regex: '^(?!\\./)', message: 'client/ is bundled for the browser and stands alone.' },
   ]),
 
+  layer('media', [
+    { regex: folders('web|admin|data|client'), message: 'media/ may use domain/ only.' },
+    { regex: '^cloudflare:', message: 'media/ is handed its bindings.' },
+    { regex: ENTRY_POINT, message: 'Nothing imports the entry point.' },
+  ]),
+
   // Every test runs, every time.
   {
     files: ['test/**'],

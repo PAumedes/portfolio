@@ -13,6 +13,8 @@ export interface PhotoRepository {
   /** Returns the storage key of the file that is now unused. */
   delete(id: number): Promise<Result<string>>;
   reorder(seriesId: number, ids: readonly number[]): Promise<Result<null>>;
+  /** Whether the file under this key belongs to a published series. */
+  isPublished(storageKey: string): Promise<boolean>;
 }
 
 export function photoRepository(db: D1Database): PhotoRepository {
@@ -23,6 +25,17 @@ export function photoRepository(db: D1Database): PhotoRepository {
   };
 
   return {
+    async isPublished(storageKey) {
+      const found = await db
+        .prepare(
+          `SELECT 1 FROM photo p JOIN series s ON s.id = p.series_id
+           WHERE p.storage_key = ? AND s.published = 1`,
+        )
+        .bind(storageKey)
+        .first();
+      return found !== null;
+    },
+
     add(seriesId, photo) {
       const insert = db
         .prepare(
