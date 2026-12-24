@@ -1,6 +1,8 @@
 /** How a series opens on the home page. */
-import type { Photo } from './photo';
+import { isLandscape, type Photo } from './photo';
 import type { Layout } from './series';
+
+type Shot = Pick<Photo, 'homePosition' | 'width' | 'height'>;
 
 export interface Opening<T> {
   readonly layout: Layout;
@@ -8,25 +10,50 @@ export interface Opening<T> {
 }
 
 /**
- * The photos a series opens with: the marked ones in home order, or else its first. `photos`
- * are in series page order.
+ * The photos a series opens with: the marked ones in home order. With none marked, a `pair`
+ * takes its first two verticals, a `framed` its first two photos, and the others their first.
+ * `photos` are in series page order.
  */
-export function openingPhotos<T extends Pick<Photo, 'homePosition'>>(photos: readonly T[]): T[] {
+export function openingPhotos<T extends Shot>(layout: Layout, photos: readonly T[]): T[] {
   const marked = photos
     .flatMap((photo) => (photo.homePosition === null ? [] : [{ photo, place: photo.homePosition }]))
     .toSorted((a, b) => a.place - b.place)
     .map(({ photo }) => photo);
-  return marked.length > 0 ? marked : photos.slice(0, 1);
+  return marked.length > 0 ? marked : unmarked(layout, photos);
 }
 
-/** A `pair` needs two photos and shows two; `framed` shows all. Null without photos. */
-export function openingOf<T extends Pick<Photo, 'homePosition'>>(
-  layout: Layout,
-  photos: readonly T[],
-): Opening<T> | null {
-  const opening = openingPhotos(photos);
-  if (opening.length === 0) return null;
-  const shownAs = layout === 'pair' && opening.length < 2 ? 'single' : layout;
+function unmarked<T extends Shot>(layout: Layout, photos: readonly T[]): T[] {
+  if (layout === 'framed') return photos.slice(0, 2);
+  if (layout === 'pair') {
+    const verticals = photos.filter((photo) => !isLandscape(photo)).slice(0, 2);
+    if (verticals.length > 0) return verticals;
+  }
+  return photos.slice(0, 1);
+}
+
+/**
+ * The layout and photos the home page shows. A `pair` needs two photos and `framed` shows all.
+ * A landscape standing alone fills the stage, leaving no paper beside it, so it is a `cover`.
+ */
+export function openingOf<T extends Shot>(layout: Layout, photos: readonly T[]): Opening<T> | null {
+  const opening = openingPhotos(layout, photos);
+  const [first] = opening;
+  if (!first) return null;
+  const paired = layout === 'pair' && opening.length < 2 ? 'single' : layout;
+  const shownAs = paired === 'single' && isLandscape(first) ? 'cover' : paired;
   const count = { cover: 1, single: 1, pair: 2, framed: opening.length }[shownAs];
   return { layout: shownAs, photos: opening.slice(0, count) };
+}
+
+/**
+ * The one photo an upright screen shows: the first of the opening if it is vertical, else the
+ * first vertical of the series, else the landscape.
+ */
+export function uprightPhoto<T extends Shot>(
+  opening: readonly T[],
+  photos: readonly T[],
+): T | undefined {
+  const [first] = opening;
+  if (first && !isLandscape(first)) return first;
+  return photos.find((photo) => !isLandscape(photo)) ?? first;
 }

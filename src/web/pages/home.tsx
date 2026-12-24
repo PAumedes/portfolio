@@ -1,7 +1,8 @@
 import type { StoredPhoto, StoredSeries } from '../../data/rows';
 import { localisedPath } from '../../domain/language';
 import { isGraded, isLight } from '../../domain/paper';
-import { openingOf, type Opening } from '../../domain/opening';
+import { openingOf, uprightPhoto, type Opening } from '../../domain/opening';
+import type { Layout } from '../../domain/series';
 import { CreditSummary } from '../credits';
 import { htmlDocument } from '../document';
 import { photoLook } from '../looks';
@@ -13,13 +14,17 @@ import { NAME, WORDS } from '../words';
 
 interface Scene extends Opening<StoredPhoto> {
   readonly series: StoredSeries;
+  readonly upright: StoredPhoto;
 }
+
+const TITLE_IN_BAR: readonly Layout[] = ['cover', 'pair'];
 
 export function homePage(view: SiteView, rack: readonly StoredSeries[]) {
   const words = WORDS[view.language];
   const scenes = rack.flatMap((series) => {
     const opening = openingOf(series.layout, series.photos);
-    return opening ? [{ series, ...opening }] : [];
+    const upright = opening && uprightPhoto(opening.photos, series.photos);
+    return opening && upright ? [{ series, upright, ...opening }] : [];
   });
   const [first] = scenes;
   return htmlDocument(
@@ -67,26 +72,27 @@ function Rack({ view, scenes }: { view: SiteView; scenes: readonly Scene[] }) {
 function SceneView(props: { view: SiteView; scene: Scene; index: number; count: number }) {
   const { view, scene, index, count } = props;
   const { language, theme } = view;
-  const { series, photos, layout } = scene;
+  const { series, photos, upright, layout } = scene;
   const first = index === 0;
-  const phoneLook = photoLook(series, photos[0]);
+  const uprightLook = photoLook(series, upright);
   const classes = [
     'scene',
     `layout-${layout}`,
     first ? 'first current' : '',
-    theme.look(series, phoneLook),
+    theme.look(series, uprightLook),
     theme.segment(index, count),
-    // On phones a gradient is as tall as the photo it meets.
-    ...photos.slice(0, 1).map((photo) => theme.photo(photo)),
+    // The paper beside the photos, which the title must stay on, depends on their shape.
+    ...photos.slice(0, 1).map((photo) => theme.photo(photo, upright)),
+    theme.row(photos),
     isGraded(series.paper) ? 'graded' : '',
-    isGraded(phoneLook.paper) ? 'graded-phone' : '',
+    isGraded(uprightLook.paper) ? 'graded-upright' : '',
   ];
   return (
     <section
       class={classes.filter(Boolean).join(' ')}
       data-scene={series.slug}
-      data-ink={theme.ink(series.ink, phoneLook.ink)}
-      data-look={theme.look(series, phoneLook)}
+      data-ink={theme.ink(series.ink, uprightLook.ink)}
+      data-look={theme.look(series, uprightLook)}
       aria-labelledby={`scene-${series.slug}`}
       inert={!first}
     >
@@ -106,7 +112,8 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
           <Picture
             photo={photo}
             language={language}
-            className={theme.photo(photo)}
+            upright={upright}
+            className={theme.photo(photo, upright)}
             priority={first ? (place === 0 ? 'first' : 'eager') : undefined}
           />
         ))}
@@ -141,19 +148,23 @@ function Masthead({ className }: { className: string }) {
 function HomeBar({ view, scenes }: { view: SiteView; scenes: readonly Scene[] }) {
   const { language, theme } = view;
   const [first] = scenes;
-  const ink = first
-    ? theme.ink(first.series.ink, photoLook(first.series, first.photos[0]).ink)
-    : '';
+  const ink = first ? theme.ink(first.series.ink, photoLook(first.series, first.upright).ink) : '';
   return (
     <footer class={`bar ${ink}`}>
       <h1>
         <a href={localisedPath(language, '/')}>{NAME}</a>
       </h1>
       <div class="bar-credits">
-        {scenes.map(({ series }, index) => (
-          <p data-credits={series.slug} hidden={index > 0}>
-            <CreditSummary series={series} language={language} />
-          </p>
+        {scenes.map(({ series, layout }, index) => (
+          <div data-credits={series.slug} hidden={index > 0}>
+            {/* Photos that reach the sides leave no paper for the title, so it comes here. */}
+            {TITLE_IN_BAR.includes(layout) && (
+              <strong class="bar-title">{series.title[language]}</strong>
+            )}
+            <p>
+              <CreditSummary series={series} language={language} />
+            </p>
+          </div>
         ))}
       </div>
       <Nav

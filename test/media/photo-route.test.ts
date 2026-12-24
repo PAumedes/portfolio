@@ -27,14 +27,14 @@ beforeEach(async () => {
 });
 
 describe('GET /photos/:key', () => {
-  it('streams the file with its type, an ETag and a cache that never expires', async () => {
+  it('streams the file with its type, an ETag and a cache of one day', async () => {
     const response = await fetchPhoto('shown/one.jpg');
 
     expect(response.status).toBe(200);
     expect(new TextDecoder().decode(await response.arrayBuffer())).toBe(BYTES);
     expect(response.headers.get('content-type')).toBe('image/jpeg');
     expect(response.headers.get('content-length')).toBe(String(BYTES.length));
-    expect(response.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    expect(response.headers.get('cache-control')).toBe('public, max-age=86400');
     expect(response.headers.get('etag')).toMatch(/^"[0-9a-f]+"$/);
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
   });
@@ -84,6 +84,6 @@ describe('GET /photos/:key', () => {
     const response = await fetchPhoto(path);
 
     expect(response.status).toBe(404);
-    expect(response.headers.get('cache-control') ?? '').not.toContain('immutable');
+    expect(response.headers.get('cache-control') ?? '').not.toContain('public');
   });
 });

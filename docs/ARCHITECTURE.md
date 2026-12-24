@@ -42,7 +42,7 @@ Dependencies point inwards: `web`, `admin`, `data` and `media` may use `domain`;
   - `paper` is one or more colour stops. One stop is a flat colour. It is stored as JSON, validated by the domain, and only the domain turns it into CSS. Raw CSS is never stored.
 - **photo**: series, storage key, width, height, alt_es, alt_en, position (order on the series page), starts_developed (for the wall), optional title_es and title_en for its tile, optional paper and ink overriding the series, focus_x and focus_y, home_position.
   - `focus_x`, `focus_y` (0 to 100, default 50) are the point that must stay visible when the photo is cropped.
-  - `home_position` (null or from 0, unique within a series) marks the photos shown when the series opens on the home page, in that order. It is independent of `position`. A series with none marked shows its first photo by position.
+  - `home_position` (null or from 0, unique within a series) marks the photos shown when the series opens on the home page, in that order. It is independent of `position`. A series with none marked opens with its first photo by position; a `pair` with its first two verticals, a `framed` series with its first two photos. An upright screen shows one photo: the first of the opening if vertical, else the first vertical of the series, else the landscape.
 - **person**: name, slug, url (optional).
 - **credit**: series, person, role (`model`, `agency`, `makeup`, `hair`, `styling`, `retouch`), position. Unique per series, person and role.
 - **setting**: key and value, for the about text in both languages, email and Instagram.
@@ -59,7 +59,7 @@ Deleting a series removes its photos and credits, and their files in R2. Deletin
 - The CSP stays strict when pages take series colours (phase 2): paper and ink reach the page through one generated `<style>` element per response, carrying a per-response nonce, with class names and never `style` attributes. Only domain functions produce that CSS.
 - Static assets (`build/public`, made by `scripts/build-client.ts` with hashed names) are served without running the Worker, so their headers come from `src/client/_headers`.
 - HTML carries the nonce, so it is sent `private, no-cache`.
-- Photos are served at `/photos/<storage key>` while their series is published, and are cached as immutable: unpublishing does not recall copies a browser or cache already holds.
+- Photos are served at `/photos/<storage key>` while their series is published, cached for a day (`public, max-age=86400`) and then revalidated by ETag, so unpublishing or deleting a photo takes effect within a day.
 - The repository is public: no secrets, no photos, no real credits in it. Tests use generated images and invented names.
 
 ## Engineering rules

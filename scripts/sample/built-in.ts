@@ -7,7 +7,8 @@
 export interface Figure {
   /** Where the head is, in percent of the width. */
   readonly x: number;
-  readonly pose: 'close' | 'half' | 'standing';
+  /** `tight` is a close crop, with dark hair up to the top edge. */
+  readonly pose: 'tight' | 'close' | 'half' | 'standing';
   readonly skin: string;
   readonly hair: string;
   readonly cloth: string;
@@ -28,7 +29,7 @@ function shot(
 ) {
   const [es, en] = alt;
   // The face sits high in the frame; keep it there when cropping.
-  const focus = { x: figure.x, y: figure.pose === 'standing' ? 20 : 33 };
+  const focus = { x: figure.x, y: { tight: 25, close: 33, half: 33, standing: 20 }[figure.pose] };
   return { file, ...shape, figure, alt: { es, en }, focus, ...extra };
 }
 
@@ -108,7 +109,7 @@ export const BUILT_IN = {
         shot(
           'mint.jpg',
           TALL,
-          figure('close', 50, ['#e3b49a', '#3b2318', '#5f8f6a', '#b3201a']),
+          figure('tight', 50, ['#e3b49a', '#3b2318', '#5f8f6a', '#b3201a']),
           ['Figura sobre papel menta', 'Figure on mint paper'],
           { home: 0, title: { es: 'Menta', en: 'Mint' }, paper: MINT, ink: '#7a0d0a' },
         ),

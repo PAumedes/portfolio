@@ -10,8 +10,11 @@ export interface PhotoFiles {
 const STORAGE_KEY = /^[\w-]+(?:\/[\w-]+)*(?:\.jpg)?$/;
 const MAXIMUM_KEY_LENGTH = 200;
 
-/** A storage key is never reused for another file. */
-const FOREVER = 'public, max-age=31536000, immutable';
+/**
+ * A day, then checked again by ETag: a photo that is unpublished or deleted, as a model may
+ * ask, is gone from every cache within that.
+ */
+const CACHE = 'public, max-age=86400';
 
 /** Serves `/photos/<storage key>` from the bucket. */
 export function photoRoute({ bucket, isPublished }: PhotoFiles) {
@@ -24,7 +27,7 @@ export function photoRoute({ bucket, isPublished }: PhotoFiles) {
     if (!file) return c.notFound();
 
     c.header('ETag', file.httpEtag);
-    c.header('Cache-Control', FOREVER);
+    c.header('Cache-Control', CACHE);
     if (isCurrent(c.req.header('If-None-Match'), file.httpEtag)) return c.body(null, 304);
 
     c.header('Content-Type', file.httpMetadata?.contentType ?? 'image/jpeg');

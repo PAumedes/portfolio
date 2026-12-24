@@ -248,6 +248,40 @@ describe('All work', () => {
   });
 });
 
+describe('the opening of a series on an upright screen', () => {
+  const home = async (photos: Partial<PhotoInput>[]) => {
+    await addSeries('Lilac', { homePosition: 0, layout: 'cover' }, photos);
+    return page('/');
+  };
+  const wide = { width: 3000, height: 2000 };
+
+  it('is a source of the picture, so only the file for the screen is fetched', async () => {
+    const body = await home([wide, {}]);
+
+    expect(tags(body, 'source')).toEqual([
+      '<source media="(max-aspect-ratio: 1/1)" srcset="/photos/lilac-1" width="2000" height="3000"/>',
+    ]);
+    expect(sources(body)).toEqual(['/photos/lilac-0']);
+    expect(body).toMatch(/<picture><source [^>]+\/><img [^>]+\/><\/picture>/);
+  });
+
+  it('is the same photo where that one is vertical', async () => {
+    const [source] = tags(await home([{}, {}]), 'source');
+
+    expect(attribute(source ?? '', 'srcset')).toBe('/photos/lilac-0');
+  });
+});
+
+describe('All work tiles of one paper', () => {
+  it('are never two plain ones in a row', async () => {
+    await addSeries('Lilac', {}, [{}, {}, {}]);
+
+    const tiles = tags(await page('/work'), 'a').filter((tag) => tag.includes('class="tile '));
+
+    expect(tiles.map((tag) => / developed\b/.test(tag))).toEqual([false, true, false]);
+  });
+});
+
 describe('a series page', () => {
   it('shows the title, the full credits and the photos in order', async () => {
     const id = await addSeries('Lilac', { publication: 'Invented Magazine' }, [{}, {}, {}]);
@@ -273,6 +307,16 @@ describe('a series page', () => {
     const look = /(t\d+)"/.exec(head ?? '')?.[1];
 
     expect(inlineStyle(body)).toContain(`.${look}{background:#b0c8a6`);
+  });
+
+  it('ends the summary with a full stop only when names follow the category', async () => {
+    await addSeries('Alone');
+    await credit(await addSeries('Named'), ['Ada Invented', 'model']);
+    const description = async (path: string) =>
+      /<meta name="description" content="([^"]*)"/.exec(await page(path))?.[1];
+
+    expect(await description('/en/series/alone')).toBe('Beauty');
+    expect(await description('/en/series/named')).toBe('Beauty. Ada Invented');
   });
 
   it('has no credit list without credits', async () => {

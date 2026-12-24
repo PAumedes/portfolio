@@ -29,7 +29,9 @@ function summary(series: Credited, language: Language): (string | Person)[] {
       ...people.flatMap((person, index) => (index > 0 ? [', ', person] : [person])),
     ];
   });
-  return [`${lead(series, language)}.`, ...named];
+  // A full stop only where names follow.
+  const stop = named.length > 0 ? '.' : '';
+  return [`${lead(series, language)}${stop}`, ...named];
 }
 
 export function creditSummaryText(series: Credited, language: Language): string {

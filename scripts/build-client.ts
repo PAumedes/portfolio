@@ -2,9 +2,10 @@
  * Bundles the browser code, the stylesheet and the font into build/public, with hashed names,
  * and records those names in build/assets.json for the Worker.
  */
-import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
-import { build } from 'esbuild';
+import { build, type Plugin } from 'esbuild';
+import { UPRIGHT } from '../src/web/screens.ts';
 
 const ENTRIES = {
   css: 'src/client/site.css',
@@ -17,8 +18,22 @@ const OUTPUT = 'build/public/assets';
 await rm('build', { recursive: true, force: true });
 await mkdir(OUTPUT, { recursive: true });
 
+/** CSS has no names for media queries yet, so the stylesheet's two are written in here. */
+const screens: Plugin = {
+  name: 'screens',
+  setup({ onLoad }) {
+    onLoad({ filter: /site\.css$/ }, async ({ path }) => ({
+      loader: 'css',
+      contents: (await readFile(path, 'utf8'))
+        .replaceAll('(--upright)', UPRIGHT)
+        .replaceAll('(--landscape)', `not all and ${UPRIGHT}`),
+    }));
+  },
+};
+
 const { metafile } = await build({
   entryPoints: Object.values(ENTRIES),
+  plugins: [screens],
   outdir: OUTPUT,
   bundle: true,
   minify: true,

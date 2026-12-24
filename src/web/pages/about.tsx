@@ -22,7 +22,7 @@ export function aboutPage(view: SiteView, about: string) {
       <SiteHeader view={view} />
       <main class="prose">
         <h1>{NAME}</h1>
-        {bare && <p>{words.tagline}</p>}
+        {bare && <p class="tagline">{words.tagline}</p>}
         {paragraphs.map((paragraph) => (
           <p>{paragraph}</p>
         ))}

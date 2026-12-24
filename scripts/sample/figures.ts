@@ -10,6 +10,7 @@ export interface Size {
 
 /** Head centre and radius, as parts of the height. */
 const POSES = {
+  tight: { y: 0.29, radius: 0.21 },
   close: { y: 0.4, radius: 0.19 },
   half: { y: 0.34, radius: 0.13 },
   standing: { y: 0.2, radius: 0.065 },

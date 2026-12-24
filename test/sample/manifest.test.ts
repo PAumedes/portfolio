@@ -70,6 +70,21 @@ describe('the built-in sample', () => {
     expect(photos.filter((p) => isLandscape(p.size ?? { width: 0, height: 0 }))).toHaveLength(3);
   });
 
+  it('has a cover with verticals, and dark hair at the very top of a pair photo', () => {
+    const cover = published.find((one) => one.series.layout === 'cover');
+    const shapes = cover?.photos.map((p) => isLandscape(p.size ?? { width: 0, height: 0 }));
+    const paired = published
+      .filter((one) => one.series.layout === 'pair')
+      .flatMap((one) => one.photos.map((p) => p.file));
+    const tight = BUILT_IN.series
+      .flatMap((one) => one.photos)
+      .filter((p) => paired.includes(p.file) && p.figure.pose === 'tight');
+
+    expect(shapes).toContain(true);
+    expect(shapes).toContain(false);
+    expect(tight.length).toBeGreaterThan(0);
+  });
+
   it('has credits on some series only, and leaves the settings empty', () => {
     expect(published.some((one) => one.credits.length > 0)).toBe(true);
     expect(published.some((one) => one.credits.length === 0)).toBe(true);

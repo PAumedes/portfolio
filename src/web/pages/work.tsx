@@ -1,5 +1,6 @@
 import type { StoredPhoto, StoredSeries } from '../../data/rows';
 import { isLandscape } from '../../domain/photo';
+import { developedTiles } from '../../domain/wall';
 import { creditSummaryText } from '../credits';
 import { htmlDocument, pageTitle } from '../document';
 import { photoLook } from '../looks';
@@ -16,6 +17,12 @@ const FIRST_ROW = 4;
 export function workPage(view: SiteView, series: readonly StoredSeries[]) {
   const words = WORDS[view.language];
   const tiles = series.flatMap((one) => one.photos.map((photo) => ({ series: one, photo })));
+  const developed = developedTiles(
+    tiles.map(({ series: one, photo }) => ({
+      startsDeveloped: photo.startsDeveloped,
+      paper: photoLook(one, photo).paper,
+    })),
+  );
   return htmlDocument(
     view,
     {
@@ -37,19 +44,31 @@ export function workPage(view: SiteView, series: readonly StoredSeries[]) {
         </h1>
       </header>
       {tiles.map(({ series: one, photo }, index) => (
-        <Tile view={view} series={one} photo={photo} eager={index < FIRST_ROW} />
+        <Tile
+          view={view}
+          series={one}
+          photo={photo}
+          developed={developed[index] === true}
+          eager={index < FIRST_ROW}
+        />
       ))}
     </main>,
   );
 }
 
-function Tile(props: { view: SiteView; series: StoredSeries; photo: StoredPhoto; eager: boolean }) {
-  const { view, series, photo, eager } = props;
+function Tile(props: {
+  view: SiteView;
+  series: StoredSeries;
+  photo: StoredPhoto;
+  developed: boolean;
+  eager: boolean;
+}) {
+  const { view, series, photo, developed, eager } = props;
   const { language, theme } = view;
   const classes = [
     'tile',
     isLandscape(photo) ? 'wide' : '',
-    photo.startsDeveloped ? 'developed' : '',
+    developed ? 'developed' : '',
     theme.look(photoLook(series, photo)),
   ];
   return (

@@ -37,7 +37,7 @@ export async function load(
     );
     for (const { file, details } of one.photos) {
       const { bytes, width, height } = await image(file);
-      // A new key for new contents: browsers keep a photo for good.
+      // A new key for new contents, so a browser never shows the photo of an earlier sample.
       const storageKey = `sample/${stored++}-${await fingerprint(bytes)}.jpg`;
       await bucket.put(storageKey, bytes, { httpMetadata: { contentType: 'image/jpeg' } });
       value(await photos.add(id, value(createPhoto({ ...details, storageKey, width, height }))));

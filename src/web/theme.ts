@@ -6,32 +6,39 @@
 import type { Colour } from '../domain/colour';
 import { isGraded, paperToCss, type Paper } from '../domain/paper';
 import type { Photo } from '../domain/photo';
+import { UPRIGHT } from './screens';
 
 export interface Look {
   readonly paper: Paper;
   readonly ink: Colour;
 }
 
-/** Matches the phone breakpoint of src/client/site.css. */
-const PHONE = '(max-width: 600px)';
-
 export class Theme {
   private readonly classes = new Map<string, string>();
   private readonly rules: string[] = [];
 
-  /** A paper with its ink, optionally with another look on phones. */
-  look(look: Look, onPhones: Look = look): string {
-    return this.classFor(declarations(look), declarations(onPhones));
+  /** A paper with its ink, optionally with another look on upright screens. */
+  look(look: Look, upright: Look = look): string {
+    return this.classFor(declarations(look), declarations(upright));
   }
 
   /** The ink alone, for something that lies on a paper. */
-  ink(ink: Colour, onPhones: Colour = ink): string {
-    return this.classFor(`color:${ink}`, `color:${onPhones}`);
+  ink(ink: Colour, upright: Colour = ink): string {
+    return this.classFor(`color:${ink}`, `color:${upright}`);
   }
 
-  /** The shape of a photo, and the point of it that stays visible when cropped. */
-  photo({ width, height, focus }: Photo): string {
-    return this.classFor(`--ratio:${(width / height).toFixed(4)};--focus:${focus.x}% ${focus.y}%`);
+  /**
+   * The shape of a photo, and the point of it that stays visible when cropped; optionally of
+   * another one that upright screens show in its place.
+   */
+  photo(photo: Photo, upright: Photo = photo): string {
+    return this.classFor(shape(photo), shape(upright));
+  }
+
+  /** The shapes of photos standing side by side, added up: what their one height comes from. */
+  row(photos: readonly Photo[]): string {
+    const ratios = photos.reduce((sum, { width, height }) => sum + width / height, 0);
+    return this.classFor(`--ratios:${ratios.toFixed(4)}`);
   }
 
   /** The number of letters of the longest word of a title, which sets how large it can be. */
@@ -50,17 +57,21 @@ export class Theme {
     return this.rules.join('');
   }
 
-  private classFor(rule: string, onPhones: string = rule): string {
-    const key = `${rule}|${onPhones}`;
+  private classFor(rule: string, upright: string = rule): string {
+    const key = `${rule}|${upright}`;
     let name = this.classes.get(key);
     if (!name) {
       name = `t${this.classes.size}`;
       this.classes.set(key, name);
       this.rules.push(`.${name}{${rule}}`);
-      if (onPhones !== rule) this.rules.push(`@media ${PHONE}{.${name}{${onPhones}}}`);
+      if (upright !== rule) this.rules.push(`@media ${UPRIGHT}{.${name}{${upright}}}`);
     }
     return name;
   }
+}
+
+function shape({ width, height, focus }: Photo): string {
+  return `--ratio:${(width / height).toFixed(4)};--focus:${focus.x}% ${focus.y}%`;
 }
 
 /**
@@ -69,6 +80,7 @@ export class Theme {
  */
 function declarations({ paper, ink }: Look): string {
   const [first, last] = [paper.stops.at(0)?.colour, paper.stops.at(-1)?.colour];
-  const ends = isGraded(paper) ? `;--paper-top:${first};--paper-end:${last}` : '';
-  return `background:${paperToCss(paper)};color:${ink}${ends}`;
+  const css = paperToCss(paper);
+  const graded = isGraded(paper) ? `;--paper:${css};--paper-top:${first};--paper-end:${last}` : '';
+  return `background:${css};color:${ink}${graded}`;
 }
