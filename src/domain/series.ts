@@ -66,3 +66,12 @@ export function createSeries(input: SeriesInput): Result<Series> {
     published: input.published ?? false,
   });
 }
+
+/** The series after `slug` in `all`, wrapping to the first; null when there is no other. */
+export function followingSeries<T extends { readonly slug: string }>(
+  all: readonly T[],
+  slug: string,
+): T | null {
+  const after = all[(all.findIndex((series) => series.slug === slug) + 1) % all.length];
+  return after && after.slug !== slug ? after : null;
+}

@@ -65,6 +65,10 @@ export function createPhoto(input: PhotoInput): Result<Photo> {
   });
 }
 
+export function isLandscape({ width, height }: Pick<Photo, 'width' | 'height'>): boolean {
+  return width > height;
+}
+
 /**
  * The photos a series opens with on the home page: the marked ones in home order, or else its
  * first. `photos` are in series page order.
