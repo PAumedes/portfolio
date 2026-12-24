@@ -1,0 +1,378 @@
+import { env, exports } from 'cloudflare:workers';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { peopleRepository } from '../../src/data/people';
+import { photoRepository } from '../../src/data/photos';
+import { seriesRepository } from '../../src/data/series';
+import { settingsRepository } from '../../src/data/settings';
+import { createPaper, flatPaper } from '../../src/domain/paper';
+import type { PhotoInput } from '../../src/domain/photo';
+import type { SeriesInput } from '../../src/domain/series';
+import { colour, person, photo, series } from '../support/builders';
+import { freshDatabase } from '../support/database';
+import { valueOf } from '../support/result';
+
+const ORIGIN = 'https://patricioaumedes.ar';
+const TAGLINE_EN = 'Beauty, model tests and editorial photography in Buenos Aires.';
+const TAGLINE_ES = 'Fotografía de belleza, tests de modelos y editoriales en Buenos Aires.';
+
+const get = (path: string) => exports.default.fetch(`https://example.com${path}`);
+const page = async (path: string) => (await get(path)).text();
+
+/** Every opening tag of a kind, as written. */
+const tags = (body: string, name: string) => body.match(new RegExp(`<${name}\\b[^>]*>`, 'g')) ?? [];
+const attribute = (tag: string, name: string) => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1];
+const sources = (body: string) => tags(body, 'img').map((tag) => attribute(tag, 'src'));
+const links = (body: string) => tags(body, 'a').map((tag) => attribute(tag, 'href'));
+const inlineStyle = (body: string) => /<style[^>]*>([\s\S]*?)<\/style>/.exec(body)?.[1] ?? '';
+
+async function addSeries(
+  name: string,
+  input: Partial<SeriesInput> = {},
+  photos: Partial<PhotoInput>[] = [{}],
+): Promise<number> {
+  const all = seriesRepository(env.DB);
+  const id = valueOf(await all.create(series(name, { published: true, ...input })));
+  const slug = name.toLowerCase();
+  for (const [index, overrides] of photos.entries()) {
+    valueOf(
+      await photoRepository(env.DB).add(
+        id,
+        photo(`${slug}-${index}`, {
+          alt: { es: `${name} foto ${index}`, en: `${name} photo ${index}` },
+          ...overrides,
+        }),
+      ),
+    );
+  }
+  return id;
+}
+
+async function credit(seriesId: number, ...credits: [name: string, role: 'model' | 'makeup'][]) {
+  const entries = [];
+  for (const [name, role] of credits) {
+    const people = peopleRepository(env.DB);
+    const made = person(name, 'https://example.com/portfolio');
+    const found = await people.findBySlug(made.slug);
+    entries.push({ personId: found?.id ?? valueOf(await people.create(made)), role });
+  }
+  valueOf(await seriesRepository(env.DB).setCredits(seriesId, entries));
+}
+
+beforeEach(async () => {
+  await freshDatabase();
+});
+
+describe('every page', () => {
+  beforeEach(async () => {
+    await credit(await addSeries('Lilac', { homePosition: 0 }), ['Ada Invented', 'model']);
+  });
+
+  const paths = ['/', '/work', '/series/lilac', '/people/ada-invented', '/about'];
+
+  it.each(paths)('%s is in Spanish, and in English under /en', async (path) => {
+    const english = `/en${path}`;
+    for (const [address, language, other] of [
+      [path, 'es', english],
+      [english, 'en', path],
+    ] as const) {
+      const response = await get(address);
+      const body = await response.text();
+
+      expect(response.status).toBe(200);
+      expect(body).toContain(`<html lang="${language}">`);
+      expect(body).toContain(`<link rel="canonical" href="${ORIGIN}${address}"/>`);
+      expect(body).toContain(`<link rel="alternate" hreflang="es" href="${ORIGIN}${path}"/>`);
+      expect(body).toContain(`<link rel="alternate" hreflang="en" href="${ORIGIN}${english}"/>`);
+      expect(links(body)).toContain(other);
+      expect(body).toMatch(/<title>[^<]+<\/title>/);
+      expect(body).toMatch(/<meta name="description" content="[^"]+"\/>/);
+      expect(body).toMatch(/<meta property="og:title" content="[^"]+"\/>/);
+      expect(body).toMatch(/<meta property="og:description" content="[^"]+"\/>/);
+      expect(body).toContain(`<meta property="og:url" content="${ORIGIN}${address}"/>`);
+    }
+  });
+
+  it.each(paths)('%s styles only through a nonce, and is not shared by caches', async (path) => {
+    const response = await get(path);
+    const body = await response.text();
+    const nonce = /'nonce-([^']+)'/.exec(
+      response.headers.get('content-security-policy') ?? '',
+    )?.[1];
+
+    expect(nonce).toBeTruthy();
+    for (const style of tags(body, 'style')) expect(attribute(style, 'nonce')).toBe(nonce);
+    expect(body).not.toMatch(/ style="/);
+    expect(body).not.toMatch(/ on[a-z]+="/);
+    expect(response.headers.get('cache-control')).toBe('private, no-cache');
+  });
+
+  it.each(paths)('%s gives every photo a size, a text and how to load it', async (path) => {
+    for (const image of tags(await page(path), 'img')) {
+      expect(attribute(image, 'width')).toBe('2000');
+      expect(attribute(image, 'height')).toBe('3000');
+      expect(attribute(image, 'alt')).toContain('foto');
+      expect(attribute(image, 'decoding')).toBe('async');
+      expect(attribute(image, 'loading')).toMatch(/^(eager|lazy)$/);
+    }
+  });
+
+  it('loads nothing from elsewhere, and preloads the font', async () => {
+    const body = await page('/');
+    const loaded = [...tags(body, 'script'), ...tags(body, 'img')].map((t) => attribute(t, 'src'));
+
+    expect(loaded.every((url) => url?.startsWith('/'))).toBe(true);
+    expect(body).toMatch(
+      /<link rel="preload" href="\/assets\/[^"]+\.woff2" as="font" type="font\/woff2" crossorigin="anonymous"\/>/,
+    );
+    expect(body).toMatch(/<link rel="stylesheet" href="\/assets\/site-[^"]+\.css"\/>/);
+  });
+
+  it('sends /en to /en/', async () => {
+    const response = await exports.default.fetch('https://example.com/en', { redirect: 'manual' });
+
+    expect(response.status).toBe(301);
+    expect(response.headers.get('location')).toBe('/en/');
+  });
+});
+
+describe('text from the database', () => {
+  it('is escaped everywhere', async () => {
+    const nasty = '<script>alert(1)</script>"\'';
+    const id = await addSeries(
+      'Lilac',
+      { title: { es: nasty, en: nasty }, publication: nasty, homePosition: 0 },
+      [{ alt: { es: nasty, en: nasty }, title: { es: nasty, en: nasty } }],
+    );
+    await credit(id, [`Eve ${nasty}`, 'model']);
+    await settingsRepository(env.DB).write({ about_es: nasty, email: nasty, instagram: nasty });
+
+    for (const path of ['/', '/work', '/series/lilac', '/about']) {
+      const body = await page(path);
+      expect(body).not.toContain('<script>alert');
+      expect(body).not.toContain('"\'');
+    }
+  });
+});
+
+describe('home', () => {
+  const split = valueOf(
+    createPaper('horizontal', [
+      { colour: colour('#b0c8a6'), position: 50 },
+      { colour: colour('#ead9b1'), position: 50 },
+    ]),
+  );
+
+  beforeEach(async () => {
+    await addSeries('Second', { homePosition: 1, layout: 'pair', paper: split }, [
+      { homePosition: 1 },
+      {},
+      { homePosition: 0 },
+    ]);
+    await addSeries('First', { homePosition: 0, layout: 'cover' }, [{ focus: { x: 30, y: 20 } }]);
+    await addSeries('Outside');
+    await addSeries('Draft', { homePosition: 2, published: false });
+  });
+
+  it('has a paper per series of the rack, in rack order, each a link', async () => {
+    const rolls = tags(await page('/en/'), 'a').filter((tag) => tag.includes('class="roll '));
+
+    expect(rolls.map((tag) => attribute(tag, 'href'))).toEqual([
+      '/en/series/first',
+      '/en/series/second',
+    ]);
+    expect(rolls.map((tag) => attribute(tag, 'aria-current'))).toEqual(['true', undefined]);
+  });
+
+  it('renders every scene with its opening photos, the first one visible and urgent', async () => {
+    const body = await page('/');
+    const scenes = tags(body, 'section');
+
+    expect(scenes.map((tag) => attribute(tag, 'data-scene'))).toEqual(['first', 'second']);
+    expect(scenes.map((tag) => tag.includes(' inert'))).toEqual([false, true]);
+    expect(sources(body)).toEqual(['/photos/first-0', '/photos/second-2', '/photos/second-0']);
+    const images = tags(body, 'img');
+    expect(images.map((tag) => attribute(tag, 'loading'))).toEqual(['eager', 'lazy', 'lazy']);
+    expect(attribute(images[0] ?? '', 'fetchpriority')).toBe('high');
+  });
+
+  it('takes colours and focus points from the generated style', async () => {
+    const css = inlineStyle(await page('/'));
+
+    expect(css).toContain('linear-gradient(90deg, #b0c8a6 50%, #ead9b1 50%)');
+    expect(css).toContain('--focus:30% 20%');
+  });
+
+  it('shows a lone photo of a pair series as a single', async () => {
+    await addSeries('Lone', { homePosition: 3, layout: 'pair' });
+
+    const scene = tags(await page('/'), 'section').find((tag) => tag.includes('data-scene="lone"'));
+
+    expect(scene).toContain('layout-single');
+  });
+
+  it('leaves out a series without photos', async () => {
+    await addSeries('Empty', { homePosition: 4 }, []);
+
+    expect(await page('/')).not.toContain('/series/empty');
+  });
+});
+
+describe('All work', () => {
+  beforeEach(async () => {
+    await addSeries('Lilac', {}, [
+      { width: 3000, height: 2000, startsDeveloped: true },
+      { title: { es: 'Lila, viento', en: 'Lilac, wind' }, ink: colour('#000000') },
+    ]);
+    await addSeries('Draft', { published: false });
+  });
+
+  it('has a tile for every published photo, linking to its series', async () => {
+    const body = await page('/en/work');
+    const tiles = tags(body, 'a').filter((tag) => tag.includes('class="tile '));
+
+    expect(sources(body)).toEqual(['/photos/lilac-0', '/photos/lilac-1']);
+    expect(tiles.map((tag) => attribute(tag, 'href'))).toEqual([
+      '/en/series/lilac',
+      '/en/series/lilac',
+    ]);
+    expect(tiles.map((tag) => / wide\b/.test(tag))).toEqual([true, false]);
+    expect(tiles.map((tag) => / developed\b/.test(tag))).toEqual([true, false]);
+  });
+
+  it('names a tile after the photo, or else the series, in the colours of the photo', async () => {
+    const body = await page('/en/work');
+
+    expect(body).toContain('<b>Lilac</b>');
+    expect(body).toContain('<b>Lilac, wind</b>');
+    expect(inlineStyle(body)).toContain('color:#000000');
+  });
+});
+
+describe('a series page', () => {
+  it('shows the title, the full credits and the photos in order', async () => {
+    const id = await addSeries('Lilac', { publication: 'Invented Magazine' }, [{}, {}, {}]);
+    await credit(id, ['Ada Invented', 'model'], ['Bea Invented', 'makeup']);
+
+    const body = await page('/en/series/lilac');
+
+    expect(body).toMatch(/<h1[^>]*>Lilac<\/h1>/);
+    expect(body).toMatch(/<dt>Model<\/dt>.*Ada Invented.*<dt>Makeup<\/dt>.*Bea Invented/);
+    expect(body).toContain('Invented Magazine');
+    expect(links(body)).toContain('/en/people/ada-invented');
+    expect(body).not.toContain('<dt>Hair</dt>');
+    expect(sources(body)).toEqual(['/photos/lilac-0', '/photos/lilac-1', '/photos/lilac-2']);
+  });
+
+  it('has no credit list without credits', async () => {
+    await addSeries('Lilac');
+
+    expect(await page('/series/lilac')).not.toContain('<dl');
+  });
+
+  it('leads to the next series in its colours, and from the last to the first', async () => {
+    await addSeries('Lilac');
+    await addSeries('Draft', { published: false });
+    await addSeries('Mint', { paper: flatPaper(colour('#b0c8a6')), ink: colour('#8c0f0b') });
+
+    const next = async (path: string) =>
+      tags(await page(path), 'a').find((tag) => tag.includes('next-series'));
+
+    expect(attribute((await next('/series/lilac')) ?? '', 'href')).toBe('/series/mint');
+    expect(attribute((await next('/series/mint')) ?? '', 'href')).toBe('/series/lilac');
+    expect(inlineStyle(await page('/series/lilac'))).toContain('#b0c8a6');
+  });
+
+  it('has no next series when it is the only one', async () => {
+    await addSeries('Lilac');
+
+    expect(await page('/series/lilac')).not.toContain('next-series');
+  });
+
+  it.each(['/series/draft', '/series/nothing', '/en/series/draft'])('%s is a 404', async (path) => {
+    await addSeries('Draft', { published: false });
+
+    expect((await get(path)).status).toBe(404);
+  });
+});
+
+describe('a person page', () => {
+  it('lists the published series of the person, with their part in each', async () => {
+    const lilac = await addSeries('Lilac');
+    const draft = await addSeries('Draft', { published: false });
+    await addSeries('Other');
+    await credit(lilac, ['Ada Invented', 'model'], ['Ada Invented', 'makeup']);
+    await credit(draft, ['Ada Invented', 'model']);
+
+    const body = await page('/en/people/ada-invented');
+
+    expect(body).toContain('<h1>Ada Invented</h1>');
+    expect(links(body)).toContain('/en/series/lilac');
+    expect(body).not.toMatch(/series\/(draft|other)/);
+    expect(body).toContain('Model, makeup');
+    expect(body).toContain('<a href="https://example.com/portfolio" rel="noopener">');
+  });
+
+  it('is a 404 without a published series', async () => {
+    await credit(await addSeries('Draft', { published: false }), ['Ada Invented', 'model']);
+
+    expect((await get('/people/ada-invented')).status).toBe(404);
+    expect((await get('/people/nobody')).status).toBe(404);
+  });
+});
+
+describe('about and contact', () => {
+  it.each([
+    ['/about', TAGLINE_ES],
+    ['/en/about', TAGLINE_EN],
+  ])('%s shows the name and one line while the settings are empty', async (path, line) => {
+    const body = await page(path);
+
+    expect(body).toContain('<h1>Patricio Aumedes</h1>');
+    expect(body).toContain(line);
+    expect(body).not.toContain('id="contact"');
+    expect(body).not.toContain('mailto:');
+    expect(body).not.toMatch(/<h2/);
+  });
+
+  it('shows the about text in the page language, and the contact details', async () => {
+    await settingsRepository(env.DB).write({
+      about_es: 'Primer párrafo.\n\nSegundo.',
+      about_en: 'First paragraph.\r\n\r\nSecond.',
+      email: 'hola@example.com',
+      instagram: '@invented',
+    });
+
+    const body = await page('/en/about');
+
+    expect(body).toContain('<p>First paragraph.</p><p>Second.</p>');
+    expect(body).not.toContain('Primer');
+    expect(body).not.toContain(TAGLINE_EN);
+    expect(body).toContain('id="contact"');
+    expect(links(body)).toContain('mailto:hola@example.com');
+    expect(links(body)).toContain('https://www.instagram.com/invented/');
+  });
+
+  it('is linked as Contact only when there is a way to get in touch', async () => {
+    expect(links(await page('/work'))).not.toContain('/about#contact');
+
+    await settingsRepository(env.DB).write({ email: 'hola@example.com' });
+
+    expect(links(await page('/work'))).toContain('/about#contact');
+  });
+});
+
+describe('a site with nothing published', () => {
+  it.each(['/', '/work', '/about', '/en/'])(
+    '%s still has the name and the way around',
+    async (path) => {
+      const response = await get(path);
+      const body = await response.text();
+
+      expect(response.status).toBe(200);
+      expect(body).toContain('Patricio Aumedes');
+      expect(links(body).some((href) => href?.endsWith('/work'))).toBe(true);
+      expect(tags(body, 'img')).toEqual([]);
+      expect(body).not.toContain('class="rack"');
+    },
+  );
+});

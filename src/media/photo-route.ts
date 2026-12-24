@@ -1,9 +1,9 @@
 import type { Context } from 'hono';
 
 export interface PhotoFiles {
-  bucket(): R2Bucket;
+  readonly bucket: () => R2Bucket;
   /** Whether the public may see the file under this key. */
-  isPublished(key: string): Promise<boolean>;
+  readonly isPublished: (key: string) => Promise<boolean>;
 }
 
 /** Words of letters, digits, `_` and `-`, joined by single slashes, with an optional `.jpg`. */

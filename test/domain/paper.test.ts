@@ -9,7 +9,6 @@ import {
   parsePaper,
   serialisePaper,
 } from '../../src/domain/paper';
-import { colour } from '../support/builders';
 import { errorOf, valueOf } from '../support/result';
 
 const colour = (hex: string) => valueOf(parseColour(hex));

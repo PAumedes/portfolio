@@ -1,0 +1,74 @@
+import type { StoredPhoto, StoredSeries } from '../../data/rows';
+import { seriesPageLayout, type Row } from '../../domain/series-page';
+import { SeriesBand } from '../band';
+import { CreditList, creditSummaryText } from '../credits';
+import { htmlDocument, pageTitle } from '../document';
+import { longPageLook, photoLook } from '../looks';
+import { SiteHeader } from '../nav';
+import { Picture } from '../photo';
+import type { SiteView } from '../view';
+import { WORDS } from '../words';
+
+export function seriesPage(view: SiteView, series: StoredSeries, next: StoredSeries | null) {
+  const { language, theme } = view;
+  const title = series.title[language];
+  const { lead, rows } = seriesPageLayout(series.photos);
+  return htmlDocument(
+    view,
+    {
+      title: pageTitle(title),
+      description: creditSummaryText(series, language),
+      className: `series ${theme.look(longPageLook(series))}`,
+    },
+    <>
+      <main>
+        <div class={`series-head ${lead ? 'has-lead' : ''} ${theme.look(series)}`}>
+          <div class="series-title">
+            <SiteHeader view={view} />
+            <div>
+              <h1>{title}</h1>
+              <CreditList series={series} language={language} />
+            </div>
+          </div>
+          {lead && (
+            <Picture
+              photo={lead}
+              language={language}
+              className={`lead ${theme.photo(lead)}`}
+              priority="first"
+            />
+          )}
+        </div>
+        {rows.map((row, index) => (
+          <PhotoRow view={view} series={series} row={row} first={!lead && index === 0} />
+        ))}
+      </main>
+      {next && (
+        <SeriesBand series={next} language={language} theme={theme} className="next-series">
+          {WORDS[language].nextSeries}
+        </SeriesBand>
+      )}
+    </>,
+  );
+}
+
+function PhotoRow(props: {
+  view: SiteView;
+  series: StoredSeries;
+  row: Row<StoredPhoto>;
+  first: boolean;
+}) {
+  const { view, series, row, first } = props;
+  // A photo alone on its row may have its own backdrop to stand on.
+  const own =
+    row.kind === 'lone' && row.photos[0]?.paper
+      ? view.theme.look(photoLook(series, row.photos[0]))
+      : '';
+  return (
+    <div class={`row row-${row.kind} ${own}`}>
+      {row.photos.map((photo) => (
+        <Picture photo={photo} language={view.language} priority={first ? 'eager' : undefined} />
+      ))}
+    </div>
+  );
+}

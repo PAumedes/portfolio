@@ -1,0 +1,32 @@
+import type { Contact } from '../domain/contact';
+import type { Language } from '../domain/language';
+import type { Theme } from './theme';
+
+/** Where the built files are served, from build/assets.json. */
+export interface Assets {
+  readonly css: string;
+  readonly font: string;
+  readonly favicon: string;
+  readonly rack: string;
+  readonly wall: string;
+}
+
+/** What every page of one response is rendered with. */
+export interface View {
+  readonly language: Language;
+  /** The language-neutral path. */
+  readonly path: string;
+  /** The public address of the site, for canonical and alternate links. */
+  readonly origin: string;
+  readonly assets: Assets;
+  readonly nonce: string;
+  readonly theme: Theme;
+}
+
+/** A view of a page that has the navigation. */
+export interface SiteView extends View {
+  readonly contact: Contact;
+}
+
+export const hasContact = ({ email, instagram }: Contact): boolean =>
+  email !== null || instagram !== null;

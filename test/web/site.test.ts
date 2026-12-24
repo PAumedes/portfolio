@@ -1,8 +1,9 @@
 import { HTTPException } from 'hono/http-exception';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSite } from '../../src/web/site';
+import { createSite, type SiteServices } from '../../src/web/site';
+import { services } from '../support/services';
 
-const working = () => createSite({ databaseAnswers: () => Promise.resolve(true) });
+const working = (overrides: Partial<SiteServices> = {}) => createSite(services(overrides));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -18,7 +19,7 @@ describe('GET /health', () => {
   });
 
   it('says unavailable, and nothing more, when it does not', async () => {
-    const site = createSite({ databaseAnswers: () => Promise.resolve(false) });
+    const site = working({ databaseAnswers: () => Promise.resolve(false) });
 
     const response = await site.request('/health');
 
@@ -31,7 +32,6 @@ describe('not-found page', () => {
   it.each([
     ['/nope', 'es', 'Página no encontrada'],
     ['/en/nope', 'en', 'Page not found'],
-    ['/en', 'en', 'Page not found'],
   ])('answers %s in its language (%s)', async (path, language, heading) => {
     const response = await working().request(path);
     const body = await response.text();
