@@ -1,7 +1,7 @@
 import { html } from 'hono/html';
 import type { Language } from '../domain/language';
 
-interface Message {
+export interface Message {
   readonly heading: string;
   readonly text: string;
 }

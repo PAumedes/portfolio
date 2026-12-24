@@ -1,6 +1,8 @@
 import { Hono, type Context } from 'hono';
-import { resolvePath } from '../domain/language';
-import { FAILED, messagePage, NOT_FOUND } from './pages';
+import { HTTPException } from 'hono/http-exception';
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import { resolvePath, type Language } from '../domain/language';
+import { FAILED, messagePage, NOT_FOUND, type Message } from './pages';
 import { securityHeaders } from './security-headers';
 
 /** What the public site needs from the outside world. */
@@ -18,20 +20,18 @@ export function createSite(services: SiteServices): Hono {
     return c.json({ status: up ? 'ok' : 'unavailable' }, up ? 200 : 503);
   });
 
-  site.notFound((c) => {
-    const language = languageOf(c);
-    return c.html(messagePage(language, NOT_FOUND[language]), 404);
-  });
+  site.notFound((c) => show(c, NOT_FOUND, 404));
 
   site.onError((error, c) => {
-    console.error(error);
-    const language = languageOf(c);
-    return c.html(messagePage(language, FAILED[language]), 500);
+    const status = error instanceof HTTPException ? error.status : 500;
+    if (status >= 500) console.error(error);
+    return show(c, status === 404 ? NOT_FOUND : FAILED, status);
   });
 
   return site;
 }
 
-function languageOf(c: Context) {
-  return resolvePath(c.req.path).language;
+function show(c: Context, message: Record<Language, Message>, status: ContentfulStatusCode) {
+  const { language } = resolvePath(c.req.path);
+  return c.html(messagePage(language, message[language]), status);
 }

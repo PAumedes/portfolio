@@ -1,3 +1,4 @@
+import { HTTPException } from 'hono/http-exception';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSite } from '../../src/web/site';
 
@@ -69,6 +70,40 @@ describe('error page', () => {
     expect(body).toContain(`<h1>${heading}</h1>`);
     expect(body).not.toMatch(/secret table name|at /);
     expect(log).toHaveBeenCalledWith(failure);
+  });
+});
+
+describe('HTTP exceptions', () => {
+  it.each([
+    [403, '/en/stop', 'Something went wrong'],
+    [404, '/en/stop', 'Page not found'],
+    [503, '/stop', 'Algo salió mal'],
+  ] as const)('keep status %i and show our page', async (status, path, heading) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const site = working();
+    site.get(path, () => {
+      throw new HTTPException(status, { message: 'secret reason' });
+    });
+
+    const response = await site.request(path);
+    const body = await response.text();
+
+    expect(response.status).toBe(status);
+    expect(body).toContain(`<h1>${heading}</h1>`);
+    expect(body).not.toContain('secret reason');
+    expect(response.headers.get('content-security-policy')).toContain("default-src 'none'");
+  });
+
+  it('are logged only when they are the server’s fault', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const site = working();
+    site.get('/forbidden', () => {
+      throw new HTTPException(403);
+    });
+
+    await site.request('/forbidden');
+
+    expect(log).not.toHaveBeenCalled();
   });
 });
 
