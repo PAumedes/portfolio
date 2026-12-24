@@ -38,6 +38,7 @@ export default defineConfig(
           './tsconfig.client.json',
           './tsconfig.node.json',
           './tsconfig.scripts.json',
+          './tsconfig.browser.json',
         ],
         tsconfigRootDir: import.meta.dirname,
       },
