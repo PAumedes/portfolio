@@ -74,7 +74,7 @@ export function seriesRepository(db: D1Database): SeriesRepository {
            RETURNING id`,
         )
         .bind(...columnValues(series));
-      return expecting({ UNIQUE: taken(series) }, () => insertedId(insert));
+      return expecting({ 'UNIQUE constraint failed': taken(series) }, () => insertedId(insert));
     },
 
     update(id, series) {
@@ -86,7 +86,9 @@ export function seriesRepository(db: D1Database): SeriesRepository {
            WHERE id = ? RETURNING id`,
         )
         .bind(...columnValues(series), id);
-      return expecting({ UNIQUE: taken(series) }, () => changingOne(update, noSeries(id)));
+      return expecting({ 'UNIQUE constraint failed': taken(series) }, () =>
+        changingOne(update, noSeries(id)),
+      );
     },
 
     async delete(id) {
@@ -111,8 +113,8 @@ export function seriesRepository(db: D1Database): SeriesRepository {
       ];
       return expecting(
         {
-          UNIQUE: 'The same person is credited twice for one role',
-          'FOREIGN KEY': 'A credited person does not exist',
+          'UNIQUE constraint failed': 'The same person is credited twice for one role',
+          'FOREIGN KEY constraint failed': 'A credited person does not exist',
         },
         async () => {
           await db.batch(statements);

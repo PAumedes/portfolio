@@ -28,19 +28,21 @@ export function peopleRepository(db: D1Database): PeopleRepository {
       const insert = db
         .prepare('INSERT INTO person (name, slug, url) VALUES (?, ?, ?) RETURNING id')
         .bind(person.name, person.slug, person.url);
-      return expecting({ UNIQUE: taken(person) }, () => insertedId(insert));
+      return expecting({ 'UNIQUE constraint failed': taken(person) }, () => insertedId(insert));
     },
 
     update(id, person) {
       const update = db
         .prepare('UPDATE person SET name = ?, slug = ?, url = ? WHERE id = ? RETURNING id')
         .bind(person.name, person.slug, person.url, id);
-      return expecting({ UNIQUE: taken(person) }, () => changingOne(update, missing(id)));
+      return expecting({ 'UNIQUE constraint failed': taken(person) }, () =>
+        changingOne(update, missing(id)),
+      );
     },
 
     delete(id) {
       const remove = db.prepare('DELETE FROM person WHERE id = ? RETURNING id').bind(id);
-      return expecting({ 'FOREIGN KEY': 'This person still has credits' }, () =>
+      return expecting({ 'FOREIGN KEY constraint failed': 'This person still has credits' }, () =>
         changingOne(remove, missing(id)),
       );
     },

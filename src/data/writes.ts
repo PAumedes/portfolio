@@ -1,20 +1,21 @@
 import { fail, ok, type Result } from '../domain/result';
 
-type Constraint = 'UNIQUE' | 'FOREIGN KEY';
+/** The start of a SQLite message; a UNIQUE one may go on to name the columns. */
+type Violation = `${'UNIQUE' | 'FOREIGN KEY'} constraint failed${string}`;
 
 /**
  * Runs a write, turning the constraint violations a caller can expect into failed results.
  * Anything else is a real error and is thrown.
  */
 export async function expecting<T>(
-  messages: Partial<Record<Constraint, string>>,
+  messages: Partial<Record<Violation, string>>,
   write: () => Promise<Result<T>>,
 ): Promise<Result<T>> {
   try {
     return await write();
   } catch (error) {
-    for (const [constraint, message] of Object.entries(messages)) {
-      if (String(error).includes(`${constraint} constraint failed`)) return fail(message);
+    for (const [violation, message] of Object.entries(messages) as [string, string][]) {
+      if (String(error).includes(violation)) return fail(message);
     }
     throw error;
   }

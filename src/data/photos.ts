@@ -30,7 +30,10 @@ export function photoRepository(db: D1Database): PhotoRepository {
         )
         .bind(seriesId, photo.storageKey, photo.width, photo.height, ...detailValues(photo));
       return expecting(
-        { UNIQUE: 'That storage key is in use', 'FOREIGN KEY': noSeries(seriesId) },
+        {
+          'UNIQUE constraint failed: photo.storage_key': 'That storage key is in use',
+          'FOREIGN KEY constraint failed': noSeries(seriesId),
+        },
         () => insertedId(insert),
       );
     },
