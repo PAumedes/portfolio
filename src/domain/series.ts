@@ -1,5 +1,6 @@
 import { parseChoice } from './choice';
 import type { Colour } from './colour';
+import { isCount } from './number';
 import type { Paper } from './paper';
 import { fail, ok, type Result } from './result';
 import { givenSlugOr, type Slug } from './slug';
@@ -49,7 +50,7 @@ export function createSeries(input: SeriesInput): Result<Series> {
   if (!layout.ok) return layout;
 
   const homePosition = input.homePosition ?? null;
-  if (homePosition !== null && !(Number.isInteger(homePosition) && homePosition >= 0)) {
+  if (homePosition !== null && !isCount(homePosition)) {
     return fail('A home position is a whole number from 0');
   }
 

@@ -17,6 +17,7 @@ export interface PersonInput {
 
 export function createPerson(input: PersonInput): Result<Person> {
   const name = input.name.trim();
+  if (!name) return fail('A person needs a name');
   const slug = givenSlugOr(input.slug, name);
   if (!slug.ok) return slug;
   const url = optionalText(input.url);

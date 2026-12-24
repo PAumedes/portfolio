@@ -38,6 +38,7 @@ describe('createSeries', () => {
     ['an unknown layout', { layout: 'grid' }, 'layout'],
     ['a negative home position', { homePosition: -1 }, 'home position'],
     ['a fractional home position', { homePosition: 1.5 }, 'home position'],
+    ['a home position too large to store', { homePosition: 1e300 }, 'home position'],
     ['an invalid slug', { slug: 'No Good' }, 'slug'],
   ])('rejects %s', (_, overrides, message) => {
     expect(errorOf(createSeries(seriesInput(overrides)))).toContain(message);

@@ -1,4 +1,5 @@
 import type { Colour } from './colour';
+import { isCount } from './number';
 import type { Paper } from './paper';
 import { fail, ok, type Result } from './result';
 import { isComplete, trimText, type LocalisedText } from './text';
@@ -31,7 +32,7 @@ export interface PhotoInput {
 export function createPhoto(input: PhotoInput): Result<Photo> {
   const { storageKey, width, height } = input;
   if (!storageKey) return fail('A photo needs a storage key');
-  if (![width, height].every((side) => Number.isInteger(side) && side > 0)) {
+  if (![width, height].every((side) => isCount(side) && side > 0)) {
     return fail('A photo size is in whole pixels above 0');
   }
   const title = input.title ? trimText(input.title) : null;

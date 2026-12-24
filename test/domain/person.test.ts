@@ -29,6 +29,10 @@ describe('createPerson', () => {
     },
   );
 
+  it('rejects a blank name even when the slug is given', () => {
+    expect(errorOf(createPerson({ name: '  ', slug: 'ana' }))).toContain('name');
+  });
+
   it('rejects a name with nothing to make a slug from', () => {
     expect(createPerson({ name: ' ' }).ok).toBe(false);
   });
