@@ -8,7 +8,8 @@ interface Head {
   readonly description?: string;
   /** Classes of the body. */
   readonly className: string;
-  readonly script?: string;
+  /** `early` runs before the page is painted; a `deferred` one once it is parsed. */
+  readonly script?: { readonly src: string; readonly run: 'early' | 'deferred' };
 }
 
 /** A whole HTML document around `body`. */
@@ -53,7 +54,9 @@ export function htmlDocument(view: View, head: Head, body: { toString(): string 
               <meta property="og:url" content={url} />
             </>
           )}
-          {head.script && <script src={head.script}></script>}
+          {head.script && (
+            <script src={head.script.src} defer={head.script.run === 'deferred'}></script>
+          )}
         </head>
         <body class={head.className}>{content}</body>
       </html>

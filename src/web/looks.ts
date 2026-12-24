@@ -1,4 +1,4 @@
-import { flatPaper, type Paper } from '../domain/paper';
+import { flatPaper, isGraded, type Paper } from '../domain/paper';
 import type { Photo } from '../domain/photo';
 import type { Series } from '../domain/series';
 import type { Look } from './theme';
@@ -14,6 +14,6 @@ export function photoLook(series: Series, photo: Photo | undefined): Look {
  */
 export function longPageLook({ paper, ink }: Look): Look {
   const [first] = paper.stops;
-  const flat: Paper = paper.direction === 'vertical' && first ? flatPaper(first.colour) : paper;
+  const flat: Paper = isGraded(paper) && first ? flatPaper(first.colour) : paper;
   return { paper: flat, ink };
 }

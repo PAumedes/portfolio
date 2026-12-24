@@ -263,6 +263,18 @@ describe('a series page', () => {
     expect(sources(body)).toEqual(['/photos/lilac-0', '/photos/lilac-1', '/photos/lilac-2']);
   });
 
+  it('stands the title on the backdrop of the photo beside it', async () => {
+    await addSeries('Mint', { paper: flatPaper(colour('#111111')) }, [
+      { paper: flatPaper(colour('#b0c8a6')) },
+    ]);
+
+    const body = await page('/series/mint');
+    const head = tags(body, 'div').find((tag) => tag.includes('series-head'));
+    const look = /(t\d+)"/.exec(head ?? '')?.[1];
+
+    expect(inlineStyle(body)).toContain(`.${look}{background:#b0c8a6`);
+  });
+
   it('has no credit list without credits', async () => {
     await addSeries('Lilac');
 

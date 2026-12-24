@@ -3,6 +3,7 @@ import { parseColour } from '../../src/domain/colour';
 import {
   createPaper,
   flatPaper,
+  isGraded,
   isLight,
   legibility,
   paperToCss,
@@ -152,5 +153,18 @@ describe('isLight', () => {
   it('is false when any part of the paper is dark', () => {
     expect(isLight(paper('#7d2f31'))).toBe(false);
     expect(isLight(paper('#fde9fb', '#023867'))).toBe(false);
+  });
+});
+
+describe('isGraded', () => {
+  const stops = [stop('#ffffff', 0), stop('#000000', 100)];
+
+  it('is true for a paper that changes from top to bottom', () => {
+    expect(isGraded(valueOf(createPaper('vertical', stops)))).toBe(true);
+  });
+
+  it('is false for a flat paper and for one that changes across', () => {
+    expect(isGraded(flatPaper(colour('#ffffff')))).toBe(false);
+    expect(isGraded(valueOf(createPaper('horizontal', stops)))).toBe(false);
   });
 });

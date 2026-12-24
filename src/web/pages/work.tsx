@@ -8,7 +8,7 @@ import { Picture } from '../photo';
 import { seriesUrl } from '../urls';
 import { localisedPath } from '../../domain/language';
 import type { SiteView } from '../view';
-import { NAME, WORDS } from '../words';
+import { WORDS } from '../words';
 
 /** Tiles on screen before any scrolling, on the widest wall. */
 const FIRST_ROW = 4;
@@ -22,14 +22,12 @@ export function workPage(view: SiteView, series: readonly StoredSeries[]) {
       title: pageTitle(words.allWork),
       description: words.tagline,
       className: 'work',
-      script: view.assets.wall,
+      script: { src: view.assets.wall, run: 'early' },
     },
     <main class="wall">
       <header class="wall-head">
         <div class="wall-nav">
-          <a class="site-name" href={localisedPath(view.language, '/')}>
-            {NAME}
-          </a>
+          <a href={localisedPath(view.language, '/')}>{words.home}</a>
           <Nav view={view} />
         </div>
         <h1>

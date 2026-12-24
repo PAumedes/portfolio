@@ -22,3 +22,963 @@ body {
     system-ui,
     sans-serif;
 }
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+a[aria-current='page'] {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-weight: 500;
+}
+
+img {
+  display: block;
+  /* The text of a photo that failed to load would cover the text on the paper. */
+  color: transparent;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Navigation */
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 32px;
+  padding: 12px 44px;
+}
+
+.site-name {
+  font-weight: 500;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  white-space: nowrap;
+}
+
+.nav a {
+  display: inline-block;
+  padding: 10px 0;
+}
+
+.menu-button {
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.menu {
+  position: fixed;
+  inset: 52px 8px auto auto;
+  min-width: 11rem;
+  margin: 0;
+  padding: 8px 20px;
+  border: 1px solid #14110f;
+  background: #ffffff;
+  color: #14110f;
+}
+
+.menu:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 601px) {
+  .menu-button {
+    display: none;
+  }
+
+  /* Wide screens have room for the links, so the menu is not a menu. */
+  .menu,
+  .menu:popover-open {
+    display: contents;
+  }
+}
+
+/* Large names. --longest is the number of letters of the longest word. */
+
+.display {
+  font-size: min(132px, calc(100cqw / (var(--longest, 8) * 0.55)));
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+  overflow-wrap: anywhere;
+}
+
+/* Home: the paper rack */
+
+.home {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100svh;
+  min-height: 34rem;
+}
+
+.rack {
+  display: flex;
+  flex: 0 0 48px;
+}
+
+.roll {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  min-width: 0;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+
+.roll span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.roll:focus-visible {
+  outline-offset: -5px;
+}
+
+.floor {
+  --bar: 60px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.floor main {
+  position: absolute;
+  inset: 0;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.scene.previous {
+  z-index: 2;
+  visibility: visible;
+}
+
+.scene.current {
+  z-index: 3;
+  visibility: visible;
+}
+
+.caption {
+  container-type: inline-size;
+}
+
+.photos img {
+  min-width: 0;
+  object-position: var(--focus);
+  transition: opacity 0.4s;
+}
+
+.photos img.late {
+  opacity: 0;
+}
+
+.masthead {
+  position: absolute;
+  z-index: 1;
+  top: 34px;
+  left: 40px;
+  margin: 0;
+  font-weight: 500;
+  line-height: 0.86;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.multiply {
+  mix-blend-mode: multiply;
+}
+
+.bar {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  height: var(--bar);
+  padding: 0 44px;
+  /* The ink changes as the new paper reaches the bar. */
+  transition: color 0.2s 0.5s;
+}
+
+.bar h1 {
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.bar-credits {
+  flex: 1;
+  min-width: 0;
+}
+
+.bar-credits p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.bar-credits p[hidden] {
+  display: none;
+}
+
+.bare .bar {
+  justify-content: space-between;
+}
+
+.bare .masthead {
+  font-size: min(16vw, 220px);
+}
+
+@media (min-width: 601px) {
+  .caption {
+    position: absolute;
+    z-index: 1;
+    top: 26px;
+    right: 44px;
+    left: 44px;
+    pointer-events: none;
+  }
+
+  .caption p,
+  .first .caption h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .caption p {
+    display: none;
+  }
+
+  .layout-pair .caption h2 {
+    font-size: min(84px, 8vh, calc(50cqw / (var(--longest, 8) * 0.55)));
+  }
+
+  /* A gradient ends where the photos do, so the two meet; its last colour goes on under the bar. */
+  .scene.graded {
+    background-color: var(--paper-end);
+    background-position: 0 var(--over, 0px);
+    background-size: 100% calc(100% - var(--over, 0px) - var(--bar));
+    background-repeat: no-repeat;
+  }
+
+  .scene.graded::before {
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--over, 0px);
+    background: var(--paper-top);
+    content: '';
+  }
+
+  /* The menu is only a wrapper here. */
+  .menu,
+  .menu:popover-open {
+    color: inherit;
+  }
+
+  .photos {
+    position: absolute;
+    inset: var(--over, 0px) 0 var(--bar);
+    display: flex;
+    align-items: flex-end;
+    container-type: size;
+  }
+
+  .layout-cover .photos img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .layout-single .photos {
+    justify-content: center;
+  }
+
+  .layout-single .photos img {
+    flex: none;
+    width: min(100cqw, calc(100cqh * var(--ratio)));
+    height: 100cqh;
+    object-fit: cover;
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+
+  .layout-pair .photos {
+    justify-content: space-between;
+  }
+
+  /* At least 78% of each photo stays in sight, so faces survive a short screen. */
+  .layout-pair .photos img {
+    flex: none;
+    width: min(50cqw, calc(100cqh / 0.78 * var(--ratio)));
+    height: min(100cqh, calc(50cqw / var(--ratio)));
+    object-fit: cover;
+  }
+
+  .layout-framed .photos {
+    justify-content: flex-end;
+  }
+
+  .layout-framed .photos img {
+    flex: 0 1 auto;
+    width: calc(88cqh * var(--ratio));
+    height: 88cqh;
+    object-fit: contain;
+    object-position: bottom;
+  }
+
+  /* The large name of an opening without a cover: a column of paper for it beside the photos. */
+  .first.layout-single .photos,
+  .first.layout-framed .photos {
+    left: 40%;
+  }
+
+  .first .masthead {
+    font-size: calc((40vw - 56px) / 3.9);
+  }
+
+  .first.layout-cover .masthead {
+    top: 48px;
+    font-size: 10.4vw;
+  }
+
+  .first.layout-cover .masthead-right {
+    left: 55.5%;
+  }
+
+  /* A pair reaches both sides, so the paper for the name is above it. */
+  .first.layout-pair .masthead {
+    font-size: 7vw;
+  }
+
+  .first.layout-pair .masthead br {
+    display: none;
+  }
+
+  .first.layout-pair {
+    --over: calc(7vw + 56px);
+  }
+}
+
+/* Upright screens wider than a phone: names go above the photos. */
+@media (min-width: 601px) and (max-aspect-ratio: 1/1) {
+  .first.layout-single,
+  .first.layout-framed,
+  .first.layout-pair {
+    --over: calc(11vw + 60px);
+  }
+
+  .first.layout-single .photos,
+  .first.layout-framed .photos {
+    left: 0;
+  }
+
+  .first.layout-single .masthead,
+  .first.layout-framed .masthead,
+  .first.layout-pair .masthead {
+    font-size: 11vw;
+  }
+
+  .first:not(.layout-cover) .masthead br {
+    display: none;
+  }
+
+  .scene:not(.first).layout-framed {
+    --over: 140px;
+  }
+
+  /* The photo keeps its full height here, so the title over it stays small. */
+  .layout-single .caption h2 {
+    font-size: min(84px, calc(100cqw / (var(--longest, 8) * 0.55)));
+  }
+}
+
+@media (min-width: 601px) and (max-width: 1100px) {
+  .floor {
+    --bar: 100px;
+  }
+
+  .bar {
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: space-between;
+    gap: 0 32px;
+    padding: 0 28px;
+  }
+
+  .bar-credits {
+    flex-basis: 100%;
+    order: -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .rack {
+    flex-basis: 44px;
+  }
+
+  .roll {
+    padding: 0;
+  }
+
+  .roll span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .home .menu {
+    top: 88px;
+  }
+
+  .scene {
+    display: flex;
+    flex-direction: column;
+    padding-top: 44px;
+  }
+
+  .caption {
+    flex: none;
+    padding: 4px 20px 12px;
+  }
+
+  .caption h2 {
+    font-size: min(78px, calc(100cqw / (var(--longest, 8) * 0.55)));
+  }
+
+  .caption p {
+    margin: 6px 0 0;
+  }
+
+  /* A gradient is as tall as a whole photo and ends with it; its first colour goes on above. */
+  .scene.graded-phone {
+    background-color: var(--paper-top);
+    background-position: bottom;
+    background-size: 100% calc(100vw / var(--ratio));
+    background-repeat: no-repeat;
+  }
+
+  .photos {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 0;
+    container-type: size;
+  }
+
+  .photos img {
+    flex: 0 1 auto;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: var(--ratio);
+    object-fit: cover;
+  }
+
+  .photos img:not(:first-child) {
+    display: none;
+  }
+
+  /*
+   * The top edge feathers into the paper only where the photo is whole: a cropped one may have
+   * hair at its edge, and a person is never feathered.
+   */
+  @container (max-aspect-ratio: 2 / 3) {
+    .scene:not(.layout-framed) .photos img {
+      mask-image: linear-gradient(180deg, transparent, #000 9%);
+    }
+  }
+
+  .masthead {
+    display: none;
+  }
+
+  /* With no series there is no header over a photo, so the large name stays. */
+  .bare .masthead {
+    display: block;
+    top: 80px;
+    left: 18px;
+  }
+
+  .bare .masthead br {
+    display: inline;
+  }
+
+  .bar {
+    top: 0;
+    bottom: auto;
+    justify-content: space-between;
+    gap: 8px;
+    height: 44px;
+    padding: 0 8px 0 20px;
+  }
+
+  .bar-credits {
+    display: none;
+  }
+}
+
+@keyframes drop {
+  0% {
+    clip-path: inset(0 var(--right) 100% var(--left));
+  }
+
+  55% {
+    clip-path: inset(0 var(--right) 0 var(--left));
+  }
+
+  100% {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes develop {
+  from {
+    opacity: 0;
+  }
+}
+
+.scene.dropping {
+  animation: drop 0.95s cubic-bezier(0.65, 0, 0.15, 1);
+}
+
+.scene.dropping .photos img {
+  animation: develop 0.7s 0.6s backwards;
+}
+
+@media (max-width: 600px) {
+  .scene.dropping {
+    animation-duration: 0.85s;
+  }
+
+  .scene.dropping .photos img {
+    animation-duration: 0.6s;
+    animation-delay: 0.5s;
+  }
+}
+
+/* All work: the swatch wall */
+
+.wall {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  line-height: 1.35;
+}
+
+.wall-head {
+  display: flex;
+  grid-column: span 3;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 8px 20px 18px;
+}
+
+.wall-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 32px;
+}
+
+.wall-head h1 {
+  margin-left: -0.04em;
+  font-size: 12.6vw;
+  line-height: 0.86;
+  letter-spacing: -0.06em;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  aspect-ratio: 2 / 3;
+  min-width: 0;
+  overflow: hidden;
+  padding: 18px 20px;
+}
+
+.tile:hover {
+  text-decoration: none;
+}
+
+.tile.wide {
+  grid-column: span 2;
+  aspect-ratio: 4 / 3;
+}
+
+.tile b {
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+
+.tile-category {
+  display: none;
+}
+
+.tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--focus);
+  transition: opacity 0.7s;
+}
+
+@media (hover: hover) {
+  .tile img,
+  .tile.developed:hover img {
+    opacity: 0;
+  }
+
+  .tile.developed img,
+  .tile:hover img {
+    opacity: 1;
+  }
+
+  .tile.developed:hover img {
+    opacity: 0;
+  }
+}
+
+/* Without the script a touch screen shows every photo. */
+@media (hover: none) {
+  .js .tile:not(.developed, .seen) img {
+    opacity: 0;
+  }
+}
+
+.tile:focus-visible {
+  outline: 3px solid #14110f;
+  outline-offset: -3px;
+}
+
+/* A second ring, over the photo, so one of the two shows on any colour. */
+.tile:focus-visible::after {
+  position: absolute;
+  z-index: 1;
+  inset: 3px;
+  border: 3px solid #ffffff;
+  content: '';
+}
+
+.tile:focus-visible img {
+  opacity: 1;
+}
+
+.tile.developed:focus-visible img {
+  opacity: 0;
+}
+
+@media (max-width: 1100px) {
+  .wall {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .wall-head h1 {
+    font-size: 17vw;
+  }
+
+  .tile b {
+    font-size: 34px;
+  }
+}
+
+@media (max-width: 600px) {
+  .wall {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wall-head {
+    grid-column: span 2;
+    gap: 40px;
+    padding: 4px 8px 18px 18px;
+  }
+
+  .wall-nav {
+    justify-content: space-between;
+    column-gap: 12px;
+  }
+
+  .wall-head h1 {
+    font-size: 22.5vw;
+  }
+
+  .tile {
+    padding: 14px;
+  }
+
+  .tile b {
+    font-size: 30px;
+  }
+
+  .tile-credits {
+    display: none;
+  }
+
+  .tile-category {
+    display: inline;
+  }
+}
+
+/* A series */
+
+.series-head.has-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+}
+
+.series-title {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+  min-width: 0;
+}
+
+.series-title > div {
+  container-type: inline-size;
+  margin: 0 20px 48px 48px;
+}
+
+.series-title .display {
+  font-size: min(13vw, 188px, calc(100cqw / (var(--longest, 8) * 0.55)));
+}
+
+.credits {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 6px 20px;
+  margin: 32px 0 0;
+}
+
+.credits dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The whole photo, no taller than the screen, so the title beside it is in sight. */
+.lead {
+  align-self: end;
+  justify-self: end;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 100vh;
+  max-height: 100svh;
+  mask-image: linear-gradient(90deg, transparent, #000 2.5%);
+}
+
+.row img {
+  width: 100%;
+  height: auto;
+}
+
+.row-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+}
+
+.row-lone img {
+  width: min(56%, 720px);
+  margin: 0 auto;
+}
+
+.band {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 24px;
+  padding: 48px;
+}
+
+.band:focus-visible {
+  outline-offset: -8px;
+}
+
+.band-title {
+  min-width: 0;
+  font-size: 64px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .site-header {
+    column-gap: 8px;
+    padding: 8px 8px 0 20px;
+  }
+
+  .nav {
+    gap: 4px;
+  }
+
+  .series-head.has-lead {
+    display: block;
+  }
+
+  .series-title {
+    gap: 28px;
+  }
+
+  .series-title > div {
+    margin: 0 20px 24px;
+  }
+
+  .series-title .display {
+    font-size: min(132px, calc(100cqw / (var(--longest, 8) * 0.55)));
+  }
+
+  .credits {
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 2px 16px;
+    margin-top: 24px;
+  }
+
+  .lead {
+    width: 100%;
+    max-height: none;
+    mask-image: none;
+  }
+
+  .row-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .row-lone img {
+    width: 100%;
+  }
+
+  .band {
+    padding: 28px 20px;
+  }
+
+  .band-title {
+    font-size: 44px;
+  }
+}
+
+/* About, a person and messages */
+
+.prose {
+  container-type: inline-size;
+  padding: 40px 44px;
+}
+
+.prose h1 {
+  font-size: min(132px, 12cqw);
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+  overflow-wrap: anywhere;
+}
+
+.prose p,
+.prose section {
+  max-width: 34rem;
+  font-size: 1.25rem;
+}
+
+.prose h1 + p {
+  margin-top: 32px;
+}
+
+.prose section {
+  margin-top: 56px;
+}
+
+.prose h2 {
+  font-size: 2rem;
+  letter-spacing: -0.03em;
+}
+
+.prose .credits {
+  margin-top: 16px;
+}
+
+.bands {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 600px) {
+  .prose {
+    padding: 28px 20px;
+  }
+
+  .prose h1 {
+    font-size: 19cqw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

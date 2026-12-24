@@ -1,6 +1,6 @@
 import type { StoredPhoto, StoredSeries } from '../../data/rows';
 import { localisedPath } from '../../domain/language';
-import { isLight } from '../../domain/paper';
+import { isGraded, isLight } from '../../domain/paper';
 import { openingPhotos } from '../../domain/photo';
 import type { Layout } from '../../domain/series';
 import { CreditSummary } from '../credits';
@@ -37,7 +37,7 @@ export function homePage(view: SiteView, rack: readonly StoredSeries[]) {
       title: `${NAME} · ${words.homeTitle}`,
       description: words.tagline,
       className: first ? `home ${view.theme.look(first.series)}` : 'home bare',
-      script: view.assets.rack,
+      script: { src: view.assets.rack, run: 'deferred' },
     },
     <>
       {first && <Rack view={view} scenes={scenes} />}
@@ -85,6 +85,10 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
     first ? 'first current' : '',
     theme.look(series, phoneLook),
     theme.segment(index, count),
+    // On phones a gradient is as tall as the photo it meets.
+    ...photos.slice(0, 1).map((photo) => theme.photo(photo)),
+    isGraded(series.paper) ? 'graded' : '',
+    isGraded(phoneLook.paper) ? 'graded-phone' : '',
   ];
   return (
     <section
@@ -96,7 +100,12 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
       inert={!first}
     >
       <div class="caption">
-        <h2 id={`scene-${series.slug}`}>{series.title[language]}</h2>
+        <h2
+          id={`scene-${series.slug}`}
+          class={`display ${theme.longestWord(series.title[language])}`}
+        >
+          {series.title[language]}
+        </h2>
         <p>
           <CreditSummary series={series} language={language} />
         </p>
@@ -130,7 +139,7 @@ function mastheadClass({ series, photos, layout }: Scene): string {
 function Masthead({ className }: { className: string }) {
   return (
     <p class={`masthead ${className}`} aria-hidden="true">
-      {NAME_PARTS[0]}
+      {`${NAME_PARTS[0]} `}
       <br />
       {NAME_PARTS[1]}
     </p>
@@ -145,7 +154,7 @@ function HomeBar({ view, scenes }: { view: SiteView; scenes: readonly Scene[] })
     ? theme.ink(first.series.ink, photoLook(first.series, first.photos[0]).ink)
     : '';
   return (
-    <div class={`bar ${ink}`}>
+    <footer class={`bar ${ink}`}>
       <h1>
         <a href={localisedPath(language, '/')}>{NAME}</a>
       </h1>
@@ -166,6 +175,6 @@ function HomeBar({ view, scenes }: { view: SiteView; scenes: readonly Scene[] })
           )
         }
       />
-    </div>
+    </footer>
   );
 }

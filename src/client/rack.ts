@@ -1,1 +1,74 @@
-export {};
+/**
+ * The paper rack of the home page. Without this script every segment is a link to its series;
+ * with it, a plain click pulls the paper down instead.
+ */
+const rolls = [...document.querySelectorAll<HTMLAnchorElement>('[data-roll]')];
+const scenes = [...document.querySelectorAll<HTMLElement>('[data-scene]')];
+
+const sceneOf = (slug: string | undefined) => scenes.find((scene) => scene.dataset.scene === slug);
+
+/** A modified click asks for a new tab or window, so it stays a link. */
+const isPlain = (event: MouseEvent) =>
+  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+
+for (const roll of rolls) {
+  roll.addEventListener('click', (event) => {
+    const scene = sceneOf(roll.dataset.roll);
+    // The segment of the series on show leads to it.
+    if (!scene || !isPlain(event) || roll.hasAttribute('aria-current')) return;
+    event.preventDefault();
+    pullDown(scene, roll);
+  });
+}
+
+/**
+ * Safe to call during a drop: the paper that was falling lands at once, under the new one.
+ */
+function pullDown(chosen: HTMLElement, roll: HTMLAnchorElement): void {
+  const covered = scenes.find((scene) => scene.classList.contains('current'));
+  for (const scene of scenes) {
+    scene.classList.toggle('current', scene === chosen);
+    scene.classList.toggle('previous', scene === covered);
+    scene.classList.remove('dropping');
+    scene.inert = scene !== chosen;
+  }
+  awaitPhotos(chosen);
+  // Reading the layout between the two changes lets the same paper drop again.
+  chosen.getBoundingClientRect();
+  chosen.classList.add('dropping');
+  describe(chosen, roll);
+}
+
+/** A photo that has not arrived fades in when it does. */
+function awaitPhotos(scene: HTMLElement): void {
+  for (const photo of scene.querySelectorAll('img')) {
+    photo.loading = 'eager';
+    if (photo.complete) continue;
+    photo.classList.add('late');
+    photo.addEventListener(
+      'load',
+      () => {
+        photo.classList.remove('late');
+      },
+      { once: true },
+    );
+  }
+}
+
+/** Everything around the stage that names the series on show. */
+function describe(scene: HTMLElement, roll: HTMLAnchorElement): void {
+  const { scene: slug, ink = '', look = '' } = scene.dataset;
+  for (const other of rolls) other.removeAttribute('aria-current');
+  roll.setAttribute('aria-current', 'true');
+  for (const credits of document.querySelectorAll<HTMLElement>('[data-credits]')) {
+    credits.hidden = credits.dataset.credits !== slug;
+  }
+  document
+    .querySelector('[data-this-series]')
+    ?.setAttribute('href', roll.getAttribute('href') ?? '');
+  const bar = document.querySelector('.bar');
+  if (bar) bar.className = `bar ${ink}`;
+  document.body.className = `home ${look}`;
+  const announcement = document.querySelector('[data-announce]');
+  if (announcement) announcement.textContent = scene.querySelector('h2')?.textContent ?? '';
+}

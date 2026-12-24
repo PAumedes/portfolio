@@ -13,20 +13,22 @@ export function seriesPage(view: SiteView, series: StoredSeries, next: StoredSer
   const { language, theme } = view;
   const title = series.title[language];
   const { lead, rows } = seriesPageLayout(series.photos);
+  // The title stands on the same backdrop as the photo beside it.
+  const look = photoLook(series, lead ?? undefined);
   return htmlDocument(
     view,
     {
       title: pageTitle(title),
       description: creditSummaryText(series, language),
-      className: `series ${theme.look(longPageLook(series))}`,
+      className: `series ${theme.look(longPageLook(look))}`,
     },
     <>
       <main>
-        <div class={`series-head ${lead ? 'has-lead' : ''} ${theme.look(series)}`}>
+        <div class={`series-head ${lead ? 'has-lead' : ''} ${theme.look(look)}`}>
           <div class="series-title">
             <SiteHeader view={view} />
             <div>
-              <h1>{title}</h1>
+              <h1 class={`display ${theme.longestWord(title)}`}>{title}</h1>
               <CreditList series={series} language={language} />
             </div>
           </div>
@@ -42,12 +44,12 @@ export function seriesPage(view: SiteView, series: StoredSeries, next: StoredSer
         {rows.map((row, index) => (
           <PhotoRow view={view} series={series} row={row} first={!lead && index === 0} />
         ))}
+        {next && (
+          <SeriesBand series={next} language={language} theme={theme} className="next-series">
+            {WORDS[language].nextSeries}
+          </SeriesBand>
+        )}
       </main>
-      {next && (
-        <SeriesBand series={next} language={language} theme={theme} className="next-series">
-          {WORDS[language].nextSeries}
-        </SeriesBand>
-      )}
     </>,
   );
 }
@@ -59,11 +61,9 @@ function PhotoRow(props: {
   first: boolean;
 }) {
   const { view, series, row, first } = props;
-  // A photo alone on its row may have its own backdrop to stand on.
-  const own =
-    row.kind === 'lone' && row.photos[0]?.paper
-      ? view.theme.look(photoLook(series, row.photos[0]))
-      : '';
+  // A photo alone on its row stands on its backdrop. The row is as tall as the photo, so a
+  // gradient meets its edges.
+  const own = row.kind === 'lone' ? view.theme.look(photoLook(series, row.photos[0])) : '';
   return (
     <div class={`row row-${row.kind} ${own}`}>
       {row.photos.map((photo) => (

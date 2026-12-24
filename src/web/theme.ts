@@ -4,7 +4,7 @@
  * `<style>` element of the page. Only domain values get in.
  */
 import type { Colour } from '../domain/colour';
-import { paperToCss, type Paper } from '../domain/paper';
+import { isGraded, paperToCss, type Paper } from '../domain/paper';
 import type { Photo } from '../domain/photo';
 
 export interface Look {
@@ -34,6 +34,12 @@ export class Theme {
     return this.classFor(`--ratio:${(width / height).toFixed(4)};--focus:${focus.x}% ${focus.y}%`);
   }
 
+  /** The number of letters of the longest word of a title, which sets how large it can be. */
+  longestWord(title: string): string {
+    const longest = Math.max(...title.split(/\s+/).map((word) => word.length));
+    return this.classFor(`--longest:${longest}`);
+  }
+
   /** The strip of the screen that segment `index` of `count` covers, for its drop. */
   segment(index: number, count: number): string {
     const part = (segments: number) => `${((segments / count) * 100).toFixed(3)}%`;
@@ -57,6 +63,12 @@ export class Theme {
   }
 }
 
+/**
+ * The first and last colours let the stylesheet lay a gradient over only part of an element and
+ * continue it flat, which is how it meets the edges of a photo.
+ */
 function declarations({ paper, ink }: Look): string {
-  return `background:${paperToCss(paper)};color:${ink}`;
+  const [first, last] = [paper.stops.at(0)?.colour, paper.stops.at(-1)?.colour];
+  const ends = isGraded(paper) ? `;--paper-top:${first};--paper-end:${last}` : '';
+  return `background:${paperToCss(paper)};color:${ink}${ends}`;
 }
