@@ -1,4 +1,4 @@
-import { contrastRatio, parseColour, type Colour } from './colour';
+import { contrastRatio, parseColour, relativeLuminance, type Colour } from './colour';
 import { fail, ok, type Result } from './result';
 
 export type Direction = 'horizontal' | 'vertical';
@@ -90,11 +90,24 @@ function isRecord(data: unknown): data is Record<string, unknown> {
 
 export interface Legibility {
   readonly worstContrast: number;
-  /** True when the ink is hard to read on at least one stop. A warning, never a block. */
+  /** True when the ink is hard to read somewhere on the paper. A warning, never a block. */
   readonly warning: boolean;
 }
 
 export function legibility(ink: Colour, paper: Paper): Legibility {
-  const worstContrast = Math.min(...paper.stops.map((stop) => contrastRatio(ink, stop.colour)));
+  const worstContrast = vanishesInABlend(ink, paper.stops)
+    ? 1
+    : Math.min(...paper.stops.map((stop) => contrastRatio(ink, stop.colour)));
   return { worstContrast, warning: worstContrast < MINIMUM_CONTRAST };
+}
+
+/** A blend passes every luminance between its two stops, so an ink inside that range disappears. */
+function vanishesInABlend(ink: Colour, stops: readonly Stop[]): boolean {
+  const target = relativeLuminance(ink);
+  return stops.slice(1).some((end, index) => {
+    const start = stops[index];
+    if (!start || start.position === end.position) return false;
+    const [from, to] = [relativeLuminance(start.colour), relativeLuminance(end.colour)];
+    return target > Math.min(from, to) && target < Math.max(from, to);
+  });
 }

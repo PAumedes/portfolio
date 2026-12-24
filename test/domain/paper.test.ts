@@ -103,6 +103,18 @@ describe('legibility', () => {
     expect(report.warning).toBe(warning);
   });
 
+  it('finds the ink vanishing part way along a gradient', () => {
+    const paper = valueOf(createPaper('vertical', [stop('#000000', 0), stop('#ffffff', 100)]));
+
+    expect(legibility(colour('#777777'), paper)).toEqual({ worstContrast: 1, warning: true });
+  });
+
+  it('does not blend across a hard split', () => {
+    const paper = valueOf(createPaper('horizontal', [stop('#000000', 50), stop('#ffffff', 50)]));
+
+    expect(legibility(colour('#767676'), paper).worstContrast).toBeGreaterThan(4.5);
+  });
+
   it('warns below 4.5:1', () => {
     const report = legibility(colour('#777777'), flatPaper(colour('#ffffff')));
 
