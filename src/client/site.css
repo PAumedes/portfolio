@@ -1,0 +1,24 @@
+@font-face {
+  font-family: 'Host Grotesk';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url('@fontsource-variable/host-grotesk/files/host-grotesk-latin-wght-normal.woff2')
+    format('woff2');
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #ffffff;
+  color: #14110f;
+  font:
+    400 1rem/1.4 'Host Grotesk',
+    system-ui,
+    sans-serif;
+}

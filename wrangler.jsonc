@@ -13,5 +13,7 @@
       "migrations_dir": "migrations",
     },
   ],
+  // Built by scripts/build-client.ts. Served without running the Worker; see its _headers.
+  "assets": { "directory": "./build/public" },
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "portfolio-photos" }],
 }

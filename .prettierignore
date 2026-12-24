@@ -2,4 +2,7 @@ docs/
 package-lock.json
 worker-configuration.d.ts
 dist/
+build/
+test-results/
+playwright-report/
 .wrangler/

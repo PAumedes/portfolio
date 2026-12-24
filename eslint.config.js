@@ -18,14 +18,22 @@ function layer(name, patterns) {
 }
 
 export default defineConfig(
-  globalIgnores(['dist/', '.wrangler/', 'docs/', 'worker-configuration.d.ts']),
+  globalIgnores([
+    'dist/',
+    'build/',
+    'test-results/',
+    'playwright-report/',
+    '.wrangler/',
+    'docs/',
+    'worker-configuration.d.ts',
+  ]),
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],
     extends: [tseslint.configs.strictTypeChecked],
     languageOptions: {
       parserOptions: {
-        project: ['./tsconfig.json', './tsconfig.node.json'],
+        project: ['./tsconfig.json', './tsconfig.client.json', './tsconfig.node.json'],
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -80,6 +88,10 @@ export default defineConfig(
       ],
     },
   },
+
+  layer('client', [
+    { regex: '^(?!\\./)', message: 'client/ is bundled for the browser and stands alone.' },
+  ]),
 
   // Every test runs, every time.
   {
