@@ -5,7 +5,7 @@ One pull request per phase. Patricio merges each one before the next begins.
 ## Phase 1: foundation
 
 - Remove the Laravel project. It stays in the Git history; the last commit is `0bb225d`.
-- Tooling: TypeScript (strict), ESLint, Prettier, Vitest in the Workers runtime, esbuild, Wrangler, GitHub Actions.
+- Tooling: TypeScript (strict), ESLint, Prettier, Vitest in the Workers runtime, Wrangler, GitHub Actions.
 - `domain/`: colours and contrast, papers, series layouts, credits, slugs, languages.
 - `migrations/` and `data/`: schema and repositories.
 - A Worker that answers `/health` and a plain not-found page with security headers.
@@ -15,7 +15,7 @@ Done when: CI is green, the domain and data layers are covered by tests, and a n
 
 ## Phase 2: public site
 
-Home with the paper rack, All work with the swatch wall, series pages, people pages, about, contact, both languages. Browser tests for the rack, the wall, keyboard use, reduced motion and no JavaScript. Sample data uses generated images.
+Home with the paper rack, All work with the swatch wall, series pages, people pages, about, contact, both languages. A person page is a 404 when the person has no published series. esbuild arrives in this phase. Browser tests for the rack, the wall, keyboard use, reduced motion and no JavaScript. Sample data uses generated images.
 
 ## Phase 3: photos
 

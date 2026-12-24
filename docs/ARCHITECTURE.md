@@ -34,13 +34,15 @@ migrations/    D1 schema, numbered, never edited once merged.
 test/          Mirrors src/. Shared builders in test/support/.
 ```
 
-Dependencies point inwards: `web`, `admin`, `data` and `media` may use `domain`; `domain` uses nothing. A lint rule enforces it.
+Dependencies point inwards: `web`, `admin`, `data` and `media` may use `domain`; `domain` uses nothing. `web` may also import types, never code, from `data`; `index.ts` hands it what it needs. Lint rules enforce this, including a ban on dynamic imports in `domain`, `data` and `web`.
 
 ## Data model
 
 - **series**: slug, title_es, title_en, category (`beauty`, `test`, `editorial`), publication (optional), paper, ink, layout (`cover`, `single`, `pair`, `framed`), home_position (null = not in the rack), position, published, timestamps.
   - `paper` is one or more colour stops. One stop is a flat colour. It is stored as JSON, validated by the domain, and only the domain turns it into CSS. Raw CSS is never stored.
-- **photo**: series, storage key, width, height, alt_es, alt_en, position, starts_developed (for the wall), optional title_es and title_en for its tile, optional paper and ink overriding the series.
+- **photo**: series, storage key, width, height, alt_es, alt_en, position (order on the series page), starts_developed (for the wall), optional title_es and title_en for its tile, optional paper and ink overriding the series, focus_x and focus_y, home_position.
+  - `focus_x`, `focus_y` (0 to 100, default 50) are the point that must stay visible when the photo is cropped.
+  - `home_position` (null or from 0, unique within a series) marks the photos shown when the series opens on the home page, in that order. It is independent of `position`. A series with none marked shows its first photo by position.
 - **person**: name, slug, url (optional).
 - **credit**: series, person, role (`model`, `agency`, `makeup`, `hair`, `styling`, `retouch`), position. Unique per series, person and role.
 - **setting**: key and value, for the about text in both languages, email and Instagram.
@@ -54,6 +56,7 @@ Deleting a series removes its photos and credits, and their files in R2. Deletin
 - Uploads: JPEG only, checked by content rather than file name, 20 MB at most. Storage keys are generated, never taken from the file name. Location and other personal metadata are stripped from everything served.
 - Image sizes come from a fixed list, so nobody can run up transformations.
 - Strict Content-Security-Policy, no third-party scripts.
+- The CSP stays strict when pages take series colours (phase 2): paper and ink reach the page through one generated `<style>` element per response, carrying a per-response nonce, with class names and never `style` attributes. Only domain functions produce that CSS.
 - The repository is public: no secrets, no photos, no real credits in it. Tests use generated images and invented names.
 
 ## Engineering rules

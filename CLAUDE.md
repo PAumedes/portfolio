@@ -34,7 +34,8 @@ requires it. Library versions here are recent: check the installed types, not me
 
 `domain/` imports only `domain/`, with no I/O and no Cloudflare or platform types.
 `data/` turns rows into domain objects, and nothing else does. `web/` never touches D1, R2
-or bindings; `src/index.ts` wires them in. ESLint and `tsconfig.domain.json` enforce this.
+or bindings and imports only types from `data/`; `src/index.ts` wires them in. ESLint and
+`tsconfig.domain.json` enforce this. Lint also forbids skipped and focused tests.
 
 Expected failures (bad input, a taken slug) return `Result` from `src/domain/result.ts`.
 Exceptions are for bugs and broken infrastructure, including corrupt stored rows.
