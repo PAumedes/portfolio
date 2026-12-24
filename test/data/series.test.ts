@@ -276,6 +276,10 @@ describe('credits of a series', () => {
     expect(found?.credits.map(({ person: { name } }) => name)).toEqual(['Berta', 'Ana']);
   });
 
+  it('cannot be set for a series that does not exist, even to nothing', async () => {
+    expect(errorOf(await repository.setCredits(999, []))).toContain('No series');
+  });
+
   it('keeps the old list when the new one cannot be saved', async () => {
     const id = await add('Lilac');
     const ana = await addPerson('Ana');

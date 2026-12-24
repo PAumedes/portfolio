@@ -2,6 +2,7 @@ import { serialisePaper } from '../domain/paper';
 import type { Photo } from '../domain/photo';
 import { fail, ok, type Result } from '../domain/result';
 import { reorder } from './order';
+import { noSeries, seriesExists } from './series-lookup';
 import { changingOne, expecting, insertedId } from './writes';
 
 export interface PhotoRepository {
@@ -29,7 +30,7 @@ export function photoRepository(db: D1Database): PhotoRepository {
         )
         .bind(seriesId, photo.storageKey, photo.width, photo.height, ...detailValues(photo));
       return expecting(
-        { UNIQUE: 'That storage key is in use', 'FOREIGN KEY': `No series with id ${seriesId}` },
+        { UNIQUE: 'That storage key is in use', 'FOREIGN KEY': noSeries(seriesId) },
         () => insertedId(insert),
       );
     },
@@ -53,8 +54,10 @@ export function photoRepository(db: D1Database): PhotoRepository {
       return key === null ? fail(missing(id)) : ok(key);
     },
 
-    reorder: (seriesId, ids) =>
-      reorder(db, { table: 'photo', where: { column: 'series_id', value: seriesId } }, ids),
+    async reorder(seriesId, ids) {
+      if (!(await seriesExists(db, seriesId))) return fail(noSeries(seriesId));
+      return reorder(db, { table: 'photo', where: { column: 'series_id', value: seriesId } }, ids);
+    },
   };
 }
 

@@ -3,6 +3,7 @@ import { serialisePaper } from '../domain/paper';
 import { fail, ok, type Result } from '../domain/result';
 import type { Series } from '../domain/series';
 import { reorder } from './order';
+import { noSeries, seriesExists } from './series-lookup';
 import {
   toCredit,
   toPhoto,
@@ -37,7 +38,6 @@ export interface SeriesRepository {
 
 export function seriesRepository(db: D1Database): SeriesRepository {
   const taken = (series: Series) => `There is already a series at "${series.slug}"`;
-  const missing = (id: number) => `No series with id ${id}`;
 
   return {
     listPublished: () => readSeries(db, { where: 's.published = 1' }),
@@ -86,7 +86,7 @@ export function seriesRepository(db: D1Database): SeriesRepository {
            WHERE id = ? RETURNING id`,
         )
         .bind(...columnValues(series), id);
-      return expecting({ UNIQUE: taken(series) }, () => changingOne(update, missing(id)));
+      return expecting({ UNIQUE: taken(series) }, () => changingOne(update, noSeries(id)));
     },
 
     async delete(id) {
@@ -94,13 +94,14 @@ export function seriesRepository(db: D1Database): SeriesRepository {
         db.prepare('SELECT storage_key FROM photo WHERE series_id = ?').bind(id),
         db.prepare('DELETE FROM series WHERE id = ? RETURNING id').bind(id),
       ]);
-      if (!removed?.results.length) return fail(missing(id));
+      if (!removed?.results.length) return fail(noSeries(id));
       return ok((photos?.results ?? []).map((row) => row.storage_key));
     },
 
     reorder: (ids) => reorder(db, { table: 'series' }, ids),
 
-    setCredits(id, credits) {
+    async setCredits(id, credits) {
+      if (!(await seriesExists(db, id))) return fail(noSeries(id));
       const insert = db.prepare(
         'INSERT INTO credit (series_id, person_id, role, position) VALUES (?, ?, ?, ?)',
       );
@@ -111,7 +112,7 @@ export function seriesRepository(db: D1Database): SeriesRepository {
       return expecting(
         {
           UNIQUE: 'The same person is credited twice for one role',
-          'FOREIGN KEY': 'The series or a credited person does not exist',
+          'FOREIGN KEY': 'A credited person does not exist',
         },
         async () => {
           await db.batch(statements);

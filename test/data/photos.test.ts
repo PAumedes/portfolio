@@ -95,6 +95,14 @@ describe('photo repository', () => {
     expect(await keys()).toEqual(['photos/2', 'photos/1']);
   });
 
+  it('cannot reorder a series that does not exist', async () => {
+    expect(errorOf(await photos.reorder(999, []))).toContain('No series');
+  });
+
+  it('accepts the empty order of a series without photos', async () => {
+    expect((await photos.reorder(id, [])).ok).toBe(true);
+  });
+
   it('refuses an order that is not exactly the photos of the series', async () => {
     const first = await add('photos/1');
     await add('photos/2');
