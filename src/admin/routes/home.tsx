@@ -4,7 +4,7 @@ import { moved } from '../../domain/move';
 import type { Admin } from '../app';
 import { HomePage } from '../pages/home-page';
 import { formOf } from '../request';
-import { redirect, show } from '../respond';
+import { ordered, show } from '../respond';
 import type { AdminAssets, AdminContext } from '../view';
 import { WORDS } from '../words';
 import { stepOf } from './series';
@@ -41,7 +41,7 @@ export function addHomePages(admin: Admin, { series, assets }: HomeServices): vo
 
   const set = async (c: AdminContext, ids: readonly number[]) => {
     const done = await series.setRack(ids);
-    return done.ok ? redirect(c, '/admin/home?saved=rack') : page(c, 422);
+    return ordered(c, done.ok, '/admin/home?saved=rack', () => page(c, 422));
   };
 
   /** The rack as it is to be after the change that a form asks for. */

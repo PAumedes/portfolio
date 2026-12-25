@@ -62,6 +62,21 @@ describe('the home page', () => {
     expect(await rack()).toEqual(['A', 'B']);
   });
 
+  it('answers a script that asks for JSON with JSON', async () => {
+    const order = async (ids: string[]) => {
+      const accept = { Accept: 'application/json' };
+      const response = await submit('/admin/home/order', { ids }, accept);
+      return [response.status, await response.json()];
+    };
+
+    expect(await order(['2', '1'])).toEqual([200, { ok: true }]);
+    expect(await rack()).toEqual(['B', 'A']);
+    expect(await order(['1', '1'])).toEqual([
+      422,
+      { error: expect.stringContaining('list has changed') as string },
+    ]);
+  });
+
   it('warns above nine series, which make thin segments', async () => {
     for (let number = 3; number <= 10; number++) {
       await add(`S${number}`, { homePosition: number });

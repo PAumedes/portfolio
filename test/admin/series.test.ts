@@ -88,6 +88,23 @@ describe('the list of series', () => {
     expect(await titles()).toEqual(['B', 'A']);
   });
 
+  it('answers a script that asks for JSON with JSON', async () => {
+    await add('A');
+    await add('B');
+    const order = async (ids: string[]) => {
+      const accept = { Accept: 'application/json' };
+      const response = await submit('/admin/series/order', { ids }, accept);
+      return [response.status, await response.json()];
+    };
+
+    expect(await order(['2', '1'])).toEqual([200, { ok: true }]);
+    expect(await titles()).toEqual(['B', 'A']);
+    expect(await order(['1'])).toEqual([
+      422,
+      { error: expect.stringContaining('list has changed') as string },
+    ]);
+  });
+
   it('escapes what was typed', async () => {
     await add(HOSTILE, { slug: 'hostile' });
 

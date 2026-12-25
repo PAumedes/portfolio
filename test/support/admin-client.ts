@@ -9,14 +9,18 @@ export const get = (path: string) => admin.request(`${ORIGIN}${path}`, { headers
 export const page = async (path: string) => (await get(path)).text();
 
 /** A form as the browser sends it. A list sends its field once for each value. */
-export function submit(path: string, fields: Record<string, string | string[]> = {}) {
+export function submit(
+  path: string,
+  fields: Record<string, string | string[]> = {},
+  headers: Record<string, string> = {},
+) {
   const body = new URLSearchParams();
   for (const [name, value] of Object.entries(fields)) {
     for (const one of [value].flat()) body.append(name, one);
   }
   return admin.request(`${ORIGIN}${path}`, {
     method: 'POST',
-    headers: { ...SIGNED, 'Content-Type': 'application/x-www-form-urlencoded' },
+    headers: { ...SIGNED, 'Content-Type': 'application/x-www-form-urlencoded', ...headers },
     body: body.toString(),
   });
 }

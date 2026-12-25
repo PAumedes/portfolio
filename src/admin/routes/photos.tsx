@@ -14,7 +14,7 @@ import { readPaper } from '../paper-fields';
 import { Form, type Refused } from '../fields';
 import { PhotoPage } from '../pages/photo';
 import { formOf } from '../request';
-import { redirect, savedAt, show } from '../respond';
+import { ordered, redirect, savedAt, show } from '../respond';
 import type { AdminContext } from '../view';
 import { WORDS } from '../words';
 import { editorAnswers, type EditorServices } from './editor';
@@ -125,11 +125,7 @@ export function addPhotoPages(admin: Admin, services: PhotoServices): void {
   /** Writes a new order, or says that it is of a list that has changed. */
   const reorder = async (c: AdminContext, found: StoredSeries, ids: number[], to: string) => {
     const done = await photos.reorder(found.id, ids);
-    const json = c.req.header('Accept')?.includes('application/json') ?? false;
-    if (!done.ok) {
-      return json ? c.json({ error: WORDS.errors.order }, 422) : c.text(WORDS.errors.order, 422);
-    }
-    return json ? c.json({ ok: true }) : redirect(c, to);
+    return ordered(c, done.ok, to, () => c.text(WORDS.errors.order, 422));
   };
 
   admin.post(`${path}/move`, async (c) => {

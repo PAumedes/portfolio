@@ -22,7 +22,7 @@ import { NewSeries } from '../pages/new-series';
 import { SeriesList } from '../pages/series-list';
 import { readPaper } from '../paper-fields';
 import { formOf } from '../request';
-import { redirect, show } from '../respond';
+import { ordered, redirect, show } from '../respond';
 import type { AdminAssets, AdminContext } from '../view';
 import { WORDS } from '../words';
 import { editorAnswers, type EditorServices } from './editor';
@@ -61,7 +61,7 @@ function addList(admin: Admin, { series, assets }: SeriesServices): void {
 
   const reorder = async (c: AdminContext, ids: readonly number[]) => {
     const done = await series.reorder(ids);
-    return done.ok ? redirect(c, '/admin?saved=order') : list(c, 422);
+    return ordered(c, done.ok, '/admin?saved=order', () => list(c, 422));
   };
 
   admin.get('/admin', (c) => list(c));
