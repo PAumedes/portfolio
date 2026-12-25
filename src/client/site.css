@@ -583,7 +583,7 @@ img.failed {
   }
 }
 
-@media (--roomy) and (max-width: 1100px) {
+@media (--roomy) and (--compact) {
   .floor {
     --bar-min: 6.25rem;
   }
@@ -856,7 +856,7 @@ img.failed {
   opacity: 0;
 }
 
-@media (max-width: 1100px) {
+@media (--compact) {
   .wall {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

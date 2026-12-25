@@ -13,6 +13,8 @@ export const TABLET = `${ROOMY} and (aspect-ratio <= 1/1)`;
 export const WIDE = `${ROOMY} and (aspect-ratio > 1/1)`;
 /** Phones and tablets: the home page shows one photo there, under its title. */
 export const UPRIGHT = `${PHONE}, ${TABLET}`;
+/** Narrower than a small desktop, where the wall has fewer columns and the bar two lines. */
+export const COMPACT = '(width <= 1100px)';
 
 export const SCREENS = {
   phone: PHONE,
@@ -20,4 +22,5 @@ export const SCREENS = {
   tablet: TABLET,
   wide: WIDE,
   upright: UPRIGHT,
+  compact: COMPACT,
 } as const;
