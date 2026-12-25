@@ -29,13 +29,13 @@ src/
   media/       Photos in R2: receiving, making sizes, serving.
   web/         Routes and JSX views for the public site.
   admin/       Routes and JSX views for the admin, behind Access.
-  client/      Browser code and stylesheets; client/admin/ for the admin.
+  client/      Browser code and stylesheets; client/admin/ is the script of the admin.
   index.ts     Wires the app together, and runs the daily sweep.
 migrations/    D1 schema, numbered, never edited once merged.
 test/          Mirrors src/. Shared builders in test/support/.
 ```
 
-Dependencies point inwards: `web`, `admin`, `data` and `media` may use `domain`; `domain` uses nothing. `web` may also import types, never code, from `data`, and `admin` from `data` and `media`; `index.ts` hands them what they need. `admin` may use `web`, whose pages its preview shows; `web` never uses `admin`. Lint rules enforce this, including a ban on dynamic imports in `domain`, `data`, `web` and `admin`.
+Dependencies point inwards: `web`, `admin`, `data` and `media` may use `domain`; `domain` uses nothing. `web` may also import types, never code, from `data`, and `admin` from `data` and `media`; `index.ts` hands them what they need. `admin` may use `web`, whose pages its preview shows; `web` never uses `admin`. `client` stands alone, but for `client/admin`, which may use `domain`, so that the same rules run in the browser and in the Worker, and `admin/words.ts`, so that every text of the admin is in one place. Lint rules enforce this, including a ban on dynamic imports in `domain`, `data`, `web` and `admin`.
 
 ## Media
 
@@ -64,6 +64,8 @@ Each step is a request of its own, because a free Worker gives each 10 ms of CPU
 
 Width and height come from the stored master, never from the browser. A step that breaks answers 500 `{error}`.
 
+The script sends two files at a time (`client/admin/queue.ts`, `upload.ts`), adds photos to the series in the order they were chosen, and on Retry goes on from the step that failed. An answer that is not JSON means Access did not let the request through, and says to sign in again. After each photo it takes the parts of the page marked `data-refresh` anew, so that nothing typed elsewhere is lost.
+
 ### Deleting and the daily sweep
 
 A delete writes to the database first and then removes the files. Once a day (`triggers` in `wrangler.jsonc`), `media/sweep.ts` removes the files older than 24 hours whose key no photo has: uploads given up, and files a delete could not remove. It asks the database before deleting anything, and deletes nothing it cannot ask about. A run handles at most 5,000 files and the next goes on from there (`sweep/cursor` in the bucket).
@@ -76,9 +78,17 @@ A delete writes to the database first and then removes the files. Once a day (`t
 2. The Access token.
 3. For anything but `GET` and `HEAD`, an `Origin` header of this same origin. A `GET` changes nothing.
 
-Every page works with plain forms and no script, except uploading. A save answers 303 back to its section; a refused form answers 422 with what was typed and the reason beside the field. Forms are read up to 256 KB, counted as they arrive. Its texts are in `admin/words.ts`, in English alone.
+Every page works with plain forms and no script, except uploading. A save answers 303 back to its section; a refused form answers 422 with what was typed and the reason beside the field. The editor shows the photos of a series as a contact sheet, and each photo has a page of its own (`/admin/photos/:id`) with its fields. A new order (`/admin/series/order`, `/admin/series/:id/order`, `/admin/home/order`, each with a repeated `ids`) is answered with JSON to a request that accepts it. Forms are read up to 256 KB, counted as they arrive. Its texts are in `admin/words.ts`, in English alone.
 
 The preview (`/admin/preview/…`, the address of the public page after that) renders the pages of `web/` with the series included, draft or not. A view says where its pages and photos are (`web/urls.ts`, `Addresses`); the preview's lead to previews and to `/admin/files/<key>/<width>.webp`, which serves the sizes of any photo, `private, no-store`.
+
+### The script of the admin
+
+`client/admin/admin.ts`, a bundle of its own that only the admin's pages load. Besides uploading it shows the colours as they are chosen, suggests them, sets the focus point by touch, puts lists in order by dragging, adds rows of credits, and asks before unsaved changes are left. What decides something is in modules with tests (`domain/suggest-*.ts`, `client/admin/queue.ts`, `upload.ts`, `focus-point.ts`, `drag-gesture.ts`); the rest only moves it to and from the page. The server sends no style attributes: the script sets them through the CSSOM, which the policy allows.
+
+`domain/suggest-look.ts` is given the pixels of the smallest size of a photo. The paper comes from the outer 4% at each side, in 24 bands from top to bottom, leaving out what reaches one edge or both, such as hair or a shoulder: flat where the bands agree, else a vertical gradient of up to four stops. A backdrop lit from one side is halfway between its sides. Where the edges are busy it says so and offers a flat paper, as Framed takes. The inks are colours from inside the photo, made darker or lighter only as far as it takes to read 4.5:1 on that paper, and near black or white. On a gradient that goes from dark to light there may be none. It is a suggestion: nothing is saved by it.
+
+A finger drags an item of a list only after resting on it, so that a swipe still scrolls.
 
 ### Access
 

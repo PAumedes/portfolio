@@ -11,10 +11,9 @@ These record the owner's decisions. Ask before changing one.
 
 ## Where the plan stands
 
-Phases 1 (foundation), 2 (public site) and 3 (photos) are merged. Phase 4 (admin) is on
-`phase-4-admin`: its server side and every page with plain forms are built; its browser script
-(upload, suggested colours, focus point, dragging) comes in the same PR. Update this section in
-each PR.
+Phases 1 (foundation), 2 (public site) and 3 (photos) are merged. Phase 4 (admin) is built on
+`phase-4-admin`; the owner has to merge it. Phase 5 (launch) is next and starts only after that.
+Update this section in each PR.
 
 ## Commands
 
@@ -45,7 +44,8 @@ requires it. Library versions here are recent: check the installed types, not me
 
 `domain/` imports only `domain/`, with no I/O and no Cloudflare or platform types.
 `data/` turns rows into domain objects, and nothing else does. `media/` keeps and serves photos
-in R2 and `client/` runs in the browser, standing alone. `web/` (the public site) and `admin/`
+in R2 and `client/` runs in the browser, standing alone; only `client/admin/` also imports `domain/` and
+`admin/words.ts`. `web/` (the public site) and `admin/`
 never touch D1, R2 or bindings: `web/` imports only types from `data/`, `admin/` only types from
 `data/` and `media/`, and `src/index.ts` wires them in. `admin/` may use `web/`, never the other
 way. ESLint and `tsconfig.domain.json` enforce this. Lint also forbids skipped and focused tests.

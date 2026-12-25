@@ -25,7 +25,7 @@ Upload pipeline into R2, fixed sizes in WebP (Images makes AVIF only up to 1,200
 
 Access login. Create, edit, reorder, publish and delete series; upload, edit, reorder and delete photos; manage people and credits; edit about and contact. Suggests paper and ink from the photo itself, warns on low contrast, previews before publishing. Works on a phone.
 
-Built in two parts: first the server, every page with plain forms, and the preview; then the script of the admin (upload, suggested colours, focus point, dragging).
+Built in two parts: first the server, every page with plain forms, and the preview; then the script of the admin (upload, suggested colours, focus point, dragging) and the contact sheet of photos.
 
 - Feather width per series for `single` (some skies need a wider fade than 8%).
 - Suggest the paper from the photo's edges, as a vertical gradient when they are uneven.
