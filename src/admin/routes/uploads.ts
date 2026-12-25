@@ -40,8 +40,11 @@ export function addUploads(admin: Admin, { series, photos, store }: UploadServic
   });
 
   admin.post(`/admin/photos/${KEY}/sizes/:width{[0-9]+}`, async (c) => {
-    const made = await store.makeSize(c.req.param('key'), Number(c.req.param('width')));
-    return made.ok ? c.json({ ok: true }) : c.json({ error: made.error }, 422);
+    const key = c.req.param('key');
+    const made = await store.makeSize(key, Number(c.req.param('width')));
+    if (made.ok) return c.json({ ok: true });
+    // Without its master the upload is gone, and has to start again from the file.
+    return c.json({ error: made.error }, (await store.inspect(key)) ? 422 : 404);
   });
 
   admin.post(`/admin/series/:id{[0-9]+}/photos/${KEY}`, async (c) => {

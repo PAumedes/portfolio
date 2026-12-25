@@ -81,15 +81,25 @@ describe('the upload of one photo', () => {
   });
 
   it.each([
-    ['the request cannot be sent', () => Promise.reject(new TypeError('offline'))],
-    ['Access refuses', () => new Response('Forbidden', { status: 403 })],
-    ['Access sends elsewhere', () => new Response(null, { status: 302 })],
-    ['a sign-in page comes back', () => new Response('<html>Sign in</html>')],
-  ])('says to sign in again when %s', async (_why, answer) => {
+    ['offline', 'there is no connection', () => Promise.reject(new TypeError('offline'))],
+    ['signedOut', 'Access refuses', () => new Response('Forbidden', { status: 403 })],
+    ['signedOut', 'Access sends elsewhere', () => new Response(null, { status: 302 })],
+    ['serverFailed', 'the server fails', () => json({ error: 'Unexpected' }, 500)],
+    ['serverFailed', 'the runtime gives up', () => new Response('1102', { status: 503 })],
+    ['serverFailed', 'no JSON comes back', () => new Response('<html>Hello</html>')],
+  ] as const)('says %s when %s', async (kind, _why, answer) => {
     const photo = upload(server({ [RECEIVE]: [answer] }).send);
 
-    expect(await photo.run(() => undefined)).toEqual({ ok: false, error: WORDS.upload.signedOut });
+    expect(await photo.run(() => undefined)).toEqual({ ok: false, error: WORDS.upload[kind] });
     expect(await photo.run(() => undefined)).toEqual({ ok: true });
+  });
+
+  it('says to sign in again of a redirect that the browser hides', async () => {
+    const hidden = { status: 0, json: () => Promise.reject(new Error('opaque')) };
+
+    const outcome = await upload(() => Promise.resolve(hidden)).run(() => undefined);
+
+    expect(outcome).toEqual({ ok: false, error: WORDS.upload.signedOut });
   });
 
   it('makes the sizes that are said to be missing, and adds the photo', async () => {
@@ -109,28 +119,68 @@ describe('the upload of one photo', () => {
     expect(await photo.run(() => undefined)).toEqual({ ok: false, error: 'Missing' });
   });
 
-  it('sends the file again when what was sent is gone', async () => {
-    const { asked, send } = server({ [ATTACH]: [() => json({ error: 'Gone' }, 404)] });
+  const gone = () => json({ error: 'Gone' }, 404);
+
+  it.each([
+    ['a size', size(800), [size(480), size(800)]],
+    ['the photo', ATTACH, [size(480), size(800), size(1000), ATTACH]],
+  ])('starts again from the file when %s finds it gone', async (_step, address, before) => {
+    const { asked, send } = server({ [address]: [gone] });
+
+    expect(await upload(send).run(() => undefined)).toEqual({ ok: true });
+
+    expect(asked).toEqual([RECEIVE, ...before, RECEIVE, size(480), size(800), size(1000), ATTACH]);
+  });
+
+  it('starts again only once by itself', async () => {
+    const { asked, send } = server({ [size(480)]: [gone, gone] });
     const photo = upload(send);
 
     expect(await photo.run(() => undefined)).toEqual({ ok: false, error: 'Gone' });
+    expect(asked).toEqual([RECEIVE, size(480), RECEIVE, size(480)]);
+
     asked.length = 0;
     await photo.run(() => undefined);
-
     expect(asked[0]).toBe(RECEIVE);
-    expect(asked).toHaveLength(5);
   });
 
   it('discards what it sent, and nothing before it sent anything', async () => {
     const { asked, send } = server({ [size(480)]: [() => json({ error: 'No' }, 422)] });
     const photo = upload(send);
-    await photo.discard();
+    expect(await photo.discard()).toEqual({ ok: true });
     expect(asked).toEqual([]);
 
     await photo.run(() => undefined);
     asked.length = 0;
-    await photo.discard();
 
+    expect(await photo.discard()).toEqual({ ok: true });
     expect(asked).toEqual(['/admin/photos/k1/discard']);
+  });
+
+  const DISCARD = '/admin/photos/k1/discard';
+  const lost = () => Promise.reject(new TypeError('offline'));
+
+  it('learns on discarding that the photo was added, though the answer was lost', async () => {
+    const photo = upload(
+      server({ [ATTACH]: [lost], [DISCARD]: [() => json({ error: 'In use' }, 409)] }).send,
+    );
+    await photo.run(() => undefined);
+
+    expect(await photo.discard()).toBe('added');
+  });
+
+  it('cannot say a photo is gone when it may have been added and the discard fails', async () => {
+    const photo = upload(server({ [ATTACH]: [lost], [DISCARD]: [lost] }).send);
+    await photo.run(() => undefined);
+
+    expect(await photo.discard()).toEqual({ ok: false, error: WORDS.upload.offline });
+  });
+
+  it('gives up a photo that was never added, whether or not the server hears', async () => {
+    const photo = upload(server({ [size(480)]: [lost], [DISCARD]: [lost] }).send);
+    await photo.run(() => undefined);
+
+    // The sweep finds its files.
+    expect(await photo.discard()).toEqual({ ok: true });
   });
 });

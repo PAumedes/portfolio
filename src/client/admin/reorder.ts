@@ -4,6 +4,7 @@
  * that a list an upload replaces needs none of its own.
  */
 import { WORDS } from '../../admin/words';
+import { ask } from './ask';
 import { gesture, HOLD } from './drag-gesture';
 import { element } from './dom';
 
@@ -133,25 +134,21 @@ async function save(list: HTMLElement, before: readonly Element[]): Promise<void
   const ids = [...list.querySelectorAll<HTMLElement>(':scope > li')].map(
     (item): [string, string] => ['ids', item.dataset.item ?? ''],
   );
-  let problem: string;
-  try {
-    const answer = await fetch(list.dataset.reorder ?? '', {
-      method: 'POST',
-      headers: { Accept: 'application/json' },
-      redirect: 'manual',
+  const reply = await ask<{ error?: string }>(
+    (to, init) => fetch(to, init),
+    list.dataset.reorder ?? '',
+    {
       body: new URLSearchParams(ids),
-    });
-    const body = (await answer.json()) as { error?: string };
-    if (answer.ok) {
-      said.setAttribute('role', 'status');
-      said.className = 'saved';
-      said.textContent = WORDS.saved;
-      return;
-    }
-    problem = body.error ?? WORDS.failed;
-  } catch {
-    problem = WORDS.orderSignedOut;
+    },
+  );
+  if (reply.ok) {
+    said.setAttribute('role', 'status');
+    said.className = 'saved';
+    said.textContent = WORDS.saved;
+    return;
   }
+  const problem =
+    'failure' in reply ? WORDS.order[reply.failure] : (reply.body.error ?? WORDS.failed);
   list.append(...before);
   number(list);
   said.setAttribute('role', 'alert');

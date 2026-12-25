@@ -19,8 +19,12 @@ export const WORDS = {
   failed: 'Something went wrong. Nothing may have been saved. Try again.',
   forbidden: 'Forbidden',
   saved: 'Saved',
-  orderSignedOut:
-    'The order was not saved. Your sign-in may have ended: open the admin in a new tab, sign in, and drag again.',
+  order: {
+    offline: 'The order was not saved: there is no connection. Drag again once you have one.',
+    signedOut:
+      'The order was not saved. Your sign-in may have ended: open the admin in a new tab, sign in, and drag again.',
+    serverFailed: 'The order was not saved: the server failed. Drag again to try.',
+  },
   categories: { beauty: 'Beauty', test: 'Model test', editorial: 'Editorial' } satisfies Record<
     Category,
     string
@@ -280,6 +284,8 @@ export const WORDS = {
     sizes: (number: number, total: number) => `Making sizes ${number} of ${total}`,
     adding: 'Adding',
     done: 'Done',
+    alreadyAdded:
+      'This photo had been added after all. To take it out, open it on the sheet and delete it.',
     retry: 'Retry',
     retryOf: (name: string) => `Retry ${name}`,
     remove: 'Remove',
@@ -299,7 +305,9 @@ export const WORDS = {
     noPhoto: 'The uploaded file is gone. Upload it again.',
     unfinished: 'Some sizes are still missing. Try again.',
     elsewhere: 'This photo already belongs to a series.',
+    offline: 'No connection. Check it, and press Retry.',
     signedOut:
-      'The admin did not answer. Your sign-in may have ended: open the admin in a new tab, sign in, and press Retry here.',
+      'Your sign-in may have ended: open the admin in a new tab, sign in, and press Retry here.',
+    serverFailed: 'The server failed. Press Retry to try again.',
   },
 } as const;

@@ -217,7 +217,7 @@ test.describe('uploading', () => {
     await newSeries(page, 'Again');
     await page.route(
       '**/sizes/480',
-      (route) => route.fulfill({ status: 500, json: { error: 'Invented failure' } }),
+      (route) => route.fulfill({ status: 422, json: { error: 'Invented failure' } }),
       { times: 1 },
     );
 
@@ -227,7 +227,44 @@ test.describe('uploading', () => {
 
     await expect(queued(page, 'again.jpg')).toContainText('Done');
     await expect(onSheet(page)).toHaveCount(1);
-    // The browser reports the 500 itself.
+    // The browser reports the 422 itself.
+    problems.splice(0);
+  });
+
+  test('says when the server failed, and when there is no connection', async ({
+    page,
+    problems,
+  }) => {
+    await newSeries(page, 'Failures');
+    await page.route('**/photos', (route) => route.fulfill({ status: 503, body: 'Error 1102' }), {
+      times: 1,
+    });
+    await chooser(page).setInputFiles(await jpeg('server.jpg'));
+    await expect(queued(page, 'server.jpg')).toContainText('The server failed');
+
+    await page.route('**/photos', (route) => route.abort('internetdisconnected'), { times: 1 });
+    await chooser(page).setInputFiles(await jpeg('offline.jpg'));
+    await expect(queued(page, 'offline.jpg')).toContainText('No connection');
+    problems.splice(0);
+  });
+
+  test('does not take away a photo that was added, though the answer got lost', async ({
+    page,
+    problems,
+  }) => {
+    await newSeries(page, 'Lost answer');
+    // The photo is added, and the answer never arrives.
+    await page.route('**/photos/*', async (route) => {
+      await route.fetch();
+      await route.abort('connectionreset');
+    });
+    await chooser(page).setInputFiles(await jpeg('lost.jpg'));
+    await expect(queued(page, 'lost.jpg')).toContainText('No connection');
+
+    await page.getByRole('button', { name: 'Remove lost.jpg' }).click();
+
+    await expect(queued(page, 'lost.jpg')).toContainText('had been added after all');
+    await expect(onSheet(page)).toHaveCount(1);
     problems.splice(0);
   });
 

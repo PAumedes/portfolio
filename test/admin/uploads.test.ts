@@ -181,8 +181,8 @@ describe('what an upload refuses', () => {
     expect((await size(key, width)).status).toBe(422);
   });
 
-  it('a size or a photo of a key with no file', async () => {
-    expect((await size('nothing', 480)).status).toBe(422);
+  it('a size or a photo of a key with no file, which is not there', async () => {
+    expect((await size('nothing', 480)).status).toBe(404);
     expect((await attach('nothing')).status).toBe(404);
     expect(await photoRepository(env.DB).findByKey('nothing')).toBeNull();
   });

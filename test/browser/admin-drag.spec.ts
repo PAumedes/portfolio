@@ -1,5 +1,5 @@
 /** Putting a list in order by dragging: the series, the rack and the photos of a series. */
-import type { CDPSession, Locator, Page } from '@playwright/test';
+import type { CDPSession, Locator, Page, Route } from '@playwright/test';
 
 import { newSeries, picture, upload } from './admin-pages';
 import { ADMIN } from './admin-server';
@@ -85,6 +85,29 @@ test.describe('with a mouse', () => {
 
     await expect(page.getByRole('alert')).toHaveText('Invented refusal');
     expect(await ids(page)).toEqual(before);
+    problems.splice(0);
+  });
+
+  test('an order that does not get through says why, each in its way', async ({
+    page,
+    problems,
+  }) => {
+    await seriesOfThree(page, 'Unsent');
+    const before = await ids(page);
+
+    for (const [fail, said] of [
+      [(route: Route) => route.abort('internetdisconnected'), 'no connection'],
+      [
+        (route: Route) => route.fulfill({ status: 403, body: 'Forbidden' }),
+        'sign-in may have ended',
+      ],
+      [(route: Route) => route.fulfill({ status: 500, body: 'Failed' }), 'the server failed'],
+    ] as const) {
+      await page.route('**/order', fail, { times: 1 });
+      await drag(page, 0, 2);
+      await expect(page.getByRole('alert')).toContainText(said);
+      expect(await ids(page)).toEqual(before);
+    }
     problems.splice(0);
   });
 

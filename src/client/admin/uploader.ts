@@ -59,12 +59,6 @@ export function uploads(): () => boolean {
       made.addEventListener('click', act);
       return made;
     };
-    const removal = (discard: () => Promise<void>) =>
-      button(words.remove, words.removeOf(file.name), () => {
-        item.remove();
-        count();
-        void discard();
-      });
     const fail = (why: string, ...buttons: HTMLElement[]) => {
       status.className = 'error';
       status.textContent = why;
@@ -72,12 +66,20 @@ export function uploads(): () => boolean {
       actions.replaceChildren(...buttons);
     };
 
+    const removeButton = (act: (button: HTMLButtonElement) => void) => {
+      const made = button(words.remove, words.removeOf(file.name), () => {
+        act(made);
+      });
+      return made;
+    };
+    const drop = () => {
+      item.remove();
+      count();
+    };
+
     const refusal = refusalOf(file);
     if (refusal) {
-      fail(
-        words.refused[refusal],
-        removal(() => Promise.resolve()),
-      );
+      fail(words.refused[refusal], removeButton(drop));
       return;
     }
 
@@ -86,6 +88,31 @@ export function uploads(): () => boolean {
       address,
       send: (to, init) => fetch(to, init),
     });
+    /** The photo is in the series: says so on its row, and takes the sheet anew. */
+    const joined = async (said: string) => {
+      actions.replaceChildren();
+      status.className = '';
+      status.removeAttribute('role');
+      status.textContent = said;
+      added++;
+      count();
+      await refresh();
+    };
+    const offerAgain = (why: string) => {
+      const retry = button(words.retry, words.retryOf(file.name), () => void start());
+      fail(
+        why,
+        retry,
+        removeButton((pressed) => void giveUp(pressed)),
+      );
+    };
+    const giveUp = async (pressed: HTMLButtonElement) => {
+      pressed.disabled = true;
+      const result = await upload.discard();
+      if (result === 'added') await joined(words.alreadyAdded);
+      else if (result.ok) drop();
+      else offerAgain(result.error);
+    };
     const start = async () => {
       actions.replaceChildren();
       status.className = '';
@@ -100,23 +127,15 @@ export function uploads(): () => boolean {
           }, turn.wait),
         );
         if (!outcome.ok) {
-          const retry = button(words.retry, words.retryOf(file.name), () => void start());
-          fail(
-            outcome.error,
-            retry,
-            removal(() => upload.discard()),
-          );
+          offerAgain(outcome.error);
           return;
         }
-        status.textContent = words.done;
         for (const warning of upload.warnings()) {
           const note = element('p', warning);
           note.className = 'note';
           item.append(note);
         }
-        added++;
-        count();
-        await refresh();
+        await joined(words.done);
       } finally {
         turn.done();
         busy--;

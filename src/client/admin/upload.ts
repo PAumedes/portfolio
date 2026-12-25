@@ -3,6 +3,9 @@
  * that fails is tried again from where it was.
  */
 import { WORDS } from '../../admin/words';
+import { ask, type Send } from './ask';
+
+export type { Send } from './ask';
 
 export type Step =
   | { readonly name: 'uploading' }
@@ -10,22 +13,6 @@ export type Step =
   | { readonly name: 'adding' };
 
 export type Outcome = { readonly ok: true } | { readonly ok: false; readonly error: string };
-
-interface Answer {
-  readonly status: number;
-  json(): Promise<unknown>;
-}
-
-/** As much of `fetch` as is used. */
-export type Send = (
-  address: string,
-  init: {
-    method: 'POST';
-    headers: Record<string, string>;
-    redirect: 'manual';
-    body?: Blob;
-  },
-) => Promise<Answer>;
 
 interface Body {
   readonly error?: string;
@@ -46,23 +33,12 @@ class Refused extends Error {
   }
 }
 
-/** Access answers for the admin when the sign-in has ended: not with JSON. */
-async function ask(send: Send, address: string, body?: Blob): Promise<Body> {
-  let answer: Answer;
-  let read: Body;
-  try {
-    answer = await send(address, {
-      method: 'POST',
-      headers: { Accept: 'application/json', ...(body && { 'Content-Type': 'image/jpeg' }) },
-      redirect: 'manual',
-      ...(body && { body }),
-    });
-    read = (await answer.json()) as Body;
-  } catch {
-    throw new Refused(WORDS.upload.signedOut);
-  }
-  if (answer.status >= 200 && answer.status < 300) return read;
-  throw new Refused(read.error ?? WORDS.failed, answer.status, read.missing);
+/** The answer to one step, which throws what to say when it is not a yes. */
+async function step(send: Send, address: string, file?: Blob): Promise<Body> {
+  const reply = await ask<Body>(send, address, file && { body: file, type: 'image/jpeg' });
+  if (reply.ok) return reply.body;
+  if ('failure' in reply) throw new Refused(WORDS.upload[reply.failure]);
+  throw new Refused(reply.body.error ?? WORDS.failed, reply.status, reply.body.missing);
 }
 
 export function createUpload(options: {
@@ -75,13 +51,16 @@ export function createUpload(options: {
   let key: string | null = null;
   let widths: readonly number[] = [];
   let warnings: readonly string[] = [];
+  /** Whether the server was ever asked to add the photo: it may have, and the answer got lost. */
+  let mayBeAdded = false;
   const made = new Set<number>();
 
   const receive = async (): Promise<string> => {
-    const received = await ask(send, address, file);
+    const received = await step(send, address, file);
     if (!received.key) throw new Refused(WORDS.failed);
     ({ widths = [], warnings = [] } = received);
     made.clear();
+    mayBeAdded = false;
     return received.key;
   };
 
@@ -89,7 +68,7 @@ export function createUpload(options: {
     for (const [place, width] of widths.entries()) {
       if (made.has(width)) continue;
       report({ name: 'sizes', number: place + 1, total: widths.length });
-      await ask(send, `/admin/photos/${of}/sizes/${width}`);
+      await step(send, `/admin/photos/${of}/sizes/${width}`);
       made.add(width);
     }
   };
@@ -103,7 +82,10 @@ export function createUpload(options: {
     await makeSizes(of, report);
     await turn;
     report({ name: 'adding' });
-    const add = () => ask(send, `${address}/${of}`);
+    const add = () => {
+      mayBeAdded = true;
+      return step(send, `${address}/${of}`);
+    };
     try {
       await add();
     } catch (error) {
@@ -114,12 +96,24 @@ export function createUpload(options: {
     }
   };
 
+  /** The steps, once more from the file if what was sent turns out to be gone. */
+  const allSteps = async (report: (step: Step) => void, turn: Promise<void>) => {
+    try {
+      await steps(report, turn);
+    } catch (error) {
+      if (!(error instanceof Refused) || error.status !== 404 || !key) throw error;
+      // Its files were swept, as the upload was left unfinished for a day.
+      key = null;
+      await steps(report, turn);
+    }
+  };
+
   return {
     warnings: () => warnings,
     /** Takes every step not yet taken. The photo is added once `turn` ends. */
     async run(report: (step: Step) => void, turn = Promise.resolve()): Promise<Outcome> {
       try {
-        await steps(report, turn);
+        await allSteps(report, turn);
         return { ok: true };
       } catch (error) {
         if (!(error instanceof Refused)) throw error;
@@ -128,10 +122,20 @@ export function createUpload(options: {
         return { ok: false, error: error.message };
       }
     },
-    /** Removes the files of a photo given up. What this misses, the daily sweep finds. */
-    async discard(): Promise<void> {
-      if (!key) return;
-      await ask(send, `/admin/photos/${key}/discard`).catch(() => undefined);
+    /**
+     * Gives the photo up, removing its files. 'added' when it turns out to be in the series, and
+     * an error when that cannot be told. What is missed of the files, the daily sweep finds.
+     */
+    async discard(): Promise<Outcome | 'added'> {
+      if (!key) return { ok: true };
+      try {
+        await step(send, `/admin/photos/${key}/discard`);
+      } catch (error) {
+        if (!(error instanceof Refused)) throw error;
+        if (error.status === 409) return 'added';
+        if (mayBeAdded) return { ok: false, error: error.message };
+      }
+      return { ok: true };
     },
   };
 }
