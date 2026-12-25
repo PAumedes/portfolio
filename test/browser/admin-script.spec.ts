@@ -391,3 +391,42 @@ test.describe('credits', () => {
     await expect(credits.locator('[name="role"]').nth(1)).toHaveValue('makeup');
   });
 });
+
+test.describe('creating a series', () => {
+  test.use({ viewport: PHONE });
+
+  test('takes one tap, and can be tried again after coming back', async ({ page }) => {
+    await page.goto('/admin/series/new');
+    await page.getByLabel('Title in Spanish').fill('Twice tapped');
+    await page.getByLabel('Title in English').fill('Twice tapped');
+    const create = page.getByRole('button', { name: 'Create the series' });
+    // Kept on the page, to see it as it is while the form is on its way.
+    const sent = await page.evaluateHandle(() => {
+      const submits = { count: 0 };
+      window.addEventListener('submit', (event) => {
+        event.preventDefault();
+        submits.count++;
+      });
+      return submits;
+    });
+
+    await create.click();
+    await expect(create).toBeDisabled();
+    await create.click({ force: true });
+    expect(await sent.evaluate(({ count }) => count)).toBe(1);
+
+    // As a browser shows it again from its memory, after the back button.
+    await page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+    await expect(create).toBeEnabled();
+  });
+
+  test('still works, and leaves a button that does after going back', async ({ page }) => {
+    await newSeries(page, 'Once');
+
+    await page.goBack();
+
+    await expect(page.getByRole('button', { name: 'Create the series' })).toBeEnabled();
+  });
+});

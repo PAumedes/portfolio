@@ -5,6 +5,7 @@
 import { addPeople } from './credits';
 import { focusPicker } from './focus';
 import { liveLooks } from './look';
+import { sendOnce } from './once';
 import { dragToOrder } from './reorder';
 import { guardUnsaved } from './unsaved';
 import { uploads } from './uploader';
@@ -16,3 +17,4 @@ liveLooks();
 focusPicker();
 dragToOrder();
 addPeople();
+sendOnce();

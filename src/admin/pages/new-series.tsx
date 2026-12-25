@@ -12,7 +12,7 @@ export function NewSeries({ form }: { form: Form }) {
     <main>
       <h1>{create.heading}</h1>
       <p>{create.intro}</p>
-      <form method="post" action="/admin/series/new">
+      <form method="post" action="/admin/series/new" data-once>
         <TextField form={form} name="title_es" label={fields.titleEs} stored="" />
         <TextField form={form} name="title_en" label={fields.titleEn} stored="" />
         <SelectField
