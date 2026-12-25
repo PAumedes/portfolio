@@ -1,54 +1,13 @@
 /** The admin as the owner uses it, on a phone and a desktop, with no script of its own. */
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import sharp from 'sharp';
-
+import { newSeries, picture, upload } from './admin-pages';
 import { ADMIN, UNSIGNED } from './admin-server';
 import { expect, PHONE, test } from './fixtures';
 
 test.use({ baseURL: ADMIN });
 
 const DESKTOP = { width: 1440, height: 900 };
-
-/** A generated photo: a dark block on a flat backdrop. */
-async function picture(width: number, height: number, backdrop: string): Promise<Buffer> {
-  const block = await sharp({
-    create: { width: width / 2, height: height / 2, channels: 3, background: '#3a1f2b' },
-  })
-    .png()
-    .toBuffer();
-  return sharp({ create: { width, height, channels: 3, background: backdrop } })
-    .composite([{ input: block }])
-    .jpeg()
-    .toBuffer();
-}
-
-/** The steps of an upload, which the script of the editor takes. */
-async function upload(page: Page, series: string, bytes: Buffer): Promise<void> {
-  const post = async (address: string, options: { data?: Buffer } = {}) => {
-    const response = await page.request.post(address, {
-      headers: { Origin: ADMIN, ...(options.data && { 'Content-Type': 'image/jpeg' }) },
-      ...options,
-    });
-    expect(response.ok(), address).toBe(true);
-    return response;
-  };
-  const received = await post(`/admin/series/${series}/photos`, { data: bytes });
-  const { key, widths } = (await received.json()) as { key: string; widths: number[] };
-  for (const width of widths) await post(`/admin/photos/${key}/sizes/${width}`);
-  await post(`/admin/series/${series}/photos/${key}`);
-}
-
-/** Makes a draft and returns its id. */
-async function newSeries(page: Page, title: string): Promise<string> {
-  await page.goto('/admin');
-  await page.getByRole('link', { name: 'New series' }).click();
-  await page.getByLabel('Title in Spanish').fill(title);
-  await page.getByLabel('Title in English').fill(title);
-  await page.getByRole('button', { name: 'Create the series' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-  return new URL(page.url()).pathname.split('/').at(-1) ?? '';
-}
 
 /** A photo on the contact sheet of the editor. */
 const onSheet = (page: Page, number: number) => page.locator('#sheet li a').nth(number - 1);

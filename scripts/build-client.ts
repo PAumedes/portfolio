@@ -10,6 +10,7 @@ import { SCREENS } from '../src/web/screens.ts';
 const ENTRIES = {
   css: 'src/client/site.css',
   adminCss: 'src/client/admin/admin.css',
+  adminJs: 'src/client/admin/admin.ts',
   previewCss: 'src/client/admin/preview.css',
   rack: 'src/client/rack.ts',
   wall: 'src/client/wall.ts',

@@ -30,6 +30,7 @@ export function adminDocument(view: AdminView, title: string, body: { toString()
           />
           <link rel="stylesheet" href={assets.adminCss} />
           <style nonce={nonce}>{raw(theme.css())}</style>
+          <script src={assets.adminJs} defer></script>
           <link rel="icon" href={assets.favicon} type="image/svg+xml" />
         </head>
         <body>

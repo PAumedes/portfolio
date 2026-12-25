@@ -14,7 +14,12 @@ import { services } from './services';
 export function adminServices(overrides: Partial<AdminServices> = {}): AdminServices {
   return {
     verify: (token) => Promise.resolve(token === OPEN),
-    assets: { ...services().assets, adminCss: '/admin.css', previewCss: '/preview.css' },
+    assets: {
+      ...services().assets,
+      adminCss: '/admin.css',
+      adminJs: '/admin.js',
+      previewCss: '/preview.css',
+    },
     origin: 'https://example.com',
     file: (c) => c.notFound(),
     series: seriesRepository(env.DB),

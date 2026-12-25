@@ -5,6 +5,7 @@ import { Theme } from '../web/theme';
 /** The built files the admin asks for, from build/assets.json. */
 export interface AdminAssets {
   readonly adminCss: string;
+  readonly adminJs: string;
   readonly font: string;
   readonly favicon: string;
 }

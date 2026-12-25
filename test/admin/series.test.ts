@@ -183,6 +183,13 @@ describe('the editor', () => {
     expect(textOf(await page(`/admin/series/${id}`))).toContain('as soon as you save');
   });
 
+  it('loads the script of the admin, which the previews do without', async () => {
+    const id = await add('Lilac');
+
+    expect(await page(`/admin/series/${id}`)).toContain('<script src="/admin.js" defer');
+    expect(await page('/admin/preview/series/lilac')).not.toContain('/admin.js');
+  });
+
   it('is not there for a series that does not exist', async () => {
     expect((await get('/admin/series/9')).status).toBe(404);
     expect((await submit('/admin/series/9/details', {})).status).toBe(404);

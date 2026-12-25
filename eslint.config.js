@@ -52,7 +52,7 @@ export default defineConfig(
   // Layer rules (docs/ARCHITECTURE.md): dependencies point inwards.
   {
     // A dynamic import or an `import()` type would slip past the import rules below.
-    files: ['src/{domain,data,web,admin}/**'],
+    files: ['src/{domain,data,web,admin,client}/**'],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -108,6 +108,24 @@ export default defineConfig(
   layer('client', [
     { regex: '^(?!\\./)', message: 'client/ is bundled for the browser and stands alone.' },
   ]),
+
+  {
+    // The script of the admin runs the rules and says the texts that the server does.
+    files: ['src/client/admin/**'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(?!\\./[\\w-]+$|\\.\\./\\.\\./domain/[\\w-]+$|\\.\\./\\.\\./admin/words$)',
+              message: 'client/admin/ may use itself, domain/ and admin/words.ts.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 
   layer('media', [
     { regex: folders('web|admin|data|client'), message: 'media/ may use domain/ only.' },
