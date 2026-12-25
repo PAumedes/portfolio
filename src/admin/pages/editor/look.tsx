@@ -1,4 +1,4 @@
-import { legibility } from '../../../domain/paper';
+import { legibility, shownContrast } from '../../../domain/paper';
 import { LAYOUTS, MAXIMUM_FEATHER, type Layout } from '../../../domain/series';
 import { ColourField, NumberField, Problem } from '../../fields';
 import { PaperFields } from '../../paper-fields';
@@ -11,8 +11,7 @@ export function LookSection({ state }: SectionProps) {
   const form = formOfSection(state, 'look');
   const words = WORDS.look;
   const { worstContrast, warning } = legibility(series.ink, series.paper);
-  // Rounded down, so that 4.49 is not shown as 4.5.
-  const ratio = (Math.floor(worstContrast * 10) / 10).toFixed(1);
+  const ratio = shownContrast(worstContrast);
   return (
     <section id="look" aria-labelledby="look-heading">
       <h2 id="look-heading">{WORDS.editor.look}</h2>
