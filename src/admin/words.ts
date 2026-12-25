@@ -19,6 +19,8 @@ export const WORDS = {
   failed: 'Something went wrong. Nothing may have been saved. Try again.',
   forbidden: 'Forbidden',
   saved: 'Saved',
+  orderSignedOut:
+    'The order was not saved. Your sign-in may have ended: open the admin in a new tab, sign in, and drag again.',
   categories: { beauty: 'Beauty', test: 'Model test', editorial: 'Editorial' } satisfies Record<
     Category,
     string

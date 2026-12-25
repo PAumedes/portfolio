@@ -566,6 +566,24 @@ section.danger {
   margin-top: 0.25rem;
 }
 
+/* Dragging into order. A finger still scrolls the list: it drags only after resting. */
+
+[data-reorder] > li > a {
+  cursor: grab;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+[data-reorder] > li.dragged {
+  opacity: 0.5;
+  outline: 2px dashed #14110f;
+  outline-offset: 2px;
+}
+
+[data-reorder] > li.dragged > a {
+  cursor: grabbing;
+}
+
 /* The page of one photo */
 
 main.photo {

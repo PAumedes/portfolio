@@ -4,6 +4,7 @@
  */
 import { focusPicker } from './focus';
 import { liveLooks } from './look';
+import { dragToOrder } from './reorder';
 import { guardUnsaved } from './unsaved';
 import { uploads } from './uploader';
 
@@ -12,3 +13,4 @@ const uploading = uploads();
 guardUnsaved(uploading);
 liveLooks();
 focusPicker();
+dragToOrder();
