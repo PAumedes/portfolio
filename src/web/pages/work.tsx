@@ -1,6 +1,6 @@
 import type { StoredPhoto, StoredSeries } from '../../data/rows';
 import { isLandscape } from '../../domain/photo';
-import { developedTiles } from '../../domain/wall';
+import { developInListOrder } from '../../domain/wall';
 import { creditSummaryText } from '../credits';
 import { htmlDocument, pageTitle } from '../document';
 import { photoLook } from '../looks';
@@ -17,7 +17,7 @@ const FIRST_ROW = 4;
 export function workPage(view: SiteView, series: readonly StoredSeries[]) {
   const words = WORDS[view.language];
   const tiles = series.flatMap((one) => one.photos.map((photo) => ({ series: one, photo })));
-  const developed = developedTiles(
+  const developed = developInListOrder(
     tiles.map(({ series: one, photo }) => ({
       startsDeveloped: photo.startsDeveloped,
       paper: photoLook(one, photo).paper,

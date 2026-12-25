@@ -29,6 +29,7 @@ This is the one memorable thing. Everything around it stays quiet.
 - Every published photo is a tile. Verticals are 2:3; landscapes span two columns at 4:3. Five columns on desktop, two on phones.
 - About half the tiles start as plain paper with a name in ink; the others show the photo. Pointing at a tile, or focusing it, swaps the two.
 - Touch screens have no pointer: plain tiles develop as they scroll into view.
+- A plain tile that follows a plain one of the same paper starts developed. This goes by list order, not by which tiles touch on screen.
 
 ## Series page
 
