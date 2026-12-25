@@ -1,39 +1,29 @@
-/** The series: their list, a new one, and each section of the editor but the photos. */
-import type { PeopleRepository } from '../../data/people';
-import type { StoredSeries } from '../../data/rows';
+/** The series: their list, a new one and their end; the sections of the editor are apart. */
 import type { SeriesRepository } from '../../data/series';
 import type { PhotoStore } from '../../media/photo-store';
 import { parseColour } from '../../domain/colour';
-import { resolveCredits } from '../../domain/credit-rows';
 import { flatPaper } from '../../domain/paper';
 import { moved } from '../../domain/move';
-import {
-  CATEGORIES,
-  createSeries,
-  LAYOUTS,
-  MAXIMUM_FEATHER,
-  type SeriesInput,
-} from '../../domain/series';
-import { parseSlug, slugFromName, withNumber } from '../../domain/slug';
+import { createSeries } from '../../domain/series';
+import { slugFromName, withNumber } from '../../domain/slug';
 import type { Admin } from '../app';
 import { deleteFiles } from '../delete-files';
 import { Form, type Refused } from '../fields';
 import { DeleteSeries } from '../pages/delete-series';
 import { NewSeries } from '../pages/new-series';
 import { SeriesList } from '../pages/series-list';
-import { readPaper } from '../paper-fields';
 import { formOf, stepOf } from '../request';
 import { ordered, redirect, show } from '../respond';
 import type { AdminAssets, AdminContext } from '../view';
 import { WORDS } from '../words';
-import { editorAnswers, type EditorServices } from './editor';
+import { addCreditPages, type CreditServices } from './credits';
+import { addSectionPages, type SectionServices } from './sections';
+import { isCategory, titlesOf } from './titles';
 
-export interface SeriesServices extends EditorServices {
-  readonly series: Pick<
-    SeriesRepository,
-    'listAll' | 'findById' | 'create' | 'update' | 'delete' | 'reorder' | 'saveCredits'
-  >;
-  readonly people: Pick<PeopleRepository, 'list'>;
+export interface SeriesServices extends SectionServices, CreditServices {
+  readonly series: SectionServices['series'] &
+    CreditServices['series'] &
+    Pick<SeriesRepository, 'listAll' | 'create' | 'delete' | 'reorder'>;
   readonly store: Pick<PhotoStore, 'delete'>;
   readonly assets: AdminAssets;
 }
@@ -41,7 +31,8 @@ export interface SeriesServices extends EditorServices {
 export function addSeriesPages(admin: Admin, services: SeriesServices): void {
   addList(admin, services);
   addNew(admin, services);
-  addEditor(admin, services);
+  addSectionPages(admin, services);
+  addCreditPages(admin, services);
   addDeletion(admin, services);
 }
 
@@ -79,21 +70,6 @@ function addList(admin: Admin, { series, assets }: SeriesServices): void {
 /** White paper and near-black ink, until the look is chosen from the photos. */
 const NEUTRAL = { paper: '#ffffff', ink: '#14110f' };
 
-/** The titles of a form, with what is wrong with each. */
-function titlesOf(values: URLSearchParams) {
-  const title = {
-    es: values.get('title_es')?.trim() ?? '',
-    en: values.get('title_en')?.trim() ?? '',
-  };
-  const errors: Record<string, string> = {};
-  if (!title.es) errors.title_es = WORDS.errors.title;
-  else if (!slugFromName(title.es).ok) errors.title_es = WORDS.errors.unsluggable;
-  if (!title.en) errors.title_en = WORDS.errors.title;
-  return { title, errors };
-}
-
-const isOneOf = (choices: readonly string[], value: string) => choices.includes(value);
-
 function addNew(admin: Admin, { series, assets }: SeriesServices): void {
   const page = (c: AdminContext, refused: Refused | null) =>
     show(
@@ -110,7 +86,7 @@ function addNew(admin: Admin, { series, assets }: SeriesServices): void {
     const values = await formOf(c);
     const { title, errors } = titlesOf(values);
     const category = values.get('category') ?? '';
-    if (!isOneOf(CATEGORIES, category)) errors.category = WORDS.errors.choice;
+    if (!isCategory(category)) errors.category = WORDS.errors.choice;
     const refuse = () => page(c, { values, errors });
     if (Object.keys(errors).length > 0) return refuse();
 
@@ -143,129 +119,6 @@ async function freeSlug(series: Pick<SeriesRepository, 'listAll'>, title: string
   let slug = plain.value;
   for (let number = 2; taken.has(slug); number++) slug = withNumber(plain.value, number);
   return slug;
-}
-
-/** A change to a series: what to write, or what is wrong with which fields. */
-type Change =
-  | { readonly changes: Partial<SeriesInput> }
-  | { readonly errors: Readonly<Record<string, string>> };
-
-function detailsChange(values: URLSearchParams): Change {
-  const { title, errors } = titlesOf(values);
-  const category = values.get('category') ?? '';
-  if (!isOneOf(CATEGORIES, category)) errors.category = WORDS.errors.choice;
-  const typed = values.get('slug')?.trim() ?? '';
-  const slug = typed ? parseSlug(typed) : slugFromName(title.es);
-  if (!slug.ok && (typed || !errors.title_es)) errors.slug = WORDS.errors.slug;
-  if (!slug.ok || Object.keys(errors).length > 0) return { errors };
-  const publication = values.get('publication');
-  return { changes: { title, category, slug: slug.value, publication } };
-}
-
-function lookChange(values: URLSearchParams): Change {
-  const errors: Record<string, string> = {};
-  const layout = values.get('layout') ?? '';
-  if (!isOneOf(LAYOUTS, layout)) errors.layout = WORDS.errors.choice;
-  const paper = readPaper(values);
-  if (!paper.ok) errors[paper.field] = paper.error;
-  const ink = parseColour(values.get('ink') ?? '');
-  if (!ink.ok) errors.ink = WORDS.errors.colour;
-  const typed = values.get('feather')?.trim() ?? '';
-  const feather = Number(typed);
-  if (!/^\d+$/.test(typed) || feather > MAXIMUM_FEATHER) errors.feather = WORDS.errors.feather;
-  if (!paper.ok || !ink.ok || Object.keys(errors).length > 0) return { errors };
-  return { changes: { layout, paper: paper.value, ink: ink.value, feather } };
-}
-
-function addEditor(admin: Admin, services: SeriesServices): void {
-  const { series } = services;
-  const editor = editorAnswers(services);
-  const path = '/admin/series/:id{[0-9]+}';
-
-  /** Writes the series with `changes`, which the rules of a series must allow. */
-  const write = async (found: StoredSeries, changes: Partial<SeriesInput>) => {
-    const made = createSeries({ ...found, ...changes });
-    if (!made.ok) throw new Error(made.error);
-    return series.update(found.id, made.value);
-  };
-
-  admin.get(path, async (c) => {
-    const found = await editor.find(c);
-    return found ? editor.render(c, found) : c.notFound();
-  });
-
-  for (const [section, read] of [
-    ['details', detailsChange],
-    ['look', lookChange],
-  ] as const) {
-    admin.post(`${path}/${section}`, async (c) => {
-      const found = await editor.find(c);
-      if (!found) return c.notFound();
-      const values = await formOf(c);
-      const change = read(values);
-      const refuse = (errors: Readonly<Record<string, string>>) =>
-        editor.refuse(c, found, section, { values, errors });
-      if ('errors' in change) return refuse(change.errors);
-      const written = await write(found, change.changes);
-      // The one thing the database can refuse of a series is an address that is taken.
-      return written.ok
-        ? editor.saved(c, found.id, section)
-        : refuse({ slug: WORDS.errors.slugTaken });
-    });
-  }
-
-  admin.post(`${path}/credits`, async (c) => {
-    const found = await editor.find(c);
-    if (!found) return c.notFound();
-    const values = withAction(await formOf(c));
-    const names = values.getAll('name');
-    const rows = values.getAll('role').map((role, row) => ({ role, name: names[row] ?? '' }));
-    const resolved = resolveCredits(rows, await knownPeople(services));
-    const refuse = (errors: Record<string, string>) =>
-      editor.refuse(c, found, 'credits', { values, errors });
-    if (!resolved.ok) {
-      return refuse({ [`credit:${resolved.row}`]: WORDS.errors.credit[resolved.problem] });
-    }
-    const written = await series.saveCredits(found.id, resolved);
-    if (!written.ok) throw new Error(written.error);
-    return editor.saved(c, found.id, 'credits');
-  });
-
-  for (const published of [true, false]) {
-    admin.post(`${path}/${published ? 'publish' : 'unpublish'}`, async (c) => {
-      const found = await editor.find(c);
-      if (!found) return c.notFound();
-      if (published && found.photos.length === 0) {
-        const errors = { publish: WORDS.errors.publishNeedsPhoto };
-        return editor.refuse(c, found, 'publish', { values: new URLSearchParams(), errors });
-      }
-      const written = await write(found, { published });
-      if (!written.ok) throw new Error(written.error);
-      return editor.saved(c, found.id, 'publish');
-    });
-  }
-}
-
-const knownPeople = async ({ people }: SeriesServices) => people.list();
-
-/** The rows of a credits form after the button pressed: one moved or taken out, or none. */
-function withAction(values: URLSearchParams): URLSearchParams {
-  const [action, at] = (values.get('action') ?? '').split(':');
-  const names = values.getAll('name');
-  const roles = values.getAll('role');
-  const rows = names.map((name, row) => ({ name, role: roles[row] ?? '' }));
-  const row = rows[Number(at)];
-  let result = rows;
-  if (row && action === 'remove') result = rows.filter((one) => one !== row);
-  if (row && (action === 'up' || action === 'down')) {
-    result = moved(rows, row, action === 'up' ? -1 : 1);
-  }
-  const kept = new URLSearchParams();
-  for (const one of result) {
-    kept.append('role', one.role);
-    kept.append('name', one.name);
-  }
-  return kept;
 }
 
 function addDeletion(admin: Admin, { series, store, assets }: SeriesServices): void {
