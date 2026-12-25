@@ -34,6 +34,7 @@ export function PhotosSection({ view, state }: SectionProps) {
           <p>{words.needsScript}</p>
         </noscript>
       </div>
+      {series.photos.length === 0 && <p>{words.none}</p>}
       <ol class="photos" data-reorder={`/admin/series/${series.id}/order`}>
         {series.photos.map((photo, place) => (
           <PhotoItem

@@ -136,6 +136,7 @@ export const WORDS = {
     saveCredits: 'Save credits',
   },
   photos: {
+    none: 'No photos yet.',
     needsScript: 'Uploading photos needs JavaScript. Everything else works without it.',
     emptied: 'That was the last photo, so the series is now a draft and is off the site.',
     heading: (number: number) => `Photo ${number}`,
