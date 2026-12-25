@@ -41,7 +41,7 @@ requires it. Library versions here are recent: check the installed types, not me
 ## Layers
 
 `domain/` imports only `domain/`, with no I/O and no Cloudflare or platform types.
-`data/` turns rows into domain objects, and nothing else does. `media/` serves files from R2
+`data/` turns rows into domain objects, and nothing else does. `media/` keeps and serves photos in R2
 and `client/` runs in the browser, standing alone. `web/` never touches D1, R2
 or bindings and imports only types from `data/`; `src/index.ts` wires them in. ESLint and
 `tsconfig.domain.json` enforce this. Lint also forbids skipped and focused tests.
