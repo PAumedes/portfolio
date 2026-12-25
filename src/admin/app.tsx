@@ -9,8 +9,11 @@ import { securityHeaders } from '../web/security-headers';
 import { withoutTrailingSlash } from '../web/trailing-slash';
 import { sameOrigin, signedIn, unlisted, type Verify } from './guard';
 import { show } from './respond';
+import { addHomePages, type HomeServices } from './routes/home';
+import { addPeoplePages, type PeopleServices } from './routes/people';
 import { addPhotoPages, type PhotoServices } from './routes/photos';
 import { addSeriesPages, type SeriesServices } from './routes/series';
+import { addTextPages, type TextServices } from './routes/texts';
 import { addUploads, type UploadServices } from './routes/uploads';
 import type { AdminContext } from './view';
 import { WORDS } from './words';
@@ -18,12 +21,16 @@ import { WORDS } from './words';
 /** What the admin needs from the outside world. */
 export interface AdminServices
   extends
-    Omit<SeriesServices, 'series' | 'store'>,
-    Omit<PhotoServices, 'series' | 'store' | 'photos'>,
-    Omit<UploadServices, 'photos'> {
+    Omit<SeriesServices, 'series' | 'people' | 'store'>,
+    Omit<PhotoServices, 'series' | 'people' | 'store' | 'photos'>,
+    Omit<UploadServices, 'series' | 'photos' | 'store'>,
+    Omit<HomeServices, 'series'>,
+    Omit<PeopleServices, 'people'>,
+    TextServices {
   readonly verify: Verify;
-  readonly series: SeriesServices['series'] & UploadServices['series'];
+  readonly series: SeriesServices['series'] & UploadServices['series'] & HomeServices['series'];
   readonly photos: PhotoServices['photos'] & UploadServices['photos'];
+  readonly people: SeriesServices['people'] & PeopleServices['people'];
   readonly store: SeriesServices['store'] & UploadServices['store'];
 }
 
@@ -39,6 +46,9 @@ export function createAdmin(services: AdminServices): Admin {
 
   addSeriesPages(admin, services);
   addPhotoPages(admin, services);
+  addHomePages(admin, services);
+  addPeoplePages(admin, services);
+  addTextPages(admin, services);
   addUploads(admin, services);
 
   const message = (c: AdminContext, text: string, status: 404 | 500) =>

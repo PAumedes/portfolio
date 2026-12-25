@@ -47,6 +47,13 @@ export const WORDS = {
     colour: 'A colour is written like #a3125f.',
     positions: 'Positions go from 0 to 100, each at least as large as the one before.',
     feather: 'A whole number from 0 to 30.',
+    name: 'Write the name.',
+    namesake: 'Another person already has this name. Names are not merged.',
+    personSlugTaken: 'Another person already has this address.',
+    url: 'A web address starts with http:// or https://.',
+    email: 'The site cannot show this. Write an address like name@example.com.',
+    instagram:
+      'The site cannot show this. Write the handle, such as @name, or the profile address.',
     focus: 'The focus point goes from 0 to 100 in each direction.',
     bothTitles: 'A title of its own needs both languages, or neither.',
     credit: {
@@ -56,6 +63,38 @@ export const WORDS = {
     } satisfies Record<CreditProblem, string>,
     publishNeedsPhoto: 'A series needs at least one photo before it can be published.',
     order: 'The list has changed since this page was opened. Reload it and try again.',
+  },
+  rack: {
+    intro: 'These are the papers across the top of the home page, from left to right.',
+    empty: 'No series is on the home page.',
+    thin: (number: number) =>
+      `${number} series make the papers thin and hard to tell apart. Nine or fewer works best.`,
+    onceShown: 'shows once published',
+    remove: 'Remove',
+    addLabel: 'Add a series',
+    add: 'Add',
+  },
+  person: {
+    none: 'Nobody yet. People appear here when you credit them on a series.',
+    all: 'All people',
+    name: 'Name',
+    slug: 'Address',
+    url: 'Web link (optional)',
+    save: 'Save person',
+    remove: 'Delete person',
+    confirmRemove: (name: string) => `Delete ${name}`,
+    credited: (number: number) =>
+      `Credited on ${count(number, 'series', 'series')}. Take those credits out before deleting.`,
+    deleted: 'The person is deleted.',
+  },
+  text: {
+    intro: 'Anything left empty is not shown on the site.',
+    aboutEs: 'About you, in Spanish',
+    aboutEn: 'About you, in English',
+    aboutHint: 'Leave an empty line between paragraphs.',
+    email: 'Email',
+    instagram: 'Instagram',
+    save: 'Save texts',
   },
   list: {
     heading: 'Series',

@@ -3,6 +3,7 @@ import type { AdminServices } from '../../src/admin/app';
 import { peopleRepository } from '../../src/data/people';
 import { photoRepository } from '../../src/data/photos';
 import { seriesRepository } from '../../src/data/series';
+import { settingsRepository } from '../../src/data/settings';
 import { photoStore } from '../../src/media/photo-store';
 
 /**
@@ -16,6 +17,7 @@ export function adminServices(overrides: Partial<AdminServices> = {}): AdminServ
     series: seriesRepository(env.DB),
     photos: photoRepository(env.DB),
     people: peopleRepository(env.DB),
+    settings: settingsRepository(env.DB),
     store: photoStore({ bucket: env.PHOTOS, images: env.IMAGES }),
     ...overrides,
   };
