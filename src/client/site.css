@@ -467,6 +467,19 @@ img {
     background-size: 100% max(var(--height), var(--width) / var(--ratio));
   }
 
+  /* The sides feather only into paper beside the photo: one that fills the width keeps them. */
+  .layout-single .photos img {
+    --width: min(100cqw, calc(100cqh / 0.78 * var(--ratio)));
+    --feather: min(8%, 100cqw - var(--width));
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 var(--feather),
+      #000 calc(100% - var(--feather)),
+      transparent
+    );
+  }
+
   .caption {
     flex: none;
     padding: 20px 28px 16px;

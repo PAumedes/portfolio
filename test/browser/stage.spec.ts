@@ -15,6 +15,8 @@ const SERIES = [
 /** Photos reach the sides in these, so there is no paper for a title beside them. */
 const TITLE_IN_BAR: readonly string[] = ['lila', 'menta-y-manteca', 'gloss'];
 
+const SINGLE: readonly string[] = ['sastreria', 'gris', 'costa'];
+
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 async function show(page: Page, slug: string) {
@@ -100,7 +102,9 @@ for (const size of SIZES) {
     });
 
     if (upright) {
-      test('shows one vertical photo, keeping most of it, without feathers', async ({ page }) => {
+      test('shows one vertical photo, keeping most of it, feathered at most at the sides', async ({
+        page,
+      }) => {
         for (const slug of SERIES) {
           await show(page, slug);
           const photos = await photosOf(page, slug);
@@ -111,7 +115,8 @@ for (const size of SIZES) {
           expect(photo?.shown, slug).toBeGreaterThanOrEqual(0.779);
           // It fills the width, unless that would crop more.
           if ((photo?.shown ?? 0) > 0.781) expect(photo?.width).toBeCloseTo(size.width, 0);
-          expect(photo?.mask, slug).toBe('none');
+          if (SINGLE.includes(slug)) expect(photo?.mask, slug).toMatch(/^linear-gradient\(90deg/);
+          else expect(photo?.mask, slug).toBe('none');
         }
       });
     } else {
@@ -133,7 +138,7 @@ for (const size of SIZES) {
       test('feathers the sides of a single photo only', async ({ page }) => {
         for (const slug of SERIES) {
           await show(page, slug);
-          const single = ['sastreria', 'gris', 'costa'].includes(slug);
+          const single = SINGLE.includes(slug);
           for (const { mask } of await photosOf(page, slug)) {
             expect(mask === 'none', slug).toBe(!single);
           }
