@@ -286,3 +286,29 @@ describe('a profile in parts', () => {
     expect(valueOf(readJpeg(jpeg(...parts))).profile).toBe('Display P3');
   });
 });
+
+describe('the kinds of JPEG', () => {
+  const file = (marker: number, precision = 8) =>
+    join(SOI, frame(3, 2, 3, marker, precision), scan(), EOI);
+
+  it.each([0xc0, 0xc1, 0xc2])('takes a frame of marker %i at 8 bits', (marker) => {
+    expect(readJpeg(file(marker)).ok).toBe(true);
+  });
+
+  it.each([
+    ['lossless', 0xc3, 8],
+    ['hierarchical', 0xc5, 8],
+    ['hierarchical progressive', 0xc6, 8],
+    ['hierarchical lossless', 0xc7, 8],
+    ['arithmetic', 0xc9, 8],
+    ['arithmetic progressive', 0xca, 8],
+    ['arithmetic lossless', 0xcb, 8],
+    ['arithmetic hierarchical', 0xcd, 8],
+    ['arithmetic hierarchical progressive', 0xce, 8],
+    ['arithmetic hierarchical lossless', 0xcf, 8],
+    ['12-bit', 0xc0, 12],
+    ['12-bit progressive', 0xc2, 12],
+  ])('refuses a %s one', (_name, marker, precision) => {
+    expect(errorOf(readJpeg(file(marker, precision)))).toContain('8-bit');
+  });
+});

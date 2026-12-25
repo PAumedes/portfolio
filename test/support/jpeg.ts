@@ -23,10 +23,16 @@ export function segment(marker: number, ...payload: (number[] | Uint8Array | str
 
 export const jfif = () => segment(0xe0, 'JFIF\0', [1, 1, 0, 0, 1, 0, 1, 0, 0]);
 
-export const frame = (width: number, height: number, components = 3, marker = 0xc0) =>
+export const frame = (
+  width: number,
+  height: number,
+  components = 3,
+  marker = 0xc0,
+  precision = 8,
+) =>
   segment(
     marker,
-    [8],
+    [precision],
     two(height),
     two(width),
     [components],

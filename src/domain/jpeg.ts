@@ -51,6 +51,9 @@ const MARKER = {
 /** The other segments a decoder needs: Huffman and quantisation tables, and the restart interval. */
 const TABLES: readonly number[] = [MARKER.huffman, 0xdb, 0xdd];
 
+/** Baseline, extended and progressive, with Huffman coding: what cameras and editors write. */
+const TAKEN_FRAMES: readonly number[] = [0xc0, 0xc1, 0xc2];
+
 const DAMAGED = 'The JPEG is damaged';
 const CUT_SHORT = 'The JPEG is cut short';
 
@@ -150,7 +153,7 @@ function readSegment(found: Found, marker: number, segment: Uint8Array): Result<
   const payload = segment.subarray(4);
   if (isFrame(marker)) {
     if (found.frame) return fail(DAMAGED);
-    const frame = readFrame(payload);
+    const frame = readFrame(marker, payload);
     if (!frame.ok) return frame;
     found.frame = frame.value;
   } else if (marker === MARKER.app1 && startsWith(payload, 'Exif\0\0')) {
@@ -185,9 +188,12 @@ function isFrame(marker: number): boolean {
   return marker >= 0xc0 && marker <= 0xcf && !others.includes(marker);
 }
 
-function readFrame(payload: Uint8Array): Result<Frame> {
-  const [, high = 0, low = 0, wideHigh = 0, wideLow = 0, components = 0] = payload;
+function readFrame(marker: number, payload: Uint8Array): Result<Frame> {
+  const [precision, high = 0, low = 0, wideHigh = 0, wideLow = 0, components = 0] = payload;
   if (payload.length !== 6 + components * 3) return fail(DAMAGED);
+  if (!TAKEN_FRAMES.includes(marker) || precision !== 8) {
+    return fail('This kind of JPEG is not taken. Export it again as a plain 8-bit JPEG.');
+  }
   if (components === 4) return fail('The JPEG is in CMYK. Export it as sRGB.');
   const height = (high << 8) | low;
   const width = (wideHigh << 8) | wideLow;
