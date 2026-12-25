@@ -192,6 +192,7 @@ export const WORDS = {
     paperHint: 'The colour of the backdrop. More than one colour blends from each to the next.',
     direction: 'The colours run',
     directions: { vertical: 'Top to bottom', horizontal: 'Left to right' },
+    add: 'Add a colour',
     use: (number: number) => `Use colour ${number}`,
     colour: (number: number) => `Colour ${number}`,
     position: (number: number) => `Where colour ${number} is (0 to 100)`,
@@ -204,11 +205,14 @@ export const WORDS = {
       `Ink on this paper: ${ratio} to 1. Hard to read: aim for 4.5 or more. You can still save it.`,
   },
   credits: {
-    hint: 'Fill in a name to add a row. A name you have used before is the same person.',
-    role: (row: number) => `Role, row ${row}`,
-    name: (row: number) => `Name, row ${row}`,
+    hint: 'Write a name in the empty row. A name you have used before is the same person.',
+    role: 'Role',
+    name: 'Name',
+    /** After a label, for those who do not see which row it is in. */
+    ofRow: (row: number) => `, person ${row}`,
     remove: 'Remove',
-    rowThing: (row: number) => `row ${row}`,
+    rowThing: (row: number) => `person ${row}`,
+    add: 'Add a person',
   },
   publishing: {
     warnings: 'Worth a look first',

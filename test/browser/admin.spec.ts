@@ -105,7 +105,7 @@ for (const [device, viewport] of [
       await expect(look).toContainText('Easy to read');
 
       const credits = page.locator('#credits');
-      await credits.getByLabel('Name, row 1').fill(`Model of ${device}`);
+      await credits.getByLabel('Name, person 1').fill(`Model of ${device}`);
       await credits.getByRole('button', { name: 'Save credits' }).last().click();
       await expect(credits.getByRole('status')).toHaveText('Saved');
 

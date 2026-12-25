@@ -660,6 +660,10 @@ main.photo {
   width: 7rem;
 }
 
+.more-stops {
+  margin-bottom: 0.75rem;
+}
+
 /* A colour that is not in use needs no fields. */
 .stop:has(> .check input:not(:checked)) .field {
   display: none;

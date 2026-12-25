@@ -17,7 +17,13 @@ export function PaperFields({ form, paper }: { form: Form; paper: Paper | null }
   const typed = Array.from({ length: MOST }, (_, row) => row).findLast((row) =>
     form.ticked(`use${row}`, false),
   );
-  const rows = Math.max(ROWS, stops.length, (typed ?? 0) + 1);
+  const rows = Array.from(
+    { length: Math.max(ROWS, stops.length, (typed ?? 0) + 1) },
+    (_, row) => row,
+  );
+  const inUse = (row: number) => row === 0 || form.ticked(`use${row}`, row < stops.length);
+  const used = rows.filter(inUse);
+  const unused = rows.filter((row) => !inUse(row));
   return (
     <fieldset class="paper" data-paper aria-describedby={form.idOf('paper-hint')}>
       <legend>{words.paper}</legend>
@@ -39,33 +45,48 @@ export function PaperFields({ form, paper }: { form: Form; paper: Paper | null }
         ))}
         <Problem form={form} name="direction" />
       </fieldset>
-      {Array.from({ length: rows }, (_, row) => (
-        <div class="stop" data-stop={row}>
-          {row > 0 && (
-            <Checkbox
-              form={form}
-              name={`use${row}`}
-              label={words.use(row + 1)}
-              stored={row < stops.length}
-            />
-          )}
-          <ColourField
-            form={form}
-            name={`colour${row}`}
-            label={words.colour(row + 1)}
-            stored={stops[row]?.colour ?? BLANK}
-          />
-          <NumberField
-            form={form}
-            name={`position${row}`}
-            label={words.position(row + 1)}
-            stored={stops[row] ? String(stops[row].position) : ''}
-            max={100}
-          />
-        </div>
+      {used.map((row) => (
+        <StopFields form={form} row={row} stop={stops[row]} />
       ))}
+      {unused.length > 0 && (
+        <details class="more-stops">
+          <summary>{words.add}</summary>
+          {unused.map((row) => (
+            <StopFields form={form} row={row} stop={stops[row]} />
+          ))}
+        </details>
+      )}
       <Problem form={form} name="paper" />
     </fieldset>
+  );
+}
+
+function StopFields({ form, row, stop }: { form: Form; row: number; stop: Stop | undefined }) {
+  const words = WORDS.look;
+  return (
+    <div class="stop" data-stop={row}>
+      {row > 0 && (
+        <Checkbox
+          form={form}
+          name={`use${row}`}
+          label={words.use(row + 1)}
+          stored={stop !== undefined}
+        />
+      )}
+      <ColourField
+        form={form}
+        name={`colour${row}`}
+        label={words.colour(row + 1)}
+        stored={stop?.colour ?? BLANK}
+      />
+      <NumberField
+        form={form}
+        name={`position${row}`}
+        label={words.position(row + 1)}
+        stored={stop ? String(stop.position) : ''}
+        max={100}
+      />
+    </div>
   );
 }
 

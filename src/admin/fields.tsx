@@ -73,7 +73,7 @@ export function Problem({ form, name }: { form: Form; name: string }) {
 interface FieldProps {
   readonly form: Form;
   readonly name: string;
-  readonly label: string;
+  readonly label: Child;
   readonly hint?: Child;
 }
 

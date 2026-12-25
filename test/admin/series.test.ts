@@ -325,6 +325,23 @@ describe('the look', () => {
     expect((await stored(id)).layout).toBe('single');
   });
 
+  it('folds away the colours that are not in use, under Add a colour', async () => {
+    const folded = async () => {
+      const body = await page(`/admin/series/${id}`);
+      const [inside = ''] = /<details class="more-stops">[\s\S]*?<\/details>/.exec(body) ?? [];
+      const stops = (part: string) =>
+        [...part.matchAll(/data-stop="(\d)"/g)].map(([, row]) => Number(row));
+      return { all: stops(body), folded: stops(inside), summary: textOf(inside) };
+    };
+
+    expect(await folded()).toMatchObject({ all: [0, 1, 2, 3], folded: [1, 2, 3] });
+    expect((await folded()).summary).toContain('Add a colour');
+
+    // Those in use stay out, wherever they stand.
+    await save({ use1: '', use2: 'on' });
+    expect((await folded()).folded).toEqual([3]);
+  });
+
   it('says whether the ink can be read', async () => {
     expect(textOf(await page(`/admin/series/${id}`))).toMatch(/easy to read/i);
 
@@ -374,13 +391,17 @@ describe('credits', () => {
     expect(await credits()).toEqual(expected);
   });
 
-  it('are offered with the names known, and empty rows to add to', async () => {
+  it('are offered with the names known, and one empty row to add to', async () => {
     await save(rows);
     const body = await page(`/admin/series/${id}`);
 
     expect(body).toContain('<datalist id="people">');
     expect(body).toContain('<option value="Bo Invented">');
-    expect(valuesOf(body, 'name')).toEqual(['Ada Invented', 'Bo Invented', '', '']);
+    expect(valuesOf(body, 'name')).toEqual(['Ada Invented', 'Bo Invented', '']);
+    const labels = [...body.matchAll(/<label for="credits-\d-(?:role|name)">([\s\S]*?)<\/label>/g)];
+    expect(labels.map(([, label]) => textOf(label ?? '').trim())).toEqual(
+      [1, 2, 3].flatMap((row) => [`Role , person ${row}`, `Name , person ${row}`]),
+    );
     expect(chosenIn(body, 'role').slice(0, 2)).toEqual(['model', 'makeup']);
   });
 
@@ -405,6 +426,16 @@ describe('credits', () => {
     expect(valuesOf(body, 'name')[0]).toBe('Cy Invented');
     expect(await credits()).toEqual(['retouch:Ada Invented']);
     expect(await peopleRepository(env.DB).list()).toHaveLength(1);
+  });
+
+  it('saves what was typed when another person is asked for, and gives a new row', async () => {
+    const response = await save([['model', 'Cy Invented']], 'add');
+
+    expect(response.headers.get('Location')).toBe(`/admin/series/${id}?saved=credits#credits`);
+    expect(await credits()).toEqual(['model:Cy Invented']);
+    const body = await page(`/admin/series/${id}`);
+    expect(textOf(body)).toContain('Add a person');
+    expect(valuesOf(body, 'name')).toEqual(['Cy Invented', '']);
   });
 
   it('escape a name', async () => {
