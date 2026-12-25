@@ -21,11 +21,19 @@ export interface Received {
   readonly warnings: readonly string[];
 }
 
+export interface Stored {
+  readonly width: number;
+  readonly height: number;
+  readonly missing: readonly number[];
+}
+
 export interface PhotoStore {
   /** Checks an uploaded file and keeps it, without its metadata, under a new key. */
   receive(bytes: Uint8Array): Promise<Result<Received>>;
   /** Makes the size of one of the widths of a photo, unless it is there already. */
   makeSize(key: string, width: number): Promise<Result<null>>;
+  /** A stored photo as it is seen, and the widths still to make; null without a master. */
+  inspect(key: string): Promise<Stored | null>;
   /** Removes the master and every size. */
   delete(key: string): Promise<void>;
 }
@@ -87,6 +95,17 @@ export function photoStore(bindings: { bucket: R2Bucket; images: ImagesBinding }
         return fail(`There is no photo "${key}"`);
       }
       return ok(null);
+    },
+
+    async inspect(key) {
+      const master = await bucket.head(masterKey(key));
+      if (!master) return null;
+      const width = Number(master.customMetadata?.width);
+      const height = Number(master.customMetadata?.height);
+      const { objects } = await bucket.list({ prefix: sizesPrefix(key) });
+      const made = new Set(objects.map((object) => object.key));
+      const missing = widthsFor(width).filter((size) => !made.has(sizeKey(key, size)));
+      return { width, height, missing };
     },
 
     async delete(key) {

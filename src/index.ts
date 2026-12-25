@@ -9,6 +9,7 @@ import { photoRepository } from './data/photos';
 import { seriesRepository } from './data/series';
 import { settingsRepository } from './data/settings';
 import { photoRoute } from './media/photo-route';
+import { photoStore } from './media/photo-store';
 import { createSite } from './web/site';
 
 const site = createSite({
@@ -31,6 +32,9 @@ site.get(
 const admin = createAdmin({
   verify: accessVerifier(() => ({ ...env })),
   assets,
+  series: seriesRepository(env.DB),
+  photos: photoRepository(env.DB),
+  store: photoStore({ bucket: env.PHOTOS, images: env.IMAGES }),
 });
 
 /** Judged by the path the router sees, so no encoding of it slips between the two. */

@@ -11,4 +11,12 @@ export const WORDS = {
   notFound: 'There is nothing at this address.',
   failed: 'Something went wrong. Nothing may have been saved. Try again.',
   forbidden: 'Forbidden',
+  upload: {
+    notJpegType: 'Send a JPEG file.',
+    tooLarge: 'The file is above 20 MB. Export it smaller and try again.',
+    noSeries: 'This series does not exist any more.',
+    noPhoto: 'The uploaded file is gone. Upload it again.',
+    unfinished: 'Some sizes are still missing. Try again.',
+    elsewhere: 'This photo already belongs to a series.',
+  },
 } as const;

@@ -10,11 +10,12 @@ import { Theme } from '../web/theme';
 import { withoutTrailingSlash } from '../web/trailing-slash';
 import { adminDocument } from './document';
 import { sameOrigin, signedIn, unlisted, type Verify } from './guard';
+import { addUploads, type UploadServices } from './routes/uploads';
 import type { AdminAssets, AdminView } from './view';
 import { WORDS } from './words';
 
 /** What the admin needs from the outside world. */
-export interface AdminServices {
+export interface AdminServices extends UploadServices {
   readonly verify: Verify;
   readonly assets: AdminAssets;
 }
@@ -38,6 +39,8 @@ export function createAdmin(services: AdminServices): Admin {
   });
 
   admin.get('/admin', (c) => c.html(adminDocument(view(c), WORDS.series, <h1>{WORDS.series}</h1>)));
+
+  addUploads(admin, services);
 
   const message = (c: AdminContext, text: string, status: 404 | 500) =>
     c.html(adminDocument(view(c), text, <h1>{text}</h1>), status);

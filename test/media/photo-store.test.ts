@@ -212,3 +212,22 @@ describe('delete while a size is being made', () => {
     expect(await keys()).toEqual([]);
   });
 });
+
+describe('inspect', () => {
+  it('tells the upright size of a stored master and which sizes are missing', async () => {
+    const real = photoStore({ bucket: env.PHOTOS, images: env.IMAGES });
+    const { key } = valueOf(await real.receive(await picture(900, 1200)));
+
+    expect(await real.inspect(key)).toEqual({ width: 900, height: 1200, missing: [480, 800, 900] });
+
+    valueOf(await real.makeSize(key, 800));
+
+    expect((await real.inspect(key))?.missing).toEqual([480, 900]);
+  });
+
+  it('knows nothing of a key without a master', async () => {
+    await env.PHOTOS.put('sizes/gone/480.webp', 'bytes');
+
+    expect(await photoStore({ bucket: env.PHOTOS, images: env.IMAGES }).inspect('gone')).toBeNull();
+  });
+});
