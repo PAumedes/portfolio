@@ -48,16 +48,22 @@ interface Tags {
   readonly colourSpace?: number;
   readonly interoperability?: string;
   readonly littleEndian?: boolean;
+  /** Tags of no interest before each one that is read, as a camera writes. */
+  readonly others?: number;
 }
 
 /** An APP1 segment with a TIFF structure that holds the tags given. */
-export function exif({ orientation, colourSpace, interoperability, littleEndian }: Tags) {
+export function exif(tags: Tags) {
+  const { orientation, colourSpace, interoperability, littleEndian, others = 0 } = tags;
   const short = (value: number) => (littleEndian ? two(value).reverse() : two(value));
   const long = (value: number) => (littleEndian ? four(value).reverse() : four(value));
   type Entry = [tag: number, type: number, count: number, value: number[]];
+  const uninteresting = Array.from({ length: others }, (_, index): Entry => {
+    return [0x9000 + index, 3, 1, [...short(7), 0, 0]];
+  });
   const directory = (entries: Entry[]) => [
-    ...short(entries.length),
-    ...entries.flatMap(([tag, type, count, value]) => [
+    ...short(entries.length + others),
+    ...[...uninteresting, ...entries].flatMap(([tag, type, count, value]) => [
       ...short(tag),
       ...short(type),
       ...long(count),
@@ -65,7 +71,7 @@ export function exif({ orientation, colourSpace, interoperability, littleEndian 
     ]),
     ...long(0),
   ];
-  const size = (entries: number) => 2 + entries * 12 + 4;
+  const size = (entries: number) => 2 + (entries + others) * 12 + 4;
 
   const inMain = (orientation === undefined ? 0 : 1) + 1;
   const exifAt = 8 + size(inMain);
@@ -86,8 +92,11 @@ export function exif({ orientation, colourSpace, interoperability, littleEndian 
   ]);
 }
 
-/** A colour profile with a description, as version 2 or version 4 writes it. */
-export function iccProfile(name: string, version: 2 | 4 = 2): Uint8Array {
+/**
+ * A colour profile with a description, as version 2 or version 4 writes it, optionally with
+ * another tag listed before it.
+ */
+export function iccProfile(name: string, version: 2 | 4 = 2, after?: string): Uint8Array {
   const description =
     version === 2
       ? bytes('desc', four(0), four(name.length + 1), `${name}\0`)
@@ -101,12 +110,13 @@ export function iccProfile(name: string, version: 2 | 4 = 2): Uint8Array {
           four(28),
           Array.from(name, (letter) => two(letter.charCodeAt(0))).flat(),
         );
+  const before = after === undefined ? [] : [after];
+  const tags = [...before, 'desc'];
+  const at = 132 + tags.length * 12;
   return bytes(
     new Uint8Array(128),
-    four(1),
-    'desc',
-    four(144),
-    four(description.length),
+    four(tags.length),
+    ...tags.map((tag) => bytes(tag, four(at), four(description.length))),
     description,
   );
 }

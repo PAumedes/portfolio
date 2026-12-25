@@ -520,6 +520,18 @@ describe('the size each photo is said to have', () => {
   const phone = '(width &lt;= 600px)';
   const wide = { width: 3000, height: 2000 };
 
+  it.each([
+    [6000, 1200],
+    [1300, 800],
+    [300, 300],
+  ])('of a photo %i px wide goes with a plain address of %i px', async (width, plain) => {
+    await addSeries('Lilac', {}, [{ width, height: width }]);
+
+    const [image = ''] = tags(await page('/series/lilac'), 'img');
+
+    expect(attribute(image, 'src')).toBe(`/photos/lilac-0/${plain}.webp`);
+  });
+
   it('is the width of the screen, or half on a wide one, beside the title of a series', async () => {
     await addSeries('Lilac', {}, [{}, wide, {}, {}, {}]);
 

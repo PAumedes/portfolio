@@ -160,3 +160,20 @@ describe('GET /photos/:key/:width.webp', () => {
     expect(await response.text()).toBe('');
   });
 });
+
+describe('the length of a key', () => {
+  it.each([
+    [200, 200],
+    [201, 404],
+  ])('of %i characters is answered with %i', async (length, status) => {
+    const key = 'k'.repeat(length);
+    const [shown] = await seriesRepository(env.DB).listPublished();
+    valueOf(await photoRepository(env.DB).add(shown?.id ?? 0, photo(key)));
+    await env.PHOTOS.put(`sizes/${key}/480.webp`, BYTES, WEBP);
+
+    const response = await fetchPhoto(`${key}/480.webp`);
+
+    expect(response.status).toBe(status);
+    await response.arrayBuffer();
+  });
+});

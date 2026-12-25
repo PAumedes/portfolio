@@ -312,3 +312,61 @@ describe('the kinds of JPEG', () => {
     expect(errorOf(readJpeg(file(marker, precision)))).toContain('8-bit');
   });
 });
+
+describe('the details of the structure', () => {
+  const file = (...parts: Uint8Array[]) => join(SOI, ...parts, EOI);
+  const plain = file(frame(3, 2), scan());
+
+  it('goes on past each of the eight restart markers', () => {
+    const restarts = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((number) => [0x11, 0xff, 0xd0 + number]);
+    const whole = file(frame(3, 2), scan(restarts));
+
+    expect(cleaned(whole)).toEqual(whole);
+  });
+
+  it.each([1, 2, 3])('keeps %i fill bytes inside a scan, before a byte of data', (fills) => {
+    const whole = file(frame(3, 2), scan([0x11, ...Array<number>(fills).fill(0xff), 0, 0x22]));
+
+    expect(cleaned(whole)).toEqual(whole);
+  });
+
+  it.each([
+    ['a JFIF header longer than its fields', 0xe0, 'JFIF\0', [1, 1, 0, 0, 1, 0, 1, 0, 0]],
+    ['an Adobe marker longer than its fields', 0xee, 'Adobe', [0, 100, 0, 0, 0, 0, 1]],
+  ])('drops %s', (_name, marker, name, fields) => {
+    const long = segment(marker, name, fields, 'SECRET');
+
+    expect(cleaned(file(long, frame(3, 2), scan()))).toEqual(plain);
+  });
+
+  it('refuses a height above 12,000 px', () => {
+    expect(errorOf(readJpeg(file(frame(2, 12_001), scan())))).toContain('12,000 px');
+  });
+
+  it('refuses two components, and takes one', () => {
+    expect(errorOf(readJpeg(file(frame(3, 2, 2), scan())))).toContain('damaged');
+    expect(readJpeg(file(frame(3, 2, 1), scan())).ok).toBe(true);
+  });
+
+  it('goes by the first EXIF where there are two', () => {
+    const two = jpeg(exif({ orientation: 6 }), exif({ orientation: 3 }));
+
+    expect(valueOf(readJpeg(two)).orientation).toBe(6);
+  });
+
+  it.each([true, false])('finds tags among many, little endian %s', (littleEndian) => {
+    const tags = { littleEndian, others: 20 };
+    const spaced = jpeg(exif({ ...tags, orientation: 6, colourSpace: 2 }));
+    const indexed = jpeg(exif({ ...tags, interoperability: 'R03' }));
+
+    expect(valueOf(readJpeg(spaced))).toMatchObject({ orientation: 6, width: 2000 });
+    expect(valueOf(readJpeg(spaced)).warnings).toHaveLength(1);
+    expect(valueOf(readJpeg(indexed)).warnings).toHaveLength(1);
+  });
+
+  it.each([2, 4] as const)('finds the name after another tag, version %i', (version) => {
+    const file = jpeg(...iccSegments(iccProfile('Display P3', version, 'cprt')));
+
+    expect(valueOf(readJpeg(file)).profile).toBe('Display P3');
+  });
+});
