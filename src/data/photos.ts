@@ -14,6 +14,8 @@ export interface PhotoRepository {
   findByKey(storageKey: string): Promise<{ id: number; seriesId: number } | null>;
   /** The width of the photo under this key, published or not. */
   width(storageKey: string): Promise<number | null>;
+  /** Whether there is any photo at all. */
+  any(): Promise<boolean>;
   /** Those of `storageKeys` that a photo has. */
   usedKeys(storageKeys: readonly string[]): Promise<Set<string>>;
   /**
@@ -62,6 +64,10 @@ export function photoRepository(db: D1Database): PhotoRepository {
         .prepare('SELECT width FROM photo WHERE storage_key = ?')
         .bind(storageKey)
         .first<number>('width');
+    },
+
+    async any() {
+      return (await db.prepare('SELECT 1 FROM photo LIMIT 1').first()) !== null;
     },
 
     async usedKeys(storageKeys) {

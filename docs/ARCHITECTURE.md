@@ -68,7 +68,7 @@ The script sends two files at a time (`client/admin/queue.ts`, `upload.ts`), add
 
 ### Deleting and the daily sweep
 
-A delete writes to the database first and then removes the files. Once a day (`triggers` in `wrangler.jsonc`), `media/sweep.ts` removes the files older than 24 hours whose key no photo has: uploads given up, and files a delete could not remove. It asks the database before deleting anything, and deletes nothing it cannot ask about. A run handles at most 5,000 files and the next goes on from there (`sweep/cursor` in the bucket).
+A delete writes to the database first and then removes the files. Once a day (`triggers` in `wrangler.jsonc`), `media/sweep.ts` removes the files older than 24 hours whose key no photo has: uploads given up, and files a delete could not remove. Losing a photo is the worst it could do, so it holds back in doubt. It deletes nothing it cannot ask the database about, nothing at all while the database has no photo, and nothing when a run would delete the files of more than 50 photos; the last two are logged with `console.error`, with the counts. Just before deleting the files of a photo it asks about that photo again. A run looks at most at 5,000 files and the next goes on from there (`sweep/cursor` in the bucket, saved after each page so that a run that is cut off does not repeat for ever).
 
 ## Admin
 

@@ -62,6 +62,7 @@ export default {
     sweepLeftovers({
       bucket: env.PHOTOS,
       usedKeys: (keys) => photoRepository(env.DB).usedKeys(keys),
+      hasPhotos: () => photoRepository(env.DB).any(),
       now: new Date(),
     }),
 } satisfies ExportedHandler<Env>;
