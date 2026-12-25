@@ -10,6 +10,7 @@ import { seriesRepository } from './data/series';
 import { settingsRepository } from './data/settings';
 import { photoRoute } from './media/photo-route';
 import { photoStore } from './media/photo-store';
+import { sweepLeftovers } from './media/sweep';
 import { createSite } from './web/site';
 
 const site = createSite({
@@ -43,4 +44,11 @@ const isAdmin = (request: Request): boolean => /^\/admin(\/|$)/.test(getPath(req
 export default {
   fetch: (request: Request, bindings: Env, context: ExecutionContext) =>
     (isAdmin(request) ? admin : site).fetch(request, bindings, context),
+  // Daily (wrangler.jsonc).
+  scheduled: () =>
+    sweepLeftovers({
+      bucket: env.PHOTOS,
+      usedKeys: (keys) => photoRepository(env.DB).usedKeys(keys),
+      now: new Date(),
+    }),
 } satisfies ExportedHandler<Env>;
