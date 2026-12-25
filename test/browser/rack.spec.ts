@@ -81,6 +81,34 @@ test('a modified or middle click is left to the browser', async ({ page, context
   }
 });
 
+for (const key of ['metaKey', 'ctrlKey', 'shiftKey', 'altKey', 'button'] as const) {
+  test(`a click with ${key} is not taken by the rack`, async ({ page }) => {
+    const taken = await roll(page, 'gloss').evaluate((link, name) => {
+      let prevented = false;
+      // Heard after the rack, to see what it did and then keep the page from leaving.
+      window.addEventListener('click', (event) => {
+        prevented = event.defaultPrevented;
+        event.preventDefault();
+      });
+      const init = name === 'button' ? { button: 1 } : { [name]: true };
+      link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...init }));
+      return prevented;
+    }, key);
+
+    expect(taken).toBe(false);
+    await expectOnShow(page, 'lila');
+  });
+}
+
+test('the page behind takes the colours of the series on show', async ({ page }) => {
+  const body = page.locator('body');
+  await expect(body).toHaveCSS('background-color', 'rgb(253, 233, 251)');
+
+  await roll(page, 'ciudad').click();
+
+  await expect(body).toHaveCSS('background-color', 'rgb(107, 36, 18)');
+});
+
 test('the keyboard chooses papers and then follows them', async ({ page }) => {
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');

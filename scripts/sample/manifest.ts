@@ -34,6 +34,23 @@ export interface Sample {
 /** A name in the folder itself, nothing above or below it. */
 const FILE = /^[^/\\]+\.jpe?g$/i;
 
+/** The same sample with the series at `slug` first in the rack, and the rest as they were. */
+export function openingWith(sample: Sample, slug: string): Result<Sample> {
+  const chosen = sample.series.find(({ series }) => series.slug === slug);
+  if (!chosen || chosen.series.homePosition === null) {
+    return fail(`There is no series "${slug}" in the rack`);
+  }
+  const rack = sample.series.filter((one) => one.series.homePosition !== null && one !== chosen);
+  const places = new Map([chosen, ...rack].map((one, place) => [one, place]));
+  return ok({
+    ...sample,
+    series: sample.series.map((one) => ({
+      ...one,
+      series: { ...one.series, homePosition: places.get(one) ?? null },
+    })),
+  });
+}
+
 /** Thrown while reading, and returned as a failed result by `parseManifest`. */
 class Invalid extends Error {}
 

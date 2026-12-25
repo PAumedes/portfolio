@@ -1,7 +1,9 @@
 import { env, exports } from 'cloudflare:workers';
+import { Hono } from 'hono';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { photoRepository } from '../../src/data/photos';
 import { seriesRepository } from '../../src/data/series';
+import { photoRoute } from '../../src/media/photo-route';
 import { photo, series } from '../support/builders';
 import { freshDatabase } from '../support/database';
 import { valueOf } from '../support/result';
@@ -24,6 +26,63 @@ beforeEach(async () => {
   await env.PHOTOS.put('shown/one.jpg', BYTES, JPEG);
   await env.PHOTOS.put('hidden', BYTES, JPEG);
   await env.PHOTOS.put('orphan', BYTES, JPEG);
+});
+
+/** Publishes a photo under `key`, with its file. */
+async function publish(key: string, metadata?: R2PutOptions) {
+  const [shown] = await seriesRepository(env.DB).listPublished();
+  valueOf(await photoRepository(env.DB).add(shown?.id ?? 0, photo(key)));
+  await env.PHOTOS.put(key, BYTES, metadata);
+}
+
+describe('the keys that are served', () => {
+  it.each([
+    ['letters, digits, _ and - in folders, with .jpg', 'a_1/b-2/C3.jpg', 200],
+    ['200 characters', 'k'.repeat(200), 200],
+    ['201 characters', 'k'.repeat(201), 404],
+    ['another extension', 'one.png', 404],
+    ['a dot inside', 'one.two/three', 404],
+    ['a leading dot', '.hidden', 404],
+    ['a space', 'one%20two', 404],
+  ])('%s: %s', async (_name, path, status) => {
+    await publish(decodeURIComponent(path), JPEG);
+
+    const response = await fetchPhoto(path);
+
+    expect(response.status).toBe(status);
+    await response.arrayBuffer();
+  });
+
+  it('calls a file of no stated type a JPEG', async () => {
+    await publish('untyped');
+
+    const response = await fetchPhoto('untyped');
+
+    expect(response.headers.get('content-type')).toBe('image/jpeg');
+    await response.arrayBuffer();
+  });
+});
+
+describe('HEAD', () => {
+  it('reads no file from the bucket', async () => {
+    const reads: string[] = [];
+    const bucket = {
+      head: () => Promise.resolve({ httpEtag: '"one"', size: 3 }),
+      get: (key: string) => {
+        reads.push(key);
+        return Promise.resolve(null);
+      },
+    } as unknown as R2Bucket;
+    const app = new Hono().get(
+      '/photos/*',
+      photoRoute({ bucket: () => bucket, isPublished: () => Promise.resolve(true) }),
+    );
+
+    const response = await app.request('/photos/one', { method: 'HEAD' });
+
+    expect(response.status).toBe(200);
+    expect(reads).toEqual([]);
+  });
 });
 
 describe('GET /photos/:key', () => {

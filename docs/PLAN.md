@@ -25,6 +25,9 @@ Upload pipeline into R2, fixed sizes in AVIF and WebP, stored variants, metadata
 
 Access login. Create, edit, reorder, publish and delete series; upload, edit, reorder and delete photos; manage people and credits; edit about and contact. Suggests paper and ink from the photo itself, warns on low contrast, previews before publishing. Works on a phone.
 
+- Feather width per series for `single` (some skies need a wider fade than 8%).
+- Suggest the paper from the photo's edges, as a vertical gradient when they are uneven.
+
 ## Phase 5: launch
 
 Cloudflare resources, deploy from GitHub Actions, `patricioaumedes.ar`, redirect from the `.com.ar` if owned, share images, sitemap, speed check, real content.

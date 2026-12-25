@@ -30,7 +30,7 @@ section in each PR.
 | `npm run sample`           | Replace the local data with the sample (local only)         |
 | `npm run dev`              | Local server on port 8787                                   |
 
-The browser tests need ports 8788 and 8789 free. Where Playwright cannot download Chromium,
+The browser tests need ports 8788 to 8792 free. Where Playwright cannot download Chromium,
 point `PLAYWRIGHT_CHROMIUM_PATH` at one. `npm run dev` does not rebuild `src/client/` on
 change: run `npm run build:client` again.
 

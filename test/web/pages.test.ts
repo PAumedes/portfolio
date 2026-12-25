@@ -135,6 +135,65 @@ describe('every page', () => {
   });
 });
 
+describe('what every page says about itself and where it is', () => {
+  it('names the Spanish address as the one for any other language', async () => {
+    expect(await page('/en/about')).toContain(
+      `<link rel="alternate" hreflang="x-default" href="${ORIGIN}/about"/>`,
+    );
+  });
+
+  it.each([
+    ['/work', '/work'],
+    ['/en/about', '/en/about'],
+  ])('%s marks its own link in the navigation', async (path, href) => {
+    const current = tags(await page(path), 'a').filter((tag) => tag.includes('aria-current'));
+
+    expect(current.map((tag) => [attribute(tag, 'href'), attribute(tag, 'aria-current')])).toEqual([
+      [href, 'page'],
+    ]);
+  });
+});
+
+describe('the large name over a cover', () => {
+  const mastheadOver = async (focus: number, paper: string) => {
+    await addSeries(
+      'Lilac',
+      { homePosition: 0, layout: 'cover', paper: flatPaper(colour(paper)) },
+      [{ width: 3000, height: 2000, focus: { x: focus, y: 30 } }],
+    );
+    const tag = tags(await page('/'), 'p').find((one) => one.includes('masthead'));
+    return attribute(tag ?? '', 'class')?.split(' ');
+  };
+
+  it.each([
+    [20, 'masthead-right'],
+    [50, 'masthead-left'],
+    [80, 'masthead-left'],
+  ])('takes the side away from a focus at %i percent', async (focus, side) => {
+    expect(await mastheadOver(focus, '#fde9fb')).toContain(side);
+  });
+
+  it('lets dark hair pass in front of it on a light paper only', async () => {
+    expect(await mastheadOver(50, '#fde9fb')).toContain('multiply');
+    await freshDatabase();
+    expect(await mastheadOver(50, '#1a0a12')).not.toContain('multiply');
+  });
+});
+
+describe('All work photos', () => {
+  it('are fetched at once only for the tiles seen before scrolling', async () => {
+    await addSeries(
+      'Lilac',
+      {},
+      Array.from({ length: 9 }, () => ({})),
+    );
+
+    const loading = tags(await page('/work'), 'img').map((tag) => attribute(tag, 'loading'));
+
+    expect(loading).toEqual([...Array<string>(7).fill('eager'), 'lazy', 'lazy']);
+  });
+});
+
 describe('text from the database', () => {
   it('is escaped everywhere', async () => {
     const nasty = '<script>alert(1)</script>"\'';

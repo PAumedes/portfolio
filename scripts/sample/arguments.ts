@@ -5,9 +5,11 @@ export interface Arguments {
   readonly folder: string | null;
   /** Where Wrangler keeps the local database and files. */
   readonly state: string;
+  /** The series that opens the rack instead of the first, to look at its opening. */
+  readonly first: string | null;
 }
 
-const USAGE = 'Usage: npm run sample -- [folder] [--persist-to directory]';
+const USAGE = 'Usage: npm run sample -- [folder] [--persist-to directory] [--first series]';
 
 /**
  * The sample only ever fills the local database and bucket, so no option that Wrangler would
@@ -16,12 +18,17 @@ const USAGE = 'Usage: npm run sample -- [folder] [--persist-to directory]';
 export function parseArguments(args: readonly string[]): Result<Arguments> {
   let folder: string | null = null;
   let state = '.wrangler/state';
+  let first: string | null = null;
   const rest = [...args];
   for (let argument = rest.shift(); argument !== undefined; argument = rest.shift()) {
     if (argument === '--persist-to') {
       const directory = rest.shift();
       if (directory === undefined) return fail(USAGE);
       state = directory;
+    } else if (argument === '--first') {
+      const slug = rest.shift();
+      if (slug === undefined) return fail(USAGE);
+      first = slug;
     } else if (argument.startsWith('-')) {
       return fail(`"${argument}" is not accepted: the sample is local only. ${USAGE}`);
     } else if (folder === null) {
@@ -30,5 +37,5 @@ export function parseArguments(args: readonly string[]): Result<Arguments> {
       return fail(USAGE);
     }
   }
-  return ok({ folder, state });
+  return ok({ folder, state, first });
 }

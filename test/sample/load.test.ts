@@ -40,6 +40,20 @@ describe('load', () => {
     expect(stored.objects).toHaveLength(3);
   });
 
+  it('empties a bucket that lists its files a few at a time', async () => {
+    await Promise.all(['a', 'b', 'c', 'd', 'e'].map((key) => env.PHOTOS.put(`old/${key}`, 'x')));
+    const paged = {
+      list: () => env.PHOTOS.list({ limit: 2 }),
+      delete: (keys: string[]) => env.PHOTOS.delete(keys),
+      put: (...args: Parameters<R2Bucket['put']>) => env.PHOTOS.put(...args),
+    } as unknown as R2Bucket;
+
+    await load(env.DB, paged, valueOf(parseManifest({ series: [sample('One')] })), image);
+
+    const { objects } = await env.PHOTOS.list();
+    expect(objects.map(({ key }) => key)).toEqual([expect.stringMatching(/^sample\//)]);
+  });
+
   it('stores each photo under its key with its type', async () => {
     await fill({ series: [sample('One')] });
 

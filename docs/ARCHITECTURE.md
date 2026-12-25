@@ -56,9 +56,9 @@ Deleting a series removes its photos and credits, and their files in R2. Deletin
 - Uploads: JPEG only, checked by content rather than file name, 20 MB at most. Storage keys are generated, never taken from the file name. Location and other personal metadata are stripped from everything served.
 - Image sizes come from a fixed list, so nobody can run up transformations.
 - Strict Content-Security-Policy, no third-party scripts.
-- The CSP stays strict when pages take series colours (phase 2): paper and ink reach the page through one generated `<style>` element per response, carrying a per-response nonce, with class names and never `style` attributes. Only domain functions produce that CSS.
+- The CSP stays strict when pages take series colours (phase 2): paper and ink reach the page through one generated `<style>` element per response, carrying a per-response nonce, with class names and never `style` attributes. Only domain values get into that CSS: `domain` writes the papers (`paperToCss`), and `web/theme.ts` writes the rules around them.
 - Static assets (`build/public`, made by `scripts/build-client.ts` with hashed names) are served without running the Worker, so their headers come from `src/client/_headers`.
-- HTML carries the nonce, so it is sent `private, no-cache`.
+- HTML carries the nonce, so it is sent `private, no-cache`. A photo is sent with `default-src 'none'` instead of the policy of pages.
 - Photos are served at `/photos/<storage key>` while their series is published, cached for a day (`public, max-age=86400`) and then revalidated by ETag, so unpublishing or deleting a photo takes effect within a day.
 - The repository is public: no secrets, no photos, no real credits in it. Tests use generated images and invented names.
 

@@ -8,17 +8,19 @@ import { parseArguments } from './arguments';
 import { BUILT_IN } from './built-in';
 import { drawFigure } from './figures';
 import { load, type Image } from './load';
-import { parseManifest, type Sample } from './manifest';
+import { openingWith, parseManifest, type Sample } from './manifest';
 
 const arguments_ = parseArguments(process.argv.slice(2));
 if (!arguments_.ok) fail(arguments_.error);
-const { folder, state } = arguments_.value;
+const { folder, state, first } = arguments_.value;
 
 const data: unknown =
   folder === null
     ? BUILT_IN
     : (JSON.parse(await readFile(join(folder, 'manifest.json'), 'utf8')) as unknown);
-const parsed = parseManifest(data);
+const read = parseManifest(data);
+if (!read.ok) fail(read.error);
+const parsed = first === null ? read : openingWith(read.value, first);
 if (!parsed.ok) fail(parsed.error);
 
 // Read every photo before clearing anything.

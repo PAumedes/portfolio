@@ -11,8 +11,12 @@ import { localisedPath } from '../../domain/language';
 import type { SiteView } from '../view';
 import { WORDS } from '../words';
 
-/** Tiles on screen before any scrolling, on the widest wall. */
-const FIRST_ROW = 4;
+/**
+ * How many tiles are on screen before any scrolling on a desktop, so their photos are fetched at
+ * once: the title takes three of the five columns of the first row, which leaves two beside it,
+ * and the row below shows five more.
+ */
+const EAGER_TILES = 7;
 
 export function workPage(view: SiteView, series: readonly StoredSeries[]) {
   const words = WORDS[view.language];
@@ -49,7 +53,7 @@ export function workPage(view: SiteView, series: readonly StoredSeries[]) {
           series={one}
           photo={photo}
           developed={developed[index] === true}
-          eager={index < FIRST_ROW}
+          eager={index < EAGER_TILES}
         />
       ))}
     </main>,

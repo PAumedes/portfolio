@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BUILT_IN } from '../../scripts/sample/built-in';
-import { parseManifest } from '../../scripts/sample/manifest';
+import { openingWith, parseManifest } from '../../scripts/sample/manifest';
 import { isLandscape } from '../../src/domain/photo';
 import { CATEGORIES, LAYOUTS } from '../../src/domain/series';
 import { errorOf, valueOf } from '../support/result';
@@ -53,6 +53,41 @@ describe('parseManifest', () => {
     ['an unknown role', manifest({ credits: [{ person: 'Ada', role: 'catering' }] })],
   ])('refuses %s, saying where', (_name, data) => {
     expect(errorOf(parseManifest(data))).toMatch(/series|manifest/);
+  });
+});
+
+describe('the rack of a sample', () => {
+  const titled = (name: string, changes: object = {}) => ({
+    ...one,
+    title: { es: name, en: name },
+    ...changes,
+  });
+  const given = {
+    series: [titled('a'), titled('draft', { published: false }), titled('b'), titled('c')],
+  };
+  const places = (sample: ReturnType<typeof parseManifest>) =>
+    valueOf(sample).series.map(({ series }) => [series.slug, series.homePosition]);
+
+  it('gives drafts no place, and skips none for them', () => {
+    expect(places(parseManifest(given))).toEqual([
+      ['a', 0],
+      ['draft', null],
+      ['b', 1],
+      ['c', 2],
+    ]);
+  });
+
+  it('can open with a chosen series, the others following in order', () => {
+    expect(places(openingWith(valueOf(parseManifest(given)), 'c'))).toEqual([
+      ['a', 1],
+      ['draft', null],
+      ['b', 2],
+      ['c', 0],
+    ]);
+  });
+
+  it.each(['draft', 'nothing'])('cannot open with "%s", which is not in it', (slug) => {
+    expect(errorOf(openingWith(valueOf(parseManifest(given)), slug))).toContain(slug);
   });
 });
 

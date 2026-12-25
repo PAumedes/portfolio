@@ -21,7 +21,8 @@ npm run dev      # http://localhost:8787
 
 ### With your own photos
 
-`npm run sample -- path/to/folder` loads a folder holding JPEGs and a `manifest.json` instead.
+`npm run sample -- path/to/folder` loads a folder holding JPEGs and a `manifest.json` instead,
+and `--first <series address>` starts the home page rack with that series.
 It replaces the local data and never touches anything online. Keep the folder outside the
 repository.
 

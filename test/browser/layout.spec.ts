@@ -1,24 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, isUpright, scene, settled, SIZES, test } from './fixtures';
-
-/**
- * Puts a series where the first of the rack goes, with the large name, so that every layout can
- * be checked as the opening one.
- */
-async function openWith(page: Page, slug: string) {
-  await page.goto('/');
-  await page.evaluate((chosen) => {
-    const first = document.querySelector('.scene.first');
-    const next = document.querySelector(`[data-scene="${chosen}"]`);
-    const name = first?.querySelector('.masthead');
-    if (!first || !next || !name) throw new Error('No such scene');
-    first.classList.remove('first', 'current');
-    next.classList.add('first', 'current');
-    name.className = 'masthead masthead-left';
-    next.append(name);
-  }, slug);
-  await page.waitForLoadState('load');
-}
+import { OPENINGS, openingUrl } from './openings';
 
 const boxes = (page: Page, selector: string) =>
   page.locator(selector).evaluateAll((nodes) =>
@@ -57,8 +39,9 @@ for (const size of SIZES) {
     }
 
     test('the name stays off the photos of an opening without a cover', async ({ page }) => {
-      for (const slug of ['menta-y-manteca', 'sastreria', 'ciudad']) {
-        await openWith(page, slug);
+      for (const { slug } of OPENINGS) {
+        await page.goto(openingUrl(slug));
+        await expect(page.locator('.scene.first')).toHaveAttribute('data-scene', slug);
         if (size.width <= 600) {
           await expect(page.locator('.masthead')).toBeHidden();
           continue;
@@ -107,7 +90,7 @@ test('a gradient paper is as tall as its photo, so the two meet', async ({ page 
 });
 
 test('the name keeps its space when it sits on one line', async ({ page }) => {
-  await openWith(page, 'menta-y-manteca');
+  await page.goto(openingUrl('menta-y-manteca'));
 
   expect(await page.locator('.masthead').innerText()).toBe('Patricio Aumedes');
 });
