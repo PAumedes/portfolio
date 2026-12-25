@@ -2,10 +2,10 @@
 
 The website of Patricio Aumedes, fashion photographer: `patricioaumedes.ar`.
 
-**Status: phase 3 of 5.** The public site works on your machine: home with the paper rack,
-All work, series, people and about pages, in Spanish and English. Photos are cleaned of their
-metadata and served in several sizes. There is no upload page or admin yet, and it is not
-deployed. See [docs/PLAN.md](docs/PLAN.md) for what comes next.
+**Status: phase 4 of 5, under way.** The public site works on your machine: home with the paper
+rack, All work, series, people and about pages, in Spanish and English. Photos are cleaned of
+their metadata and served in several sizes. The admin's pages work; uploading from the browser
+is still to come. It is not deployed. See [docs/PLAN.md](docs/PLAN.md) for what comes next.
 
 It runs on Cloudflare Workers with Hono, D1 (database) and R2 (photos).
 
@@ -19,6 +19,9 @@ npm ci
 npm run sample   # fills the local database and bucket with invented series
 npm run dev      # http://localhost:8787
 ```
+
+`npm run dev:admin` instead opens the admin too, at http://127.0.0.1:8787/admin, standing in
+for Cloudflare Access on your machine. [docs/ADMIN.md](docs/ADMIN.md) says how to use it.
 
 ### With your own photos
 
@@ -85,7 +88,8 @@ CI runs the last two. `npm run format` fixes formatting.
 | `src/domain/` | Rules: colour, papers, series, credits, languages |
 | `src/data/`   | Database repositories                             |
 | `src/web/`    | Routes and pages of the public site               |
-| `src/media/`  | Photos in R2: receiving, sizes, serving           |
+| `src/admin/`  | The admin, behind Cloudflare Access               |
+| `src/media/`  | Photos in R2: receiving, sizes, serving, sweeping |
 | `src/client/` | Stylesheet and browser code                       |
 | `scripts/`    | Client build and sample data                      |
 | `migrations/` | Database schema                                   |

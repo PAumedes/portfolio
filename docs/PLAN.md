@@ -25,11 +25,15 @@ Upload pipeline into R2, fixed sizes in WebP (Images makes AVIF only up to 1,200
 
 Access login. Create, edit, reorder, publish and delete series; upload, edit, reorder and delete photos; manage people and credits; edit about and contact. Suggests paper and ink from the photo itself, warns on low contrast, previews before publishing. Works on a phone.
 
+Built in two parts: first the server, every page with plain forms, and the preview; then the script of the admin (upload, suggested colours, focus point, dragging).
+
 - Feather width per series for `single` (some skies need a wider fade than 8%).
 - Suggest the paper from the photo's edges, as a vertical gradient when they are uneven.
 - Upload with `media/photo-store.ts`: one request to receive, then one for each size. Show its warnings. Delete the files of a deleted photo or series.
 
 ## Phase 5: launch
+
+The Access application covers `/admin` on the site's domain; put its team domain and AUD tag in the secrets `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`.
 
 Cloudflare resources, deploy from GitHub Actions, `patricioaumedes.ar`, redirect from the `.com.ar` if owned, share images, sitemap, speed check, real content.
 
