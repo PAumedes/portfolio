@@ -68,8 +68,8 @@ export function seriesRepository(db: D1Database): SeriesRepository {
       const insert = db
         .prepare(
           `INSERT INTO series (slug, title_es, title_en, category, publication, paper, ink, layout,
-             home_position, published, position)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+             feather, home_position, published, position)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
              (SELECT COALESCE(MAX(position) + 1, 0) FROM series))
            RETURNING id`,
         )
@@ -81,7 +81,7 @@ export function seriesRepository(db: D1Database): SeriesRepository {
       const update = db
         .prepare(
           `UPDATE series SET slug = ?, title_es = ?, title_en = ?, category = ?, publication = ?,
-             paper = ?, ink = ?, layout = ?, home_position = ?, published = ?,
+             paper = ?, ink = ?, layout = ?, feather = ?, home_position = ?, published = ?,
              updated_at = CURRENT_TIMESTAMP
            WHERE id = ? RETURNING id`,
         )
@@ -136,6 +136,7 @@ function columnValues(series: Series) {
     serialisePaper(series.paper),
     series.ink,
     series.layout,
+    series.feather,
     series.homePosition,
     Number(series.published),
   ];

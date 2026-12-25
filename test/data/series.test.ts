@@ -299,3 +299,13 @@ describe('credits of a series', () => {
     expect(found?.credits.map(({ role }) => role)).toEqual(['hair']);
   });
 });
+
+it('keeps the feather of a series', async () => {
+  const all = repository;
+  const id = valueOf(await all.create(series('Faded', { published: true, feather: 21 })));
+  expect((await all.findPublishedBySlug('faded'))?.feather).toBe(21);
+
+  valueOf(await all.update(id, series('Faded', { published: true, feather: 0 })));
+
+  expect((await all.findPublishedBySlug('faded'))?.feather).toBe(0);
+});

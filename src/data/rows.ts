@@ -38,6 +38,7 @@ export interface SeriesRow {
   paper: string;
   ink: string;
   layout: string;
+  feather: number;
   home_position: number | null;
   published: number;
 }
@@ -72,6 +73,7 @@ export function toSeries(row: SeriesRow): Stored<Series> {
     paper: intact(parsePaper(row.paper), record),
     ink: intact(parseColour(row.ink), record),
     layout: row.layout,
+    feather: row.feather,
     homePosition: row.home_position,
     published: row.published === 1,
   });

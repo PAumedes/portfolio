@@ -394,7 +394,13 @@ img.failed {
   .layout-single .photos img {
     width: min(100cqw, calc(100cqh * var(--ratio)));
     height: 100cqh;
-    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 var(--feather-width, 8%),
+      #000 calc(100% - var(--feather-width, 8%)),
+      transparent
+    );
   }
 
   .layout-pair .photos {
@@ -484,7 +490,7 @@ img.failed {
   /* The sides feather only into paper beside the photo: one that fills the width keeps them. */
   .layout-single .photos img {
     --width: min(100cqw, calc(100cqh / 0.78 * var(--ratio)));
-    --feather: min(8%, 100cqw - var(--width));
+    --feather: min(var(--feather-width, 8%), 100cqw - var(--width));
     mask-image: linear-gradient(
       90deg,
       transparent,

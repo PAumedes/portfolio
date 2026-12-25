@@ -613,3 +613,15 @@ describe('the size each photo is said to have', () => {
     expect(first).toContain('(width &lt;= 1100px)');
   });
 });
+
+describe('the feather of a series', () => {
+  it.each([8, 21, 0])('reaches the page as %i percent, through a class', async (feather) => {
+    await addSeries('Lilac', { homePosition: 0, feather });
+
+    const body = await page('/');
+    const rule = new RegExp(`\\.(t\\d+)\\{--feather-width:${feather}%\\}`).exec(body)?.[1];
+
+    expect(rule).toBeDefined();
+    expect(attribute(tags(body, 'section')[0] ?? '', 'class')?.split(' ')).toContain(rule);
+  });
+});

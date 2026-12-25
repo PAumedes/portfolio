@@ -88,6 +88,7 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
     // The paper beside the photos, which the title must stay on, depends on their shape.
     ...photos.slice(0, 1).map((photo) => theme.photo(photo, upright)),
     theme.row(photos),
+    theme.feather(series.feather),
     isGraded(series.paper) ? 'graded' : '',
     isGraded(uprightLook.paper) ? 'graded-upright' : '',
   ];

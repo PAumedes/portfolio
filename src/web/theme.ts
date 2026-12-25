@@ -53,6 +53,11 @@ export class Theme {
     return this.classFor(`--left:${part(index)};--right:${part(count - index - 1)}`);
   }
 
+  /** How far a single photo fades into its paper at each side. */
+  feather(percent: number): string {
+    return this.classFor(`--feather-width:${percent}%`);
+  }
+
   css(): string {
     return this.rules.join('');
   }
