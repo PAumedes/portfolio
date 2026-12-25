@@ -11,8 +11,10 @@ import { createPhoto, type PhotoInput } from '../../domain/photo';
 import { isComplete } from '../../domain/text';
 import type { Admin } from '../app';
 import { readPaper } from '../paper-fields';
+import { Form, type Refused } from '../fields';
+import { PhotoPage } from '../pages/photo';
 import { formOf } from '../request';
-import { redirect, savedAt } from '../respond';
+import { redirect, savedAt, show } from '../respond';
 import type { AdminContext } from '../view';
 import { WORDS } from '../words';
 import { editorAnswers, type EditorServices } from './editor';
@@ -77,25 +79,47 @@ export function addPhotoPages(admin: Admin, services: PhotoServices): void {
     return found && theirs ? { photo: found.photo, series: theirs } : null;
   };
 
-  const at = (series: StoredSeries, photo: StoredPhoto) =>
-    savedAt(`/admin/series/${series.id}`, `photo-${photo.id}`);
+  const at = (photo: StoredPhoto) => `/admin/photos/${photo.id}?saved=photo`;
+
+  type Found = NonNullable<Awaited<ReturnType<typeof find>>>;
+
+  const page = (c: AdminContext, { photo, series }: Found, refused: Refused | null) => {
+    const saved = c.req.query('saved') === 'photo';
+    return show(
+      c,
+      services.assets,
+      series.title.en,
+      (view) => (
+        <PhotoPage
+          view={view}
+          series={series}
+          photo={photo}
+          form={new Form('photo', refused)}
+          saved={saved}
+        />
+      ),
+      refused ? 422 : 200,
+    );
+  };
+
+  admin.get(path, async (c) => {
+    const found = await find(c);
+    return found ? page(c, found, null) : c.notFound();
+  });
 
   admin.post(path, async (c) => {
     const found = await find(c);
     if (!found) return c.notFound();
     const values = await formOf(c);
     const change = photoChange(values);
-    if ('errors' in change) {
-      const refused = { values, errors: change.errors };
-      return editor.refuse(c, found.series, `photo-${found.photo.id}`, refused);
-    }
+    if ('errors' in change) return page(c, found, { values, errors: change.errors });
     const made = createPhoto({ ...found.photo, ...change.changes });
     if (!made.ok) throw new Error(made.error);
     const { id } = found.photo;
     const others = placeInOpening(found.series.photos, id, made.value.homePosition);
     const written = await photos.update(id, made.value, others);
     if (!written.ok) throw new Error(written.error);
-    return redirect(c, at(found.series, found.photo));
+    return redirect(c, at(found.photo));
   });
 
   /** Writes a new order, or says that it is of a list that has changed. */
@@ -113,7 +137,7 @@ export function addPhotoPages(admin: Admin, services: PhotoServices): void {
     if (!found) return c.notFound();
     const ids = found.series.photos.map(({ id }) => id);
     const order = moved(ids, found.photo.id, stepOf(await formOf(c)));
-    return reorder(c, found.series, order, at(found.series, found.photo));
+    return reorder(c, found.series, order, at(found.photo));
   });
 
   admin.post('/admin/series/:id{[0-9]+}/order', async (c) => {

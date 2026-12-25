@@ -4,7 +4,7 @@ import { createAdmin } from '../../src/admin/app';
 import { photoRepository } from '../../src/data/photos';
 import { seriesRepository } from '../../src/data/series';
 import { flatPaper } from '../../src/domain/paper';
-import { chosenIn, page, submit, textOf, valuesOf } from '../support/admin-client';
+import { chosenIn, get, page, submit, textOf, valuesOf } from '../support/admin-client';
 import { adminServices, ORIGIN, SIGNED } from '../support/admin';
 import { colour, photo, series } from '../support/builders';
 import { freshDatabase } from '../support/database';
@@ -20,6 +20,19 @@ const add = async (key: string, overrides = {}) =>
 const photos = async () => (await seriesRepository(env.DB).findById(id))?.photos ?? [];
 const keys = async () => (await photos()).map(({ storageKey }) => storageKey);
 const editor = () => page(`/admin/series/${id}`);
+const photoPage = (photoId: number) => page(`/admin/photos/${photoId}`);
+/** The links of the contact sheet, each with what is written under its photo. */
+const sheet = (body: string) =>
+  [...body.matchAll(/<li data-item="\d+">\s*<a href="([^"]+)">([\s\S]*?)<\/a>/g)].map(
+    ([, address, inside]) => [address, textOf(inside ?? '').trim()],
+  );
+const linksOf = (body: string) =>
+  Object.fromEntries(
+    [...body.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/g)].map(([, address, text]) => [
+      (text ?? '').trim(),
+      address,
+    ]),
+  );
 
 beforeEach(async () => {
   await freshDatabase();
@@ -46,17 +59,65 @@ const save = (photoId: number, changes: Record<string, string> = {}) =>
   submit(`/admin/photos/${photoId}`, { ...fields, ...changes });
 const stored = async (photoId: number) => (await photos()).find((one) => one.id === photoId);
 
-describe('the photos of the editor', () => {
-  it('are shown in page order from the files of the admin, with their fields', async () => {
+describe('the contact sheet of the editor', () => {
+  it('shows each photo small and in page order, leading to its page', async () => {
     const body = await editor();
 
-    expect(body.indexOf('/admin/files/one/480.webp')).toBeGreaterThan(0);
+    expect(sheet(body).map(([address]) => address)).toEqual([
+      `/admin/photos/${first}`,
+      `/admin/photos/${second}`,
+    ]);
     expect(body.indexOf('/admin/files/two/480.webp')).toBeGreaterThan(
       body.indexOf('/admin/files/one/480.webp'),
     );
-    expect(valuesOf(body, 'focus_x')).toEqual(['50', '50']);
-    expect(chosenIn(body, 'opening')).toEqual(['0', '']);
     expect(body).toContain(`data-upload="/admin/series/${id}/photos"`);
+    expect(body).toContain(`data-reorder="/admin/series/${id}/order"`);
+    // The fields of a photo are on its own page.
+    expect(valuesOf(body, 'focus_x')).toEqual([]);
+  });
+
+  it('numbers them, and marks those that open the home page or lack a description', async () => {
+    await add('three', { homePosition: 1, alt: { es: 'Retrato', en: '' } });
+
+    expect(sheet(await editor()).map(([, text]) => text)).toEqual([
+      'Photo 1 Home 1',
+      'Photo 2',
+      'Photo 3 Home 2 No description',
+    ]);
+  });
+});
+
+describe('the page of a photo', () => {
+  it('has its fields, large, from the files of the admin', async () => {
+    const body = await photoPage(first);
+
+    expect(textOf(body)).toContain('Photo 1 of 2');
+    expect(body).toContain('/admin/files/one/');
+    expect(body).toContain('data-smallest="/admin/files/one/480.webp"');
+    expect(valuesOf(body, 'focus_x')).toEqual(['50']);
+    expect(chosenIn(body, 'opening')).toEqual(['0']);
+    expect(linksOf(body)['All photos of Lilac']).toBe(`/admin/series/${id}#photos`);
+  });
+
+  it('leads to the photos before and after it', async () => {
+    const third = await add('three');
+    const beside = async (photoId: number) => {
+      const links = linksOf(await photoPage(photoId));
+      return [links['Previous photo'], links['Next photo']];
+    };
+
+    expect(await beside(first)).toEqual([undefined, `/admin/photos/${second}`]);
+    expect(await beside(second)).toEqual([`/admin/photos/${first}`, `/admin/photos/${third}`]);
+    expect(await beside(third)).toEqual([`/admin/photos/${second}`, undefined]);
+  });
+
+  it('says what was saved', async () => {
+    expect(textOf(await page(`/admin/photos/${first}?saved=photo`))).toContain('Saved');
+    expect(textOf(await photoPage(first))).not.toContain('Saved');
+  });
+
+  it('is not there for a photo that does not exist', async () => {
+    expect((await get('/admin/photos/99')).status).toBe(404);
   });
 });
 
@@ -65,9 +126,7 @@ describe('saving a photo', () => {
     const response = await save(second, { alt_es: ' Retrato ', developed: 'on' });
 
     expect(response.status).toBe(303);
-    expect(response.headers.get('Location')).toBe(
-      `/admin/series/${id}?saved=photo-${second}#photo-${second}`,
-    );
+    expect(response.headers.get('Location')).toBe(`/admin/photos/${second}?saved=photo`);
     expect(await stored(second)).toMatchObject({
       alt: { es: 'Retrato', en: 'Portrait' },
       focus: { x: 20, y: 30 },
@@ -122,13 +181,15 @@ describe('saving a photo', () => {
 
     expect(response.status).toBe(422);
     expect(textOf(body)).toContain(message);
-    expect(valuesOf(body, 'alt_es')).toEqual(['Retrato inventado', 'Retrato']);
+    expect(textOf(body)).toContain('Photo 2 of 2');
+    expect(valuesOf(body, 'alt_es')).toEqual(['Retrato']);
     expect((await stored(second))?.alt.es).toBe('Retrato inventado');
   });
 
   it('escapes what was typed', async () => {
     await save(second, { alt_es: HOSTILE, title_es: HOSTILE, title_en: HOSTILE });
 
+    expect(await photoPage(second)).not.toContain('<script>alert');
     expect(await editor()).not.toContain('<script>alert');
   });
 
@@ -143,9 +204,7 @@ describe('the order of photos', () => {
   it('moves one earlier or later', async () => {
     const response = await submit(`/admin/photos/${second}/move`, { by: '-1' });
 
-    expect(response.headers.get('Location')).toBe(
-      `/admin/series/${id}?saved=photo-${second}#photo-${second}`,
-    );
+    expect(response.headers.get('Location')).toBe(`/admin/photos/${second}?saved=photo`);
     expect(await keys()).toEqual(['two', 'one']);
 
     await submit(`/admin/photos/${second}/move`, { by: '1' });

@@ -37,7 +37,12 @@ export const WORDS = {
   seriesCount: (number: number) => count(number, 'series', 'series'),
   moveUp: 'Move up',
   moveDown: 'Move down',
-  /** The names of the buttons for a thing with a name of its own, which the page shows short. */
+  /**
+   * The names of the buttons that move a thing with a name of its own. The page shows `up` and
+   * `down`, which the names hold, so that saying what is in sight presses them.
+   */
+  up: 'Up',
+  down: 'Down',
   moveUpOf: (thing: string) => `Move ${thing} up`,
   moveDownOf: (thing: string) => `Move ${thing} down`,
   ofThing: (action: string, thing: string) => `${action}: ${thing}`,
@@ -143,7 +148,13 @@ export const WORDS = {
     none: 'No photos yet.',
     needsScript: 'Uploading photos needs JavaScript. Everything else works without it.',
     emptied: 'That was the last photo, so the series is now a draft and is off the site.',
-    heading: (number: number) => `Photo ${number}`,
+    photo: 'Photo',
+    of: (number: number, total: number) => `Photo ${number} of ${total}`,
+    all: (title: string) => `All photos of ${title}`,
+    previous: 'Previous photo',
+    next: 'Next photo',
+    home: (place: number) => `Home ${place}`,
+    noAlt: 'No description',
     earlier: 'Move earlier',
     later: 'Move later',
     opens: 'Opens the series on the home page',

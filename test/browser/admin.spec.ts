@@ -50,7 +50,8 @@ async function newSeries(page: Page, title: string): Promise<string> {
   return new URL(page.url()).pathname.split('/').at(-1) ?? '';
 }
 
-const photo = (page: Page, number: number) => page.locator('#photos li').nth(number - 1);
+/** A photo on the contact sheet of the editor. */
+const onSheet = (page: Page, number: number) => page.locator('#sheet li a').nth(number - 1);
 
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -82,11 +83,17 @@ for (const [device, viewport] of [
       await page.reload();
 
       expect(await loaded(page, '#photos img')).toBe(2);
-      await photo(page, 1).getByLabel('Description in Spanish').fill('Un bloque sobre rosa');
-      await photo(page, 1).getByLabel('Description in English').fill('A block on pink');
-      await photo(page, 1).getByLabel('Opens the series').selectOption('First');
-      await photo(page, 1).getByRole('button', { name: 'Save photo' }).click();
-      await expect(photo(page, 1).getByRole('status')).toHaveText('Saved');
+      await onSheet(page, 1).click();
+      await page.getByLabel('Description in Spanish').fill('Un bloque sobre rosa');
+      await page.getByLabel('Description in English').fill('A block on pink');
+      await page.getByLabel('Opens the series').selectOption('First');
+      await page.getByRole('button', { name: 'Save photo' }).click();
+      await expect(page.getByRole('status')).toHaveText('Saved');
+      await page.getByRole('link', { name: 'Next photo' }).click();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Photo 2 of 2');
+      await page.getByRole('link', { name: `All photos of ${title}` }).click();
+      await expect(onSheet(page, 1)).toContainText('Home 1');
+      await expect(onSheet(page, 2)).toContainText('No description');
 
       const look = page.locator('#look');
       await look.getByRole('radio', { name: /^Single/ }).check();
@@ -154,19 +161,26 @@ test.describe('by keyboard alone', () => {
       await expect(target).toHaveCSS('outline-style', 'solid');
     };
 
-    await tabTo(photo(page, 2).getByRole('button', { name: /^Move earlier/ }));
+    await tabTo(onSheet(page, 2));
     await page.keyboard.press('Enter');
-    await page.waitForURL(/saved=photo-/);
-    expect(await widths()).toEqual(['900', '600']);
+    await page.waitForURL(/\/admin\/photos\/\d+$/);
+    await tabTo(page.getByRole('button', { name: 'Move earlier' }));
+    await page.keyboard.press('Enter');
+    await page.waitForURL(/saved=photo/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Photo 1 of 2');
 
-    const across = photo(page, 1).getByLabel('Across');
+    const across = page.getByLabel('Across');
     await tabTo(across);
     for (let press = 0; press < 3; press++) await page.keyboard.press('ArrowRight');
     await expect(across).toHaveValue('53');
-    await tabTo(photo(page, 1).getByRole('button', { name: /^Save photo/ }));
+    await tabTo(page.getByRole('button', { name: 'Save photo' }));
     await page.keyboard.press('Enter');
-    await expect(photo(page, 1).getByRole('status')).toHaveText('Saved');
+    await page.waitForLoadState();
+    await expect(page.getByRole('status')).toHaveText('Saved');
     await expect(across).toHaveValue('53');
+
+    await page.getByRole('link', { name: 'All photos of Keys' }).click();
+    expect(await widths()).toEqual(['900', '600']);
   });
 });
 
@@ -184,6 +198,43 @@ test('the buttons of a strip stand at the end of its row on a desktop', async ({
   }
 });
 
+test.describe('the contact sheet', () => {
+  test('holds twenty photos in two screens of a phone, whole and in columns', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    const id = await newSeries(page, 'Twenty');
+    const [upright, across] = [
+      await picture(300, 450, '#dddddd'),
+      await picture(450, 300, '#dddddd'),
+    ];
+    for (let number = 0; number < 20; number++) {
+      await upload(page, id, number % 4 === 3 ? across : upright);
+    }
+    await page.reload();
+    expect(await loaded(page, '#sheet img')).toBe(20);
+
+    for (const [width, columns] of [
+      [390, 3],
+      [320, 2],
+      [1440, 5],
+    ] as const) {
+      await page.setViewportSize({ width, height: PHONE.height });
+      const boxes = await page.locator('#sheet .thumb').evaluateAll((all) =>
+        all.map((one) => {
+          const { x, y, height } = one.getBoundingClientRect();
+          return { x, y, height };
+        }),
+      );
+      expect(new Set(boxes.map(({ x }) => x)).size, `${width} px`).toBe(columns);
+      expect(new Set(boxes.map(({ height }) => Math.round(height))).size, `${width} px`).toBe(1);
+    }
+    await page.setViewportSize(PHONE);
+    const sheet = await page.locator('#sheet').boundingBox();
+    expect(sheet?.height).toBeLessThanOrEqual(2 * PHONE.height);
+    // Whole photos, never cropped to fill their place.
+    await expect(page.locator('#sheet img').first()).toHaveCSS('object-fit', 'contain');
+  });
+});
+
 test('the menu of a series stays at the top of a desktop', async ({ page }) => {
   await page.goto('/admin/series/1');
   await page.locator('#publish').scrollIntoViewIfNeeded();
@@ -198,6 +249,7 @@ const PAGES = [
   '/admin/series/new',
   '/admin/series/1',
   '/admin/series/1/delete',
+  '/admin/photos/1',
   '/admin/home',
   '/admin/people',
   '/admin/people/1',

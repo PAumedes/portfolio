@@ -71,10 +71,10 @@ function Strip({ view, series }: { view: AdminView; series: StoredSeries }) {
       <form class="moves" method="post" action="/admin/series/move">
         <input type="hidden" name="id" value={String(series.id)} />
         <button name="by" value="-1" aria-label={WORDS.moveUpOf(title)}>
-          {WORDS.moveUp}
+          {WORDS.up}
         </button>
         <button name="by" value="1" aria-label={WORDS.moveDownOf(title)}>
-          {WORDS.moveDown}
+          {WORDS.down}
         </button>
       </form>
     </li>
