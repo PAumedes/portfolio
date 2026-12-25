@@ -23,7 +23,8 @@
     "test:browser": "npm run build:client && npm run build:sample && playwright test"
   },
   "dependencies": {
-    "hono": "^5.0.5"
+    "hono": "^5.0.5",
+    "jose": "^6.3.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
