@@ -3,11 +3,10 @@ import type { SeriesRepository } from '../../data/series';
 import { moved } from '../../domain/move';
 import type { Admin } from '../app';
 import { HomePage } from '../pages/home-page';
-import { formOf } from '../request';
+import { formOf, stepOf } from '../request';
 import { ordered, show } from '../respond';
 import type { AdminAssets, AdminContext } from '../view';
 import { WORDS } from '../words';
-import { stepOf } from './series';
 
 export interface HomeServices {
   readonly series: Pick<SeriesRepository, 'listAll' | 'setRack'>;

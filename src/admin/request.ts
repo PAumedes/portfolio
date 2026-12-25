@@ -1,6 +1,7 @@
 /** What a request brings, read with a limit on its size. */
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
+import type { Step } from '../domain/move';
 import { readLimited } from './body';
 
 const MAXIMUM_FORM_BYTES = 256 * 1024;
@@ -17,3 +18,6 @@ export async function formOf(c: Context): Promise<URLSearchParams> {
   if (!body) throw new HTTPException(413);
   return new URLSearchParams(new TextDecoder().decode(body));
 }
+
+/** Which way the button of a move that was pressed goes. */
+export const stepOf = (form: URLSearchParams): Step => (form.get('by') === '-1' ? -1 : 1);

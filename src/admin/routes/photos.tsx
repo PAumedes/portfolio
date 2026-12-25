@@ -10,15 +10,15 @@ import { placeInOpening } from '../../domain/opening';
 import { createPhoto, type PhotoInput } from '../../domain/photo';
 import { isComplete } from '../../domain/text';
 import type { Admin } from '../app';
+import { deleteFiles } from '../delete-files';
 import { readPaper } from '../paper-fields';
 import { Form, type Refused } from '../fields';
 import { PhotoPage } from '../pages/photo';
-import { formOf } from '../request';
+import { formOf, stepOf } from '../request';
 import { ordered, redirect, savedAt, show } from '../respond';
 import type { AdminContext } from '../view';
 import { WORDS } from '../words';
 import { editorAnswers, type EditorServices } from './editor';
-import { deleteFiles, stepOf } from './series';
 
 export interface PhotoServices extends EditorServices {
   readonly series: Pick<SeriesRepository, 'findById'>;

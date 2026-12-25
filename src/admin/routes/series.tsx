@@ -6,7 +6,7 @@ import type { PhotoStore } from '../../media/photo-store';
 import { parseColour } from '../../domain/colour';
 import { resolveCredits } from '../../domain/credit-rows';
 import { flatPaper } from '../../domain/paper';
-import { moved, type Step } from '../../domain/move';
+import { moved } from '../../domain/move';
 import {
   CATEGORIES,
   createSeries,
@@ -16,12 +16,13 @@ import {
 } from '../../domain/series';
 import { parseSlug, slugFromName, withNumber } from '../../domain/slug';
 import type { Admin } from '../app';
+import { deleteFiles } from '../delete-files';
 import { Form, type Refused } from '../fields';
 import { DeleteSeries } from '../pages/delete-series';
 import { NewSeries } from '../pages/new-series';
 import { SeriesList } from '../pages/series-list';
 import { readPaper } from '../paper-fields';
-import { formOf } from '../request';
+import { formOf, stepOf } from '../request';
 import { ordered, redirect, show } from '../respond';
 import type { AdminAssets, AdminContext } from '../view';
 import { WORDS } from '../words';
@@ -36,8 +37,6 @@ export interface SeriesServices extends EditorServices {
   readonly store: Pick<PhotoStore, 'delete'>;
   readonly assets: AdminAssets;
 }
-
-export const stepOf = (form: URLSearchParams): Step => (form.get('by') === '-1' ? -1 : 1);
 
 export function addSeriesPages(admin: Admin, services: SeriesServices): void {
   addList(admin, services);
@@ -286,18 +285,4 @@ function addDeletion(admin: Admin, { series, store, assets }: SeriesServices): v
     await deleteFiles(store, keys.value);
     return redirect(c, '/admin?saved=deleted');
   });
-}
-
-/** Removes what it can. What it cannot, the daily sweep finds. */
-export async function deleteFiles(
-  store: Pick<PhotoStore, 'delete'>,
-  keys: readonly string[],
-): Promise<void> {
-  for (const key of keys) {
-    try {
-      await store.delete(key);
-    } catch (error) {
-      console.error(error);
-    }
-  }
 }
