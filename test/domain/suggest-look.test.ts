@@ -164,7 +164,9 @@ describe('the paper suggested', () => {
     const found = suggestLook(photo);
 
     expect(found.busy).toBe(true);
-    expect(found.paper.stops.length).toBeLessThanOrEqual(4);
+    // What Framed stands its photos beside, and so something an ink can be read on.
+    expect(found.paper.stops).toHaveLength(1);
+    expect(found.inks.length).toBeGreaterThan(0);
   });
 });
 

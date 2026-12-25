@@ -175,7 +175,8 @@ function backdropOf(edges: Edges): { bands: Rgb[]; busy: boolean } {
 export function paperOfEdges(pixels: Pixels): { paper: Paper; busy: boolean } {
   const { bands, busy } = backdropOf(edgesOf(pixels));
   const whole = median(bands);
-  if (bands.every((band) => distance(band, whole) <= FLAT)) {
+  // Edges that are no backdrop make no gradient worth having: busy places take a flat paper.
+  if (busy || bands.every((band) => distance(band, whole) <= FLAT)) {
     return { paper: flatPaper(colourOf(whole)), busy };
   }
   const paper = createPaper('vertical', stopsFor(bands));
