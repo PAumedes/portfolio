@@ -215,7 +215,7 @@ export const WORDS = {
     role: 'Role',
     name: 'Name',
     /** After a label, for those who do not see which row it is in. */
-    ofRow: (row: number) => `, person ${row}`,
+    ofRow: (row: number) => ` of person ${row}`,
     remove: 'Remove',
     rowThing: (row: number) => `person ${row}`,
     add: 'Add a person',

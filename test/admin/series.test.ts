@@ -426,7 +426,7 @@ describe('credits', () => {
     expect(valuesOf(body, 'name')).toEqual(['Ada Invented', 'Bo Invented', '']);
     const labels = [...body.matchAll(/<label for="credits-\d-(?:role|name)">([\s\S]*?)<\/label>/g)];
     expect(labels.map(([, label]) => textOf(label ?? '').trim())).toEqual(
-      [1, 2, 3].flatMap((row) => [`Role , person ${row}`, `Name , person ${row}`]),
+      [1, 2, 3].flatMap((row) => [`Role of person ${row}`, `Name of person ${row}`]),
     );
     expect(chosenIn(body, 'role').slice(0, 2)).toEqual(['model', 'makeup']);
   });

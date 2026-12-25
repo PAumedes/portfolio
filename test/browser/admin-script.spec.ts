@@ -364,3 +364,30 @@ test.describe('the focus point', () => {
     expect(mark?.width).toBeGreaterThanOrEqual(44);
   });
 });
+
+test.describe('credits', () => {
+  test('take another person without being saved first', async ({ page }) => {
+    await newSeries(page, 'People added');
+    const credits = page.locator('#credits');
+    await credits.getByRole('combobox', { name: 'Name of person 1' }).fill('Ada Added');
+    const address = page.url();
+
+    await credits.getByRole('button', { name: 'Add a person' }).click();
+    const second = credits.getByRole('combobox', { name: 'Name of person 2' });
+    await expect(second).toBeFocused();
+    await second.fill('Bo Added');
+    await credits.getByRole('combobox', { name: 'Role of person 2' }).selectOption('Makeup');
+    await credits.getByRole('button', { name: 'Add a person' }).click();
+    await credits.getByRole('button', { name: 'Remove: person 3' }).click();
+    await expect(credits.locator('[data-row]')).toHaveCount(2);
+    expect(page.url()).toBe(address);
+
+    await credits.getByRole('button', { name: 'Save credits' }).click();
+
+    await expect(credits.getByRole('status')).toHaveText('Saved');
+    await expect(credits.locator('[data-row]')).toHaveCount(3);
+    await expect(credits.locator('[name="name"]').nth(0)).toHaveValue('Ada Added');
+    await expect(credits.locator('[name="name"]').nth(1)).toHaveValue('Bo Added');
+    await expect(credits.locator('[name="role"]').nth(1)).toHaveValue('makeup');
+  });
+});
