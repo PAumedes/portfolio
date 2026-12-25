@@ -27,16 +27,17 @@ function liveLook(form: HTMLFormElement, fieldset: Element): void {
     const paper = paperFromFields(values);
     const ink = parseColour(values.get('ink') ?? '');
     if (!paper.ok || !ink.ok) return;
+    // Nothing to suggest from until there is a photo.
+    if (suggest) suggest.hidden = !suggest.querySelector('option');
     if (contrast) sayContrast(contrast, ink.value, paper.value);
     if (sample) paint(sample, ink.value, paper.value, values);
   };
   form.addEventListener('input', show);
   form.addEventListener('change', show);
-  if (sample) sample.hidden = false;
-  show();
-
   const suggest = part.querySelector<HTMLElement>('[data-suggest]');
   if (suggest) offerSuggestions(suggest, form, fieldset);
+  if (sample) sample.hidden = false;
+  show();
 }
 
 function sayContrast(line: Element, ink: Colour, paper: Paper): void {
@@ -61,12 +62,14 @@ function paint(sample: HTMLElement, ink: Colour, paper: Paper, values: URLSearch
 }
 
 function offerSuggestions(suggest: HTMLElement, form: HTMLFormElement, fieldset: Element): void {
-  const from = suggest.querySelector<HTMLSelectElement>('[data-from]');
   const button = suggest.querySelector('button');
   const results = suggest.querySelector('[data-suggestions]');
-  if (!from || !button || !results) return;
+  if (!button || !results) return;
 
   button.addEventListener('click', () => {
+    // Asked for each time: an upload replaces the list of photos.
+    const from = suggest.querySelector<HTMLSelectElement>('[data-from]');
+    if (!from) return;
     results.replaceChildren(element('p', WORDS.suggest.reading));
     pixelsOf(from.value).then(
       (pixels) => {
@@ -77,7 +80,6 @@ function offerSuggestions(suggest: HTMLElement, form: HTMLFormElement, fieldset:
       },
     );
   });
-  suggest.hidden = false;
 }
 
 async function pixelsOf(url: string): Promise<ImageData> {

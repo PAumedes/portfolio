@@ -266,6 +266,25 @@ export const WORDS = {
     confirm: 'Delete the series',
     keep: 'Keep it',
   },
+  uploader: {
+    add: 'Add photos',
+    drop: 'or drop JPEGs here. At most 20 MB each, exported as sRGB.',
+    waiting: 'Waiting',
+    uploading: 'Uploading',
+    sizes: (number: number, total: number) => `Making sizes ${number} of ${total}`,
+    adding: 'Adding',
+    done: 'Done',
+    retry: 'Retry',
+    retryOf: (name: string) => `Retry ${name}`,
+    remove: 'Remove',
+    removeOf: (name: string) => `Remove ${name}`,
+    added: (number: number, total: number) => `${number} of ${total} added`,
+    refused: {
+      heic: 'This is a HEIC photo. Export it as a JPEG and add that one.',
+      notJpeg: 'Only JPEG files can be added. Export it as a JPEG and add that one.',
+      tooLarge: 'The file is above 20 MB. Export it smaller and add that one.',
+    },
+  },
   upload: {
     notJpegType: 'Send a JPEG file.',
     tooLarge: 'The file is above 20 MB. Export it smaller and try again.',
@@ -273,5 +292,7 @@ export const WORDS = {
     noPhoto: 'The uploaded file is gone. Upload it again.',
     unfinished: 'Some sizes are still missing. Try again.',
     elsewhere: 'This photo already belongs to a series.',
+    signedOut:
+      'The admin did not answer. Your sign-in may have ended: open the admin in a new tab, sign in, and press Retry here.',
   },
 } as const;

@@ -303,6 +303,7 @@ section.danger {
 
 .strips,
 .sheet,
+.queue,
 .rows,
 .people {
   list-style: none;
@@ -514,6 +515,55 @@ section.danger {
   display: inline-block;
   margin-right: 0.5rem;
   line-height: 1.25;
+}
+
+/* Uploading */
+
+.upload {
+  margin-bottom: 1.5rem;
+}
+
+.drop {
+  border: 1px dashed #14110f;
+  padding: 1rem;
+}
+
+.drop.over {
+  border-style: solid;
+  border-width: 2px;
+  padding: calc(1rem - 1px);
+}
+
+.drop p {
+  margin: 0.5rem 0 0;
+}
+
+.drop .button:has(:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.queue li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1rem;
+  border-bottom: 1px solid #d5d0ca;
+  padding: 0.5rem 0;
+}
+
+.queue .name {
+  font-weight: 500;
+}
+
+.queue .note,
+.queue .error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.queue .moves {
+  margin-top: 0.25rem;
 }
 
 /* The page of one photo */

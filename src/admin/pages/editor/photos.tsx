@@ -25,12 +25,14 @@ export function PhotosSection({ state }: SectionProps) {
           <p>{words.needsScript}</p>
         </noscript>
       </div>
-      {series.photos.length === 0 && <p>{words.none}</p>}
-      <ol class="sheet" id="sheet" data-reorder={`/admin/series/${series.id}/order`}>
-        {series.photos.map((photo, place) => (
-          <Frame photo={photo} number={place + 1} />
-        ))}
-      </ol>
+      <div data-refresh="sheet">
+        {series.photos.length === 0 && <p>{words.none}</p>}
+        <ol class="sheet" id="sheet" data-reorder={`/admin/series/${series.id}/order`}>
+          {series.photos.map((photo, place) => (
+            <Frame photo={photo} number={place + 1} />
+          ))}
+        </ol>
+      </div>
     </section>
   );
 }

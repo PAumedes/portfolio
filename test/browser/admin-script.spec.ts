@@ -2,7 +2,7 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { ADMIN } from './admin-server';
-import { newSeries, seriesWithPhoto } from './admin-pages';
+import { newSeries, picture, seriesWithPhoto } from './admin-pages';
 import sharp from 'sharp';
 import { expect, PHONE, test } from './fixtures';
 
@@ -138,5 +138,159 @@ test.describe('the look', () => {
     await look.getByRole('button', { name: 'Save look' }).click();
     await expect(look.getByRole('status')).toHaveText('Saved');
     await expect(look.getByLabel('Use colour 2')).toBeChecked();
+  });
+});
+
+test.describe('uploading', () => {
+  test.use({ viewport: PHONE });
+
+  const jpeg = async (name: string, width = 600, height = 900) => ({
+    name,
+    mimeType: 'image/jpeg',
+    buffer: await picture(width, height, '#f4d9e8'),
+  });
+  const chooser = (page: Page) => page.getByLabel('Add photos');
+  const queued = (page: Page, name: string) => page.locator('.queue li').filter({ hasText: name });
+  const onSheet = (page: Page) => page.locator('#sheet li');
+  const widths = (page: Page) =>
+    page.locator('#sheet img').evaluateAll((all) => all.map((one) => one.getAttribute('width')));
+
+  test('adds many files, shows them without a reload and keeps what was typed', async ({
+    page,
+  }) => {
+    await newSeries(page, 'Uploaded');
+    const publication = page.locator('#details').getByLabel('Publication');
+    await publication.fill('Typed before');
+    // The first is held back, to show that they join in the order chosen.
+    await page.route('**/sizes/*', async (route) => {
+      if (route.request().url().includes('/sizes/480'))
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      await route.continue();
+    });
+
+    await chooser(page).setInputFiles([
+      await jpeg('first.jpg', 900, 1350),
+      await jpeg('second.jpg', 300, 450),
+      await jpeg('third.jpg', 450, 300),
+    ]);
+
+    await expect(queued(page, 'third.jpg')).toContainText('Done');
+    await expect(page.getByText('3 of 3 added')).toBeVisible();
+    await expect(onSheet(page)).toHaveCount(3);
+    expect(await widths(page)).toEqual(['900', '300', '450']);
+    await expect(publication).toHaveValue('Typed before');
+    await expect(page.locator('#publish')).not.toContainText('There are no photos yet');
+    await expect(
+      page.locator('#look').getByRole('button', { name: 'Suggest colours' }),
+    ).toBeVisible();
+    await expect(page.locator('#look [data-sample] img')).toBeVisible();
+    // Saved by the upload itself, not by leaving.
+    const asked = leaving(page);
+    await publication.fill('');
+    await page.getByRole('link', { name: 'People', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
+    expect(asked).toEqual([]);
+  });
+
+  test('says each step, and asks before leaving in the middle', async ({ page }) => {
+    await newSeries(page, 'Steps');
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/sizes/800', async (route) => {
+      await held;
+      await route.continue();
+    });
+    const asked = leaving(page);
+
+    await chooser(page).setInputFiles(await jpeg('slow.jpg', 900, 1350));
+    await expect(queued(page, 'slow.jpg')).toContainText('Making sizes 2 of 3');
+    await page.getByRole('link', { name: 'People', exact: true }).click();
+    await expect.poll(() => asked).toEqual(['beforeunload']);
+
+    release();
+    await expect(queued(page, 'slow.jpg')).toContainText('Done');
+  });
+
+  test('says why a file failed, and tries it again from there', async ({ page, problems }) => {
+    await newSeries(page, 'Again');
+    await page.route(
+      '**/sizes/480',
+      (route) => route.fulfill({ status: 500, json: { error: 'Invented failure' } }),
+      { times: 1 },
+    );
+
+    await chooser(page).setInputFiles(await jpeg('again.jpg'));
+    await expect(queued(page, 'again.jpg')).toContainText('Invented failure');
+    await page.getByRole('button', { name: 'Retry again.jpg' }).click();
+
+    await expect(queued(page, 'again.jpg')).toContainText('Done');
+    await expect(onSheet(page)).toHaveCount(1);
+    // The browser reports the 500 itself.
+    problems.splice(0);
+  });
+
+  test('says to sign in again when Access stops answering', async ({ page, problems }) => {
+    await newSeries(page, 'Signed out');
+    await page.route('**/photos', (route) => route.fulfill({ status: 403, body: 'Forbidden' }));
+
+    await chooser(page).setInputFiles(await jpeg('late.jpg'));
+
+    await expect(queued(page, 'late.jpg')).toContainText('sign-in may have ended');
+    problems.splice(0);
+  });
+
+  test('discards a file that is given up', async ({ page, problems }) => {
+    await newSeries(page, 'Given up');
+    await page.route('**/sizes/480', (route) =>
+      route.fulfill({ status: 422, json: { error: 'Invented failure' } }),
+    );
+    await chooser(page).setInputFiles(await jpeg('given-up.jpg'));
+    await expect(queued(page, 'given-up.jpg')).toContainText('Invented failure');
+
+    const discarded = page.waitForResponse(/\/discard$/);
+    await page.getByRole('button', { name: 'Remove given-up.jpg' }).click();
+
+    expect((await discarded).status()).toBe(200);
+    await expect(queued(page, 'given-up.jpg')).toHaveCount(0);
+    problems.splice(0);
+  });
+
+  test('refuses before sending what is not a JPEG or too large, with what to do', async ({
+    page,
+  }) => {
+    await newSeries(page, 'Refused files');
+    const sent: string[] = [];
+    page.on('request', (request) => {
+      if (request.method() === 'POST') sent.push(request.url());
+    });
+
+    await chooser(page).setInputFiles([
+      { name: 'drawing.png', mimeType: 'image/png', buffer: Buffer.from('png') },
+      { name: 'phone.heic', mimeType: 'image/heic', buffer: Buffer.from('heic') },
+      { name: 'huge.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(20_000_001) },
+    ]);
+
+    await expect(queued(page, 'drawing.png')).toContainText('Only JPEG');
+    await expect(queued(page, 'phone.heic')).toContainText('HEIC');
+    await expect(queued(page, 'huge.jpg')).toContainText('above 20 MB');
+    expect(sent).toEqual([]);
+  });
+
+  test('takes files dropped on it', async ({ page }) => {
+    await newSeries(page, 'Dropped');
+    const bytes = [...(await picture(300, 450, '#dddddd'))];
+    const data = await page.evaluateHandle((content) => {
+      const transfer = new DataTransfer();
+      const file = new File([new Uint8Array(content)], 'dropped.jpg', { type: 'image/jpeg' });
+      transfer.items.add(file);
+      return transfer;
+    }, bytes);
+
+    await page.locator('.drop').dispatchEvent('drop', { dataTransfer: data });
+
+    await expect(queued(page, 'dropped.jpg')).toContainText('Done');
+    await expect(onSheet(page)).toHaveCount(1);
   });
 });

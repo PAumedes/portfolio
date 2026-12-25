@@ -16,26 +16,28 @@ export function PublishSection({ state }: SectionProps) {
     <section id="publish" aria-labelledby="publish-heading">
       <h2 id="publish-heading">{WORDS.editor.publish}</h2>
       <Saved when={state.saved === 'publish'} />
-      {warnings.length > 0 ? (
-        <>
-          <h3>{words.warnings}</h3>
-          <ul class="warnings">
-            {warnings.map((warning) => (
-              <li>
-                {words.warning[warning]}
-                {warning === 'notOnHome' && (
-                  <>
-                    {' '}
-                    <a href="/admin/home">{words.homeLink}</a>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <p>{words.none}</p>
-      )}
+      <div data-refresh="warnings">
+        {warnings.length > 0 ? (
+          <>
+            <h3>{words.warnings}</h3>
+            <ul class="warnings">
+              {warnings.map((warning) => (
+                <li>
+                  {words.warning[warning]}
+                  {warning === 'notOnHome' && (
+                    <>
+                      {' '}
+                      <a href="/admin/home">{words.homeLink}</a>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p>{words.none}</p>
+        )}
+      </div>
       <h3>{words.preview}</h3>
       <ul class="previews">
         {LANGUAGES.map((language) => (

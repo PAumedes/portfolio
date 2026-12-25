@@ -28,11 +28,10 @@ export function Suggest(props: {
   chosen: number;
 }) {
   const { id, photos, chosen } = props;
-  if (photos.length === 0) return null;
   const words = WORDS.suggest;
   return (
     <div class="suggest" data-suggest hidden>
-      <div class="field" hidden={photos.length === 1}>
+      <div class="field" hidden={photos.length === 1} data-refresh="from">
         <label for={id}>{words.from}</label>
         {/* Without a name, so that it is no part of what the form sends. */}
         <select id={id} data-from>

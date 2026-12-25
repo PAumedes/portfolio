@@ -4,7 +4,9 @@
  */
 import { liveLooks } from './look';
 import { guardUnsaved } from './unsaved';
+import { uploads } from './uploader';
 
+const uploading = uploads();
 // Before the rest, so that nothing they do to the page as it loads counts as unsaved.
-guardUnsaved(() => false);
+guardUnsaved(uploading);
 liveLooks();

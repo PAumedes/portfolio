@@ -55,7 +55,7 @@ export function LookSection({ state }: SectionProps) {
         <Contrast ink={series.ink} paper={series.paper} />
         <div class="sample" data-sample hidden>
           <p>{series.title.en}</p>
-          {cover && <img src={smallestOf(cover)} alt="" />}
+          <span data-refresh="sample-photo">{cover && <img src={smallestOf(cover)} alt="" />}</span>
         </div>
         <button class="primary">{WORDS.editor.saveLook}</button>
       </form>
