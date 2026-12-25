@@ -46,7 +46,7 @@ export function photoRoute({ bucket, publishedWidth }: PhotoFiles) {
 
     c.header('Content-Type', file.httpMetadata?.contentType ?? 'image/webp');
     c.header('Content-Length', String(file.size));
-    return c.body(stored?.body ?? null);
+    return stored ? c.body(stored.body) : c.body(null);
   };
 }
 
