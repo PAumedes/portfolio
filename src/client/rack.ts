@@ -45,9 +45,20 @@ function pullDown(chosen: HTMLElement, roll: HTMLAnchorElement): void {
   // Reading the layout between the two changes lets the same paper drop again.
   chosen.getBoundingClientRect();
   chosen.classList.add('dropping');
+  void land(chosen);
   droppedAt = performance.now();
   // Kept with this entry of the history, for coming back to it. The address stays.
   history.replaceState({ series: chosen.dataset.scene }, '');
+}
+
+/**
+ * Drops the class once the drop is over, cancelled or never began, so that a change of screen,
+ * which restarts the animations of a class, does not play the fade again.
+ */
+async function land(scene: HTMLElement): Promise<void> {
+  const animations = scene.getAnimations({ subtree: true });
+  await Promise.allSettled(animations.map((animation) => animation.finished));
+  scene.classList.remove('dropping');
 }
 
 /** Puts a paper on show, over `covered` if it is to fall over it. */
@@ -128,6 +139,14 @@ function describe(scene: HTMLElement, roll: HTMLAnchorElement): void {
   document.body.className = `home ${look}`;
   const announcement = document.querySelector('[data-announce]');
   if (announcement) announcement.textContent = scene.querySelector('h2')?.textContent ?? '';
+}
+
+const floor = document.querySelector<HTMLElement>('.floor');
+const bar = document.querySelector<HTMLElement>('.bar');
+if (floor && bar) {
+  new ResizeObserver(() => {
+    floor.style.setProperty('--bar-measured', `${String(bar.offsetHeight)}px`);
+  }).observe(bar);
 }
 
 // Last, once all that it calls is in place.

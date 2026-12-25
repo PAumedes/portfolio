@@ -48,6 +48,14 @@ describe('contactOf', () => {
     'instagram.com/p/abc123',
     'instagram.com.evil.example/invented',
     'invented?x=1',
+    'instagram.com',
+    'www.instagram.com',
+    'https://instagram.com/',
+    'instagram.com/p',
+    'https://www.instagram.com/reel/',
+    'instagram.com/reels?igsh=abc',
+    'instagram.com/stories',
+    '@explore',
   ])('omits "%s", which is not an Instagram handle', (instagram) => {
     expect(contactOf(settings('', instagram)).instagram).toBeNull();
   });

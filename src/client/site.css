@@ -105,7 +105,7 @@ img {
 
 .menu {
   position: fixed;
-  inset: 52px 8px auto auto;
+  inset: 3.25rem 8px auto auto;
   min-width: 11rem;
   max-width: calc(100vw - 16px);
   margin: 0;
@@ -175,7 +175,9 @@ img {
 }
 
 .floor {
-  --bar: 60px;
+  /* The script measures the bar, which grows with large text; the photos have the rest. */
+  --bar-min: 3.75rem;
+  --bar: var(--bar-measured, var(--bar-min));
   position: relative;
   flex: 1;
   min-height: 0;
@@ -191,11 +193,6 @@ img {
   inset: 0;
   overflow: hidden;
   visibility: hidden;
-}
-
-/* The photos of a paper that does not show are not displayed, so the browser leaves them be. */
-.scene:not(.current, .previous) .photos {
-  display: none;
 }
 
 /* The photos of a paper that does not show are not displayed, so the browser leaves them be. */
@@ -263,9 +260,10 @@ img.failed {
   bottom: 0;
   left: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 32px;
-  height: var(--bar);
+  gap: 0 32px;
+  min-height: var(--bar-min);
   padding: 0 44px;
   /* The ink changes as the new paper reaches the bar. */
   transition: color 0.2s 0.5s;
@@ -277,7 +275,7 @@ img.failed {
 }
 
 .bar-credits {
-  flex: 1;
+  flex: 1 1 18rem;
   min-width: 0;
 }
 
@@ -474,6 +472,7 @@ img.failed {
     display: flex;
     flex-direction: column;
     padding-bottom: var(--bar);
+    container-type: size;
   }
 
   .scene.graded-upright {
@@ -502,9 +501,20 @@ img.failed {
     );
   }
 
+  /* The photo keeps the larger part of the stage, whatever the length of the title. */
   .caption {
-    flex: none;
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: hidden;
     padding: 20px 28px 16px;
+  }
+
+  .caption h2 {
+    display: -webkit-box;
+    overflow: hidden;
+    line-height: 1;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
   }
 
   .caption p,
@@ -516,7 +526,7 @@ img.failed {
     flex: 1;
     flex-direction: column;
     justify-content: flex-end;
-    min-height: 0;
+    min-height: 55cqh;
   }
 
   .photos picture {
@@ -543,6 +553,10 @@ img.failed {
     padding-bottom: 28px;
   }
 
+  .caption h2 {
+    font-size: min(132px, 13cqh, calc(100cqw / (var(--longest, 8) * 0.55)));
+  }
+
   .first .caption {
     position: absolute;
     width: 1px;
@@ -565,14 +579,12 @@ img.failed {
 
 @media (--roomy) and (max-width: 1100px) {
   .floor {
-    --bar: 100px;
+    --bar-min: 6.25rem;
   }
 
   .bar {
-    flex-wrap: wrap;
     align-content: center;
     justify-content: space-between;
-    gap: 0 32px;
     padding: 0 28px;
   }
 
@@ -603,8 +615,9 @@ img.failed {
     clip-path: inset(50%);
   }
 
+  /* Under the rack and the bar. */
   .home .menu {
-    top: 88px;
+    top: calc(44px + 3rem);
   }
 
   /* The bar takes the height it needs, and the papers have the rest. */
@@ -624,12 +637,15 @@ img.failed {
   }
 
   .caption h2 {
-    font-size: min(78px, calc(100cqw / (var(--longest, 8) * 0.55)));
+    font-size: min(78px, 10cqh, calc(100cqw / (var(--longest, 8) * 0.55)));
   }
 
   .caption p {
-    display: block;
+    display: -webkit-box;
+    overflow: hidden;
     margin: 6px 0 0;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
   }
 
   .masthead {
@@ -650,7 +666,6 @@ img.failed {
   .bar {
     position: static;
     flex: none;
-    flex-wrap: wrap;
     justify-content: space-between;
     gap: 0 8px;
     height: auto;
@@ -660,6 +675,19 @@ img.failed {
 
   .bar-credits {
     display: none;
+  }
+}
+
+/* Under its button whatever the size of the text, where the browser can anchor it. */
+@supports (top: anchor(bottom)) {
+  .menu-button {
+    anchor-name: --menu-button;
+  }
+
+  .menu,
+  .home .menu {
+    position-anchor: --menu-button;
+    top: anchor(bottom);
   }
 }
 

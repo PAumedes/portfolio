@@ -15,10 +15,22 @@ const EMAIL = /^[^\s@<>()"',;:?&#%/\\]+@[^\s@<>()"',;:?&#%/\\]+\.[^\s@<>()"',;:?
 const INSTAGRAM =
   /^(?:@|(?:https?:\/\/)?(?:www\.)?instagram\.com\/(?=[^?#]*\/?(?:[?#]|$)))?([a-z0-9._]{1,30})(?:\/?$|(?<=instagram\.com\/[a-z0-9._]{1,30})\/?[?#]\S*$)/i;
 
+/** The bare domain and the first words of addresses that are not profiles. */
+const NOT_HANDLES = new Set([
+  'instagram.com',
+  'www.instagram.com',
+  'p',
+  'reel',
+  'reels',
+  'stories',
+  'explore',
+]);
+
 /** What can be shown of the contact settings; anything empty or malformed is left out. */
 export function contactOf(settings: Settings): Contact {
   const email = settings.email.trim();
-  const handle = INSTAGRAM.exec(settings.instagram.trim())?.[1];
+  const found = INSTAGRAM.exec(settings.instagram.trim())?.[1];
+  const handle = found && !NOT_HANDLES.has(found.toLowerCase()) ? found : null;
   return {
     email: EMAIL.test(email) ? email : null,
     instagram: handle ? { handle, url: `https://www.instagram.com/${handle}/` } : null,
