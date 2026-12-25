@@ -35,8 +35,9 @@ for (const [device, viewport] of [
 
     test('a series goes from nothing to published', async ({ page }) => {
       const title = `Made on ${device}`;
-      const slug = title.toLowerCase().replaceAll(' ', '-');
       const id = await newSeries(page, title);
+      // Not made from the title here: a run repeated finds it taken, and gets a number after it.
+      const slug = await page.locator('#details').getByLabel('Address').inputValue();
       await upload(page, id, await picture(900, 1350, '#f4d9e8'));
       await upload(page, id, await picture(1350, 900, '#f4d9e8'));
       await page.reload();

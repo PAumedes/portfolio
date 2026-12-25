@@ -24,9 +24,16 @@ const EMPTY = '.wrangler/browser-tests/empty';
 /** The admin changes its data, so it has a server and data of its own. */
 const ADMIN = '.wrangler/browser-tests/admin';
 
+const ORDER = '**/admin-order.spec.ts';
+
 export default defineConfig({
   testDir: 'test/browser',
   fullyParallel: true,
+  projects: [
+    { name: 'browser', testIgnore: ORDER },
+    // They order whole lists of the admin, which the others add to: so after them, one at a time.
+    { name: 'order', testMatch: ORDER, dependencies: ['browser'], workers: 1 },
+  ],
   forbidOnly: true,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {

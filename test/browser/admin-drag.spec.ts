@@ -1,50 +1,15 @@
-/** Putting a list in order by dragging: the series, the rack and the photos of a series. */
-import type { CDPSession, Locator, Page, Route } from '@playwright/test';
+/**
+ * Dragging into order, on the photos of a series of each test's own. The orders of the series and
+ * of the rack are in admin-order.spec.ts, as every test here shares those lists.
+ */
+import type { CDPSession, Page, Route } from '@playwright/test';
 
+import { centre, drag, firstPastSecond, ids } from './admin-drags';
 import { newSeries, picture, upload } from './admin-pages';
 import { ADMIN } from './admin-server';
 import { expect, PHONE, test } from './fixtures';
 
 test.use({ baseURL: ADMIN });
-
-const centre = async (item: Locator) => {
-  await item.scrollIntoViewIfNeeded();
-  const box = await item.boundingBox();
-  if (!box) throw new Error('Nothing to take hold of');
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-};
-
-const ids = (page: Page) =>
-  page
-    .locator('[data-reorder] > li')
-    .evaluateAll((items) => items.map((item) => item.getAttribute('data-item') ?? ''));
-
-async function drag(page: Page, from: number, to: number): Promise<void> {
-  const items = page.locator('[data-reorder] > li a');
-  const [start, end] = [await centre(items.nth(from)), await centre(items.nth(to))];
-  await page.mouse.move(start.x, start.y);
-  await page.mouse.down();
-  await page.mouse.move(end.x, end.y, { steps: 8 });
-  await page.mouse.up();
-}
-
-/** Drags the first item onto the second, and sees that the new order stays. */
-async function firstPastSecond(page: Page): Promise<void> {
-  const before = await ids(page);
-  const address = page.url();
-  const saved = page.waitForResponse(/\/order$/);
-
-  await drag(page, 0, 1);
-
-  expect((await saved).status()).toBe(200);
-  await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
-  const after = [before[1], before[0], ...before.slice(2)];
-  expect(await ids(page)).toEqual(after);
-  // The drag did not follow the link it began on.
-  expect(page.url()).toBe(address);
-  await page.reload();
-  expect(await ids(page)).toEqual(after);
-}
 
 async function seriesOfThree(page: Page, title: string): Promise<void> {
   const id = await newSeries(page, title);
@@ -60,18 +25,6 @@ test.describe('with a mouse', () => {
     await firstPastSecond(page);
 
     await expect(page.locator('#sheet [data-number]')).toHaveText(['1', '2', '3']);
-  });
-
-  test('series are put in order', async ({ page }) => {
-    await page.goto('/admin');
-
-    await firstPastSecond(page);
-  });
-
-  test('the papers of the home page are put in order', async ({ page }) => {
-    await page.goto('/admin/home');
-
-    await firstPastSecond(page);
   });
 
   test('an order that is refused goes back, and says why', async ({ page, problems }) => {
