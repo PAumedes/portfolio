@@ -1,8 +1,18 @@
 /** Asks before a page is left with something on it that would be lost. */
 import { fieldsOf } from './dom';
 
-/** What a form would send, to tell whether it has changed. */
-const contents = (form: HTMLFormElement): string => fieldsOf(form).toString();
+/** What a form would send that would be lost, to tell whether it has changed. */
+const contents = (form: HTMLFormElement): string => {
+  const fields = fieldsOf(form);
+  return form.matches('[data-credits]') ? namedRows(fields) : fields.toString();
+};
+
+/** The rows of credits that have a name: an empty one is nothing, whatever its role says. */
+function namedRows(fields: URLSearchParams): string {
+  const roles = fields.getAll('role');
+  const rows = fields.getAll('name').map((name, row) => [roles[row], name] as const);
+  return JSON.stringify(rows.filter(([, name]) => name.trim() !== ''));
+}
 
 /** What the server sent back because it would not save it. */
 const refused = (form: HTMLFormElement) =>

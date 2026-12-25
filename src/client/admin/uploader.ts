@@ -73,8 +73,16 @@ export function uploads(): () => boolean {
       return made;
     };
     const drop = () => {
+      const rows = [...queue.children];
+      const at = rows.indexOf(item);
+      // The focus stays in the queue: the nearest row after this one, or else before it.
+      const near = [...rows.slice(at + 1), ...rows.slice(0, at).reverse()];
+      const next = near
+        .map((row) => row.querySelector<HTMLElement>('button:last-child'))
+        .find((button) => button !== null);
       item.remove();
       count();
+      (next ?? container.querySelector<HTMLElement>('input[type=file]'))?.focus();
     };
 
     const refusal = refusalOf(file);

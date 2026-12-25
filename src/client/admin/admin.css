@@ -22,7 +22,8 @@ body {
     400 1rem/1.45 'Host Grotesk',
     system-ui,
     sans-serif;
-  overflow-wrap: break-word;
+  /* A long file name, with no place to break, must not widen the page or a column of it. */
+  overflow-wrap: anywhere;
 }
 
 a {
@@ -339,15 +340,16 @@ section.danger {
   }
 }
 
+/* The cover and the spaces give way to the words on a narrow screen with large text. */
 .strip {
   display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr);
+  grid-template-columns: min(4.5rem, 15vw) minmax(0, 1fr);
   grid-template-rows: auto auto;
-  column-gap: 1rem;
+  column-gap: min(1rem, 4vw);
   align-content: center;
   min-height: 7rem;
   margin-bottom: 0.5rem;
-  padding: 0.5rem 1rem 0.5rem 0.5rem;
+  padding: 0.5rem min(1rem, 4vw) 0.5rem min(0.5rem, 2vw);
   text-decoration: none;
 }
 
@@ -358,8 +360,9 @@ section.danger {
 .strip img,
 .strip .no-cover {
   grid-row: span 2;
-  width: 4.5rem;
-  height: 6rem;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
   object-fit: cover;
   object-position: var(--focus);
 }

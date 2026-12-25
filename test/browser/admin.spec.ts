@@ -258,6 +258,7 @@ for (const path of PAGES) {
     test('never scrolls sideways, at 320 px or with text twice as large', async ({ page }) => {
       for (const [width, text] of [
         [320, '100%'],
+        [320, '200%'],
         [390, '200%'],
         [1440, '200%'],
       ] as const) {

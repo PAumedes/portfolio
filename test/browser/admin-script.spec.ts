@@ -1,4 +1,5 @@
 /** What the script of the admin adds: it makes the plain forms pleasant. */
+import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 
 import { ADMIN } from './admin-server';
@@ -138,6 +139,35 @@ test.describe('the look', () => {
     await look.getByRole('button', { name: 'Save look' }).click();
     await expect(look.getByRole('status')).toHaveText('Saved');
     await expect(look.getByLabel('Use colour 2')).toBeChecked();
+  });
+});
+
+test.describe('a row added and left empty', () => {
+  test.use({ viewport: PHONE });
+
+  test('is nothing to lose', async ({ page }) => {
+    await newSeries(page, 'Empty row');
+    const asked = leaving(page);
+    const credits = page.locator('#credits');
+
+    await credits.getByRole('button', { name: 'Add a person' }).click();
+    await credits.getByRole('combobox', { name: 'Role of person 2' }).selectOption('Hair');
+    await page.getByRole('link', { name: 'People', exact: true }).click();
+
+    await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
+    expect(asked).toEqual([]);
+  });
+
+  test('is, once it has a name', async ({ page }) => {
+    await newSeries(page, 'Named row');
+    const asked = leaving(page);
+    const credits = page.locator('#credits');
+
+    await credits.getByRole('button', { name: 'Add a person' }).click();
+    await credits.getByRole('combobox', { name: 'Name of person 2' }).fill('Ada Typed');
+    await page.getByRole('link', { name: 'People', exact: true }).click();
+
+    await expect.poll(() => asked).toEqual(['beforeunload']);
   });
 });
 
@@ -313,6 +343,57 @@ test.describe('uploading', () => {
     await expect(queued(page, 'phone.heic')).toContainText('HEIC');
     await expect(queued(page, 'huge.jpg')).toContainText('above 20 MB');
     expect(sent).toEqual([]);
+  });
+
+  test('keeps the focus in the queue when a row is taken out of it', async ({ page }) => {
+    await newSeries(page, 'Focus kept');
+    await chooser(page).setInputFiles(
+      ['one', 'two', 'three'].map((name) => ({
+        name: `${name}.png`,
+        mimeType: 'image/png',
+        buffer: Buffer.from('png'),
+      })),
+    );
+    const remove = (name: string) => page.getByRole('button', { name: `Remove ${name}.png` });
+
+    await remove('two').click();
+    await expect(remove('three')).toBeFocused();
+    await remove('three').click();
+    await expect(remove('one')).toBeFocused();
+    await remove('one').click();
+    await expect(chooser(page)).toBeFocused();
+  });
+
+  test('fits the narrowest phone with large text and long names, and passes axe', async ({
+    page,
+    problems,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await seriesWithPhoto(page, 'Narrow');
+    const long = `${'A_very_long_name_of_a_file_from_a_camera'.repeat(3)}.jpg`;
+    await page.route('**/sizes/480', (route) =>
+      route.fulfill({ status: 422, json: { error: 'Invented failure' } }),
+    );
+    await chooser(page).setInputFiles([
+      await jpeg(long),
+      { name: `${long}.png`, mimeType: 'image/png', buffer: Buffer.from('png') },
+    ]);
+    await expect(queued(page, 'Invented failure')).toBeVisible();
+    const look = page.locator('#look');
+    await look.getByRole('button', { name: 'Suggest colours' }).click();
+    await expect(look.getByRole('button', { name: 'Use this paper' })).toBeVisible();
+
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.target.join(' ')}`)).toEqual([]);
+
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    problems.splice(0);
   });
 
   test('takes files dropped on it', async ({ page }) => {
