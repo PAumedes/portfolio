@@ -2,10 +2,11 @@
 
 The website of Patricio Aumedes, fashion photographer: `patricioaumedes.ar`.
 
-**Status: phase 4 of 5, under way.** The public site works on your machine: home with the paper
-rack, All work, series, people and about pages, in Spanish and English. Photos are cleaned of
-their metadata and served in several sizes. The admin's pages work; uploading from the browser
-is still to come. It is not deployed. See [docs/PLAN.md](docs/PLAN.md) for what comes next.
+**Status: phase 4 of 5, built and waiting to be merged.** The public site works on your machine:
+home with the paper rack, All work, series, people and about pages, in Spanish and English.
+Photos are cleaned of their metadata and served in several sizes. The admin adds series, uploads
+photos from the browser and publishes them. It is not deployed; that is phase 5. See
+[docs/PLAN.md](docs/PLAN.md).
 
 It runs on Cloudflare Workers with Hono, D1 (database) and R2 (photos).
 

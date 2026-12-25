@@ -7,8 +7,10 @@ phone as on your laptop.
 1. **Series, then New series.** Write the title in Spanish and in English, choose the category,
    and press Create the series. It is a draft.
 2. **Photos.** Press Add photos, or drop files on the box. JPEGs, at most 20 MB each, exported
-   as sRGB. Each file says how far it is, and Retry tries again one that failed. Keep the page
-   open until they say Done.
+   as sRGB and at least 2560 px wide: the site never enlarges a photo, so a narrower one looks
+   soft on a large screen. Each file says how far it is. If one fails it says why (no connection,
+   your sign-in, or the server), and Retry goes on with it. Keep the page open until they say
+   Done.
 3. **Each photo.** Tap a photo to open it, and use Previous photo and Next photo to go through
    them. Under its number, "Home 1" or "Home 2" says it opens the home page, and
    "No description" that it needs one.
@@ -36,7 +38,28 @@ Each section has its own Save button. If you leave with something unsaved, the b
 first. If a photo or an order will not save and you are told your sign-in may have ended, open
 the admin in a new tab, sign in, and try again.
 
-Elsewhere: **People** changes a name, its address or its web link. **Texts** holds the about
+## Delete or replace a photo
+
+- **Delete:** open the photo from the sheet, open "Delete photo" at the end, and press "Delete
+  photo … for good". It cannot be undone. If it was the last photo of a published series, the
+  series becomes a draft and leaves the site.
+- **Replace:** there is no button for it. Add the new file first, open it and give it the
+  descriptions, focus point and home place of the old one, drag it to the old one's place, and
+  then delete the old one. In that order a published series is never left without it.
+
+## Photos from an iPhone
+
+An iPhone may keep its photos as HEIC, which cannot be added. Picking from the phone usually
+hands over a JPEG by itself. If the page says a file is HEIC, export it as a JPEG and add that
+one. To have the camera take JPEGs from then on, choose Settings, Camera, Formats, Most
+Compatible.
+
+## The rest
+
+Text has limits, and the page says when one is passed: titles and names 120 characters,
+publication 200, each description 500, each about text 5000.
+
+**People** changes a name, its address or its web link. **Texts** holds the about
 text, your email and Instagram; what is left empty is not shown. **Delete series**, at the end of
 the editor, removes the series and its photos for good. Log out when you are on a computer that
 is not yours.
