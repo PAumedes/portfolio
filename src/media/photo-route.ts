@@ -34,17 +34,19 @@ export function photoRoute({ bucket, publishedWidth }: PhotoFiles) {
     const file = await bucket().head(path);
     if (!file) return c.notFound();
 
+    const unchanged = isCurrent(c.req.header('If-None-Match'), file.httpEtag);
+    const bodiless = unchanged || c.req.method === 'HEAD';
+    const stored = bodiless ? null : await bucket().get(path);
+    // Deleted since it was looked up. Said before any header that would let it be kept.
+    if (!bodiless && !stored) return c.notFound();
+
     c.header('ETag', file.httpEtag);
     c.header('Cache-Control', CACHE);
-    if (isCurrent(c.req.header('If-None-Match'), file.httpEtag)) return c.body(null, 304);
+    if (unchanged) return c.body(null, 304);
 
     c.header('Content-Type', file.httpMetadata?.contentType ?? 'image/webp');
     c.header('Content-Length', String(file.size));
-    if (c.req.method === 'HEAD') return c.body(null);
-
-    const stored = await bucket().get(path);
-    if (!stored) throw new Error(`The file "${path}" vanished while being served`);
-    return c.body(stored.body);
+    return c.body(stored?.body ?? null);
   };
 }
 

@@ -95,6 +95,25 @@ describe('HEAD', () => {
   });
 });
 
+describe('a file deleted while it is being served', () => {
+  it('is answered with 404, and nothing that lets it be kept', async () => {
+    const bucket = {
+      head: () => Promise.resolve({ httpEtag: '"one"', size: 3 }),
+      get: () => Promise.resolve(null),
+    } as unknown as R2Bucket;
+    const app = new Hono().get(
+      '/photos/*',
+      photoRoute({ bucket: () => bucket, publishedWidth: () => Promise.resolve(2000) }),
+    );
+
+    const response = await app.request('/photos/one/480.webp');
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get('cache-control')).toBeNull();
+    expect(response.headers.get('etag')).toBeNull();
+  });
+});
+
 describe('GET /photos/:key/:width.webp', () => {
   it('streams the file with its type, an ETag and a cache of one day', async () => {
     const response = await fetchPhoto('shown-one/480.webp');
