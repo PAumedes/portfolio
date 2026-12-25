@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, scene, settled, SIZES, test } from './fixtures';
+import { expect, isUpright, scene, settled, SIZES, test } from './fixtures';
 
 /**
  * Puts a series where the first of the rack goes, with the large name, so that every layout can
@@ -29,7 +29,7 @@ const boxes = (page: Page, selector: string) =>
   );
 
 for (const size of SIZES) {
-  const desktop = size.width > size.height;
+  const desktop = !isUpright(size);
 
   test.describe(`at ${size.width}x${size.height}`, () => {
     test.use({ viewport: size });
@@ -84,7 +84,8 @@ for (const size of SIZES) {
         if (photo.right === photo.left) continue;
         expect(photo.left).toBeGreaterThanOrEqual(0);
         expect(photo.right).toBeLessThanOrEqual(size.width);
-        expect(photo.bottom).toBeLessThanOrEqual(size.height);
+        // A screen shorter than the stage needs scrolls to the rest of it.
+        expect(photo.bottom).toBeLessThanOrEqual(Math.max(size.height, 544));
       }
       await expect(scene(page, 'lila')).toBeVisible();
     });

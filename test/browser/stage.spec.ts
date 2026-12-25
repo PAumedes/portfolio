@@ -1,6 +1,6 @@
 /** How the home stage composes each series: titles on paper, one photo on upright screens. */
 import type { Page } from '@playwright/test';
-import { expect, roll, scene, SIZES, test } from './fixtures';
+import { expect, isUpright, roll, scene, SIZES, test } from './fixtures';
 
 const SERIES = [
   'lila',
@@ -81,7 +81,7 @@ const photosOf = (page: Page, slug: string) =>
     );
 
 for (const size of SIZES) {
-  const upright = size.height >= size.width;
+  const upright = isUpright(size);
 
   test.describe(`the stage at ${size.width}x${size.height}`, () => {
     test.use({ viewport: size });
@@ -167,15 +167,13 @@ test.describe('on an upright screen', () => {
     page.on('request', (request) => fetched.push(new URL(request.url()).pathname));
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-    const image = scene(page, 'lila').locator('img');
-    const wide = await image.getAttribute('src');
-    const shown = await image.evaluate(
-      (node: HTMLImageElement) => new URL(node.currentSrc).pathname,
-    );
+    const source = (screens: string) =>
+      scene(page, 'lila')
+        .locator(`picture.${screens} img`)
+        .evaluate((node: HTMLImageElement) => new URL(node.src).pathname);
 
-    expect(shown).not.toBe(wide);
-    expect(fetched).toContain(shown);
-    expect(fetched).not.toContain(wide);
+    expect(fetched).toContain(await source('for-upright'));
+    expect(fetched).not.toContain(await source('for-wide'));
   });
 });
 

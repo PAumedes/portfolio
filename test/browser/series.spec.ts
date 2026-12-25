@@ -23,8 +23,15 @@ test.describe('a series that opens with a vertical, on a desktop', () => {
     await expect(page.locator('.credits')).toBeInViewport({ ratio: 1 });
   });
 
-  test('ties a paper that changes downwards to the screen', async ({ page }) => {
-    await expect(page.locator('.series-head')).toHaveCSS('background-attachment', 'fixed');
+  test('lays a paper that changes downwards over the whole section, as the photo does', async ({
+    page,
+  }) => {
+    const head = page.locator('.series-head');
+    const section = await head.boundingBox();
+    const photo = await page.locator('.lead').boundingBox();
+
+    await expect(head).toHaveCSS('background-attachment', 'scroll');
+    expect(section?.height).toBeCloseTo(photo?.height ?? 0, 0);
   });
 });
 

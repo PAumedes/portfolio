@@ -255,20 +255,29 @@ describe('the opening of a series on an upright screen', () => {
   };
   const wide = { width: 3000, height: 2000 };
 
-  it('is a source of the picture, so only the file for the screen is fetched', async () => {
+  /** Each photo of the scene with the screens its box is for. */
+  const boxes = (body: string) =>
+    [...body.matchAll(/<picture class="([^"]+)"><img [^>]*src="([^"]+)"[^>]*>/g)].map(
+      ([, screens, src]) => [src, screens],
+    );
+
+  it('has a box of its own, so its text is its own and the other is not fetched', async () => {
     const body = await home([wide, {}]);
 
-    expect(tags(body, 'source')).toEqual([
-      '<source media="(max-aspect-ratio: 1/1)" srcset="/photos/lilac-1" width="2000" height="3000"/>',
+    expect(boxes(body)).toEqual([
+      ['/photos/lilac-0', 'for-wide'],
+      ['/photos/lilac-1', 'for-upright'],
     ]);
-    expect(sources(body)).toEqual(['/photos/lilac-0']);
-    expect(body).toMatch(/<picture><source [^>]+\/><img [^>]+\/><\/picture>/);
+    const images = tags(body, 'img');
+    expect(images.map((tag) => attribute(tag, 'alt'))).toEqual(['Lilac foto 0', 'Lilac foto 1']);
+    expect(images.map((tag) => attribute(tag, 'loading'))).toEqual(['lazy', 'lazy']);
   });
 
-  it('is the same photo where that one is vertical', async () => {
-    const [source] = tags(await home([{}, {}]), 'source');
+  it('shares one box, fetched at once, where that photo is vertical', async () => {
+    const body = await home([{}, {}]);
 
-    expect(attribute(source ?? '', 'srcset')).toBe('/photos/lilac-0');
+    expect(boxes(body)).toEqual([['/photos/lilac-0', 'for-wide for-upright']]);
+    expect(attribute(tags(body, 'img')[0] ?? '', 'loading')).toBe('eager');
   });
 });
 

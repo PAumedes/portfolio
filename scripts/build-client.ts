@@ -5,7 +5,7 @@
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { build, type Plugin } from 'esbuild';
-import { UPRIGHT } from '../src/web/screens.ts';
+import { SCREENS } from '../src/web/screens.ts';
 
 const ENTRIES = {
   css: 'src/client/site.css',
@@ -18,15 +18,16 @@ const OUTPUT = 'build/public/assets';
 await rm('build', { recursive: true, force: true });
 await mkdir(OUTPUT, { recursive: true });
 
-/** CSS has no names for media queries yet, so the stylesheet's two are written in here. */
+/** CSS has no names for media queries yet, so the stylesheet's are written in here. */
 const screens: Plugin = {
   name: 'screens',
   setup(build) {
     build.onLoad({ filter: /site\.css$/ }, async ({ path }) => ({
       loader: 'css',
-      contents: (await readFile(path, 'utf8'))
-        .replaceAll('(--upright)', UPRIGHT)
-        .replaceAll('(--landscape)', `not all and ${UPRIGHT}`),
+      contents: Object.entries(SCREENS).reduce(
+        (css, [name, query]) => css.replaceAll(`(--${name})`, query),
+        await readFile(path, 'utf8'),
+      ),
     }));
   },
 };

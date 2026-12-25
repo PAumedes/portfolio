@@ -11,7 +11,16 @@ const sceneOf = (slug: string | undefined) => scenes.find((scene) => scene.datas
 const isPlain = (event: MouseEvent) =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
+if (document.readyState === 'complete') fetchNext();
+else window.addEventListener('load', fetchNext, { once: true });
+
 for (const roll of rolls) {
+  // Pointing at a segment, or reaching it with the keyboard, is about to choose it.
+  const approach = () => {
+    fetchPhotos(sceneOf(roll.dataset.roll));
+  };
+  roll.addEventListener('pointerenter', approach);
+  roll.addEventListener('focus', approach);
   roll.addEventListener('click', (event) => {
     const scene = sceneOf(roll.dataset.roll);
     // The segment of the series on show leads to it.
@@ -37,12 +46,38 @@ function pullDown(chosen: HTMLElement, roll: HTMLAnchorElement): void {
   chosen.getBoundingClientRect();
   chosen.classList.add('dropping');
   describe(chosen, roll);
+  fetchNext();
+}
+
+/** The photos of a scene that are for this screen. The others are not displayed. */
+const photosOf = (scene: HTMLElement) =>
+  [...scene.querySelectorAll('img')].filter(
+    (photo) => getComputedStyle(photo.parentElement ?? photo).display !== 'none',
+  );
+
+/**
+ * A scene that is neither on show nor under the one on show is not displayed, so its lazy photos
+ * are not fetched until asked for here.
+ */
+function fetchPhotos(scene: HTMLElement | undefined): void {
+  for (const photo of scene ? photosOf(scene) : []) photo.loading = 'eager';
+}
+
+/** The next paper along is the likeliest choice, so its photo is fetched once there is time. */
+function fetchNext(): void {
+  const shown = scenes.findIndex((scene) => scene.classList.contains('current'));
+  const run = () => {
+    fetchPhotos(scenes[shown + 1]);
+  };
+  // Safari has no idle callback.
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run);
+  else setTimeout(run, 200);
 }
 
 /** A photo that has not arrived fades in when it does. */
 function awaitPhotos(scene: HTMLElement): void {
-  for (const photo of scene.querySelectorAll('img')) {
-    photo.loading = 'eager';
+  fetchPhotos(scene);
+  for (const photo of photosOf(scene)) {
     if (photo.complete) continue;
     photo.classList.add('late');
     photo.addEventListener(

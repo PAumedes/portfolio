@@ -38,13 +38,14 @@ export function homePage(view: SiteView, rack: readonly StoredSeries[]) {
     <>
       {first && <Rack view={view} scenes={scenes} />}
       <div class="floor">
+        {/* Before the scenes: it is at the top on phones, and the keyboard should find it first. */}
+        <HomeBar view={view} scenes={scenes} />
         <main>
           {scenes.map((scene, index) => (
             <SceneView view={view} scene={scene} index={index} count={scenes.length} />
           ))}
           {!first && <Masthead className="masthead-left" />}
         </main>
-        <HomeBar view={view} scenes={scenes} />
       </div>
       <p class="visually-hidden" role="status" data-announce></p>
     </>,
@@ -108,19 +109,33 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
         </p>
       </div>
       <div class="photos">
-        {photos.map((photo, place) => (
-          <Picture
-            photo={photo}
-            language={language}
-            upright={upright}
-            className={theme.photo(photo, upright)}
-            priority={first ? (place === 0 ? 'first' : 'eager') : undefined}
-          />
+        {shotsOf(scene).map(({ photo, wide, narrow }) => (
+          // One element for each screen a photo is for. The other is not displayed, so it is
+          // neither fetched nor read out.
+          <picture class={[wide && 'for-wide', narrow && 'for-upright'].filter(Boolean).join(' ')}>
+            <Picture
+              photo={photo}
+              language={language}
+              className={theme.photo(photo)}
+              // Only a photo that every screen shows can be asked for before the styles say.
+              priority={
+                first && wide && narrow ? (photo === upright ? 'first' : 'eager') : undefined
+              }
+            />
+          </picture>
         ))}
       </div>
       {first && <Masthead className={mastheadClass(scene)} />}
     </section>
   );
+}
+
+/** The photos of a scene, and whether each is for wide screens, upright ones or both. */
+function shotsOf({ photos, upright }: Scene) {
+  const shots = photos.map((photo) => ({ photo, wide: true, narrow: photo === upright }));
+  return photos.includes(upright)
+    ? shots
+    : [...shots, { photo: upright, wide: false, narrow: true }];
 }
 
 /**
@@ -150,7 +165,7 @@ function HomeBar({ view, scenes }: { view: SiteView; scenes: readonly Scene[] })
   const [first] = scenes;
   const ink = first ? theme.ink(first.series.ink, photoLook(first.series, first.upright).ink) : '';
   return (
-    <footer class={`bar ${ink}`}>
+    <header class={`bar ${ink}`}>
       <h1>
         <a href={localisedPath(language, '/')}>{NAME}</a>
       </h1>
@@ -177,6 +192,6 @@ function HomeBar({ view, scenes }: { view: SiteView; scenes: readonly Scene[] })
           )
         }
       />
-    </footer>
+    </header>
   );
 }

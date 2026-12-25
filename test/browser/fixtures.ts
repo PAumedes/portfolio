@@ -7,7 +7,14 @@ export const SIZES = [
   { width: 390, height: 844 },
   { width: 360, height: 640 },
   { width: 820, height: 1180 },
+  // Phones on their side: one narrow, one wide, both too short for the stage to fit.
+  { width: 568, height: 320 },
+  { width: 844, height: 390 },
 ];
+
+/** The screens that show one photo under its title. */
+export const isUpright = ({ width, height }: { width: number; height: number }) =>
+  width <= 600 || height >= width;
 
 export const PHONE = { width: 390, height: 844 };
 
