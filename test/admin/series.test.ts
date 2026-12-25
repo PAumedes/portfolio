@@ -132,6 +132,16 @@ describe('a new series', () => {
     });
   });
 
+  it('can be created twice at once, each at an address of its own', async () => {
+    const create = () =>
+      submit('/admin/series/new', { title_es: 'Lila', title_en: 'Lilac', category: 'beauty' });
+
+    const answers = await Promise.all([create(), create()]);
+
+    expect(answers.map(({ status }) => status)).toEqual([303, 303]);
+    expect((await all().listAll()).map(({ slug }) => slug).sort()).toEqual(['lila', 'lila-2']);
+  });
+
   it('gets an address of its own when the title is taken', async () => {
     await create('Gloss');
     await create('Gloss');
@@ -452,6 +462,21 @@ describe('credits', () => {
     expect(valuesOf(body, 'name')[0]).toBe('Cy Invented');
     expect(await credits()).toEqual(['retouch:Ada Invented']);
     expect(await peopleRepository(env.DB).list()).toHaveLength(1);
+  });
+
+  it('can be saved twice at once with a new name, which makes one person', async () => {
+    const answers = await Promise.all([
+      save([['model', 'Cy Invented']]),
+      save([['model', 'Cy Invented']]),
+    ]);
+
+    expect(answers.map(({ status }) => status)).toEqual([303, 303]);
+    expect(await credits()).toEqual(['model:Cy Invented']);
+    // Beside the one who was known before.
+    expect((await peopleRepository(env.DB).list()).map(({ name }) => name)).toEqual([
+      'Ada Invented',
+      'Cy Invented',
+    ]);
   });
 
   it('saves what was typed when another person is asked for, and gives a new row', async () => {

@@ -23,14 +23,22 @@ export function addCreditPages(admin: Admin, services: CreditServices): void {
     const values = withAction(await formOf(c));
     const names = values.getAll('name');
     const rows = values.getAll('role').map((role, row) => ({ role, name: names[row] ?? '' }));
-    const resolved = resolveCredits(rows, await people.list());
     const refuse = (errors: Record<string, string>) =>
       editor.refuse(c, found, 'credits', { values, errors });
-    if (!resolved.ok) {
-      return refuse({ [`credit:${resolved.row}`]: WORDS.errors.credit[resolved.problem] });
-    }
-    const written = await series.saveCredits(found.id, resolved);
-    if (!written.ok) throw new Error(written.error);
+    /** Saves the rows with the people there are now; answers only when they are refused. */
+    const save = async () => {
+      const resolved = resolveCredits(rows, await people.list());
+      if (!resolved.ok) {
+        const errors = { [`credit:${resolved.row}`]: WORDS.errors.credit[resolved.problem] };
+        return { refused: errors };
+      }
+      return { written: await series.saveCredits(found.id, resolved) };
+    };
+    let done = await save();
+    // A save made at the same moment may have added the same new person: look again, once.
+    if (done.written && !done.written.ok) done = await save();
+    if (done.refused) return refuse(done.refused);
+    if (!done.written.ok) throw new Error(done.written.error);
     return editor.saved(c, found.id, 'credits');
   });
 }

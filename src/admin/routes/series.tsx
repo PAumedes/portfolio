@@ -90,16 +90,21 @@ function addNew(admin: Admin, { series, assets }: SeriesServices): void {
     const refuse = () => page(c, { values, errors });
     if (Object.keys(errors).length > 0) return refuse();
 
-    const made = createSeries({
-      slug: await freeSlug(series, title.es),
-      title,
-      category,
-      paper: flatPaper(colourOf(NEUTRAL.paper)),
-      ink: colourOf(NEUTRAL.ink),
-      layout: 'single',
-    });
-    if (!made.ok) throw new Error(made.error);
-    const id = await series.create(made.value);
+    const create = async () => {
+      const made = createSeries({
+        slug: await freeSlug(series, title.es),
+        title,
+        category,
+        paper: flatPaper(colourOf(NEUTRAL.paper)),
+        ink: colourOf(NEUTRAL.ink),
+        layout: 'single',
+      });
+      if (!made.ok) throw new Error(made.error);
+      return series.create(made.value);
+    };
+    let id = await create();
+    // Another made at the same moment may have taken the address: once more, with the next.
+    if (!id.ok) id = await create();
     if (!id.ok) throw new Error(id.error);
     return redirect(c, `/admin/series/${id.value}`);
   });
