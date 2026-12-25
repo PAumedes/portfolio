@@ -57,9 +57,7 @@ for (const [name, viewport] of [
     await page.setViewportSize(viewport);
     await page.goto('/');
     await expect(exposed(page, 'lila')).toHaveCount(1);
-    const src = await exposed(page, 'lila').evaluate(
-      (image: HTMLImageElement) => new URL(image.currentSrc).pathname,
-    );
+    const src = (await exposed(page, 'lila').getAttribute('src')) ?? '';
     const alt = await exposed(page, 'lila').getAttribute('alt');
 
     await page.goto('/series/lila');
@@ -68,22 +66,26 @@ for (const [name, viewport] of [
   });
 }
 
-/** The paths of the photos asked for, in order. */
+/** The storage key in the address of a photo, whatever the width. */
+const keyOf = (address: string) => new URL(address).pathname.split('/')[2] ?? '';
+
+/** The keys of the photos asked for, in order. */
 function photoRequests(page: Page): string[] {
   const paths: string[] = [];
   page.on('request', (request) => {
-    const { pathname } = new URL(request.url());
-    if (pathname.startsWith('/photos/')) paths.push(pathname);
+    if (new URL(request.url()).pathname.startsWith('/photos/')) paths.push(keyOf(request.url()));
   });
   return paths;
 }
 
-const shownBy = (page: Page, slug: string) =>
-  exposedOrHidden(page, slug).evaluateAll((images: HTMLImageElement[]) =>
+const shownBy = async (page: Page, slug: string) => {
+  const addresses = await exposedOrHidden(page, slug).evaluateAll((images: HTMLImageElement[]) =>
     images
       .filter((image) => getComputedStyle(image.closest('picture') ?? image).display !== 'none')
-      .map((image) => new URL(image.src).pathname),
+      .map((image) => image.src),
   );
+  return addresses.map(keyOf);
+};
 
 const exposedOrHidden = (page: Page, slug: string) => scene(page, slug).locator('img');
 
