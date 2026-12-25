@@ -294,3 +294,73 @@ test.describe('uploading', () => {
     await expect(onSheet(page)).toHaveCount(1);
   });
 });
+
+test.describe('the focus point', () => {
+  const open = async (page: Page, title: string) => {
+    await seriesWithPhoto(page, title);
+    await page.locator('#sheet a').first().click();
+    await expect(page.locator('.picker img')).toBeVisible();
+  };
+  const place = async (page: Page, across: number, down: number) => {
+    const box = await page.locator('.picker img').boundingBox();
+    if (!box) throw new Error('No photo');
+    return { x: box.x + (box.width * across) / 100, y: box.y + (box.height * down) / 100 };
+  };
+  const expectFocus = async (page: Page, x: number, y: number) => {
+    for (const [name, value] of [
+      ['Across', x],
+      ['Down', y],
+    ] as const) {
+      const field = Number(await page.getByLabel(name).inputValue());
+      expect(Math.abs(field - value), name).toBeLessThanOrEqual(1);
+    }
+  };
+
+  for (const [device, viewport] of [
+    ['a phone', PHONE],
+    ['a desktop', { width: 1440, height: 900 }],
+  ] as const) {
+    test(`is set by tapping and dragging on ${device}, and shown cropped`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await open(page, `Focus on ${device}`);
+
+      const tapped = await place(page, 25, 75);
+      await page.mouse.click(tapped.x, tapped.y);
+      await expectFocus(page, 25, 75);
+      for (const name of ['On a phone', 'As a tile']) {
+        const preview = page.getByRole('figure', { name }).locator('img');
+        await expect(preview).toHaveCSS('object-position', /^2[456]% 7[456]%$/);
+      }
+
+      const from = await place(page, 25, 75);
+      const to = await place(page, 60, 40);
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(to.x, to.y, { steps: 5 });
+      await page.mouse.up();
+      await expectFocus(page, 60, 40);
+
+      await page.getByRole('button', { name: 'Save photo' }).click();
+      await expect(page.getByRole('status').first()).toHaveText('Saved');
+      await expectFocus(page, 60, 40);
+    });
+  }
+
+  test('follows the range inputs, and lets a finger scroll over the photo', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await open(page, 'Focus by keys');
+
+    await page.getByLabel('Across').focus();
+    await page.keyboard.press('End');
+
+    await expect(page.getByRole('figure', { name: 'As a tile' }).locator('img')).toHaveCSS(
+      'object-position',
+      '100% 50%',
+    );
+    // Only the mark itself keeps a finger from scrolling.
+    await expect(page.locator('.picker img')).toHaveCSS('touch-action', 'auto');
+    await expect(page.locator('.picker .mark-point')).toHaveCSS('touch-action', 'none');
+    const mark = await page.locator('.picker .mark-point').boundingBox();
+    expect(mark?.width).toBeGreaterThanOrEqual(44);
+  });
+});

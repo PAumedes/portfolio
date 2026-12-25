@@ -177,6 +177,10 @@ export const WORDS = {
     removeWarning: 'It goes from the series and from the site. This cannot be undone.',
     confirmRemove: (number: number) => `Delete photo ${number} for good`,
   },
+  crops: {
+    phone: 'On a phone',
+    tile: 'As a tile',
+  },
   look: {
     layout: 'Layout',
     layouts: {
