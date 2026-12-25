@@ -181,6 +181,23 @@ describe('delete', () => {
   });
 });
 
+describe('delete with more sizes than one listing gives', () => {
+  it('goes on until none are left', async () => {
+    const faked = fakeImages().store;
+    const { key } = valueOf(await faked.receive(jpeg()));
+    for (const width of [480, 800, 1200]) valueOf(await faked.makeSize(key, width));
+    // R2 may give fewer than it could, and say that there are more.
+    const bucket = {
+      list: (options: R2ListOptions) => env.PHOTOS.list({ ...options, limit: 1 }),
+      delete: (which: string | string[]) => env.PHOTOS.delete(which),
+    } as unknown as R2Bucket;
+
+    await photoStore({ bucket, images: env.IMAGES }).delete(key);
+
+    expect(await keys()).toEqual([]);
+  });
+});
+
 describe('delete while a size is being made', () => {
   it('leaves no size behind, and makeSize fails', async () => {
     let answer = () => {};

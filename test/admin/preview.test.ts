@@ -110,6 +110,15 @@ describe('the preview', () => {
     expect(links(body)).toContain('/admin/preview/en/series/secret');
   });
 
+  it('of the series page does not lead to another draft', async () => {
+    await add('Third');
+
+    const body = await signed('/admin/preview/series/secret');
+
+    expect(links(body)).toContain('/admin/preview/series/shown');
+    expect(links(body)).not.toContain('/admin/preview/series/third');
+  });
+
   it('says that it is one, with the way back', async () => {
     for (const page of ['home', 'series']) {
       const response = await get(`/admin/preview/${page}/secret`, true);
