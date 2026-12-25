@@ -4,13 +4,21 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig(async () => {
   const migrations = await readD1Migrations('./migrations');
   return {
-    plugins: [
-      cloudflareTest({
-        wrangler: { configPath: './wrangler.jsonc' },
-        miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
-      }),
-    ],
-    // test/browser belongs to Playwright.
-    test: { include: ['test/**/*.test.ts'] },
+    test: {
+      projects: [
+        {
+          plugins: [
+            cloudflareTest({
+              wrangler: { configPath: './wrangler.jsonc' },
+              miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+            }),
+          ],
+          // test/browser belongs to Playwright.
+          test: { name: 'workers', include: ['test/**/*.test.ts'], exclude: ['test/node/**'] },
+        },
+        // Where the pixels of a photo are looked at, which takes sharp.
+        { test: { name: 'node', include: ['test/node/**/*.test.ts'] } },
+      ],
+    },
   };
 });

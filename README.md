@@ -2,9 +2,10 @@
 
 The website of Patricio Aumedes, fashion photographer: `patricioaumedes.ar`.
 
-**Status: phase 2 of 5.** The public site works on your machine: home with the paper rack,
-All work, series, people and about pages, in Spanish and English. There is no upload or admin
-yet, and it is not deployed. See [docs/PLAN.md](docs/PLAN.md) for what comes next.
+**Status: phase 3 of 5.** The public site works on your machine: home with the paper rack,
+All work, series, people and about pages, in Spanish and English. Photos are cleaned of their
+metadata and served in several sizes. There is no upload page or admin yet, and it is not
+deployed. See [docs/PLAN.md](docs/PLAN.md) for what comes next.
 
 It runs on Cloudflare Workers with Hono, D1 (database) and R2 (photos).
 
@@ -23,7 +24,9 @@ npm run dev      # http://localhost:8787
 
 `npm run sample -- path/to/folder` loads a folder holding JPEGs and a `manifest.json` instead,
 and `--first <series address>` starts the home page rack with that series.
-It replaces the local data and never touches anything online. Keep the folder outside the
+Each photo goes through the same
+cleaning and resizing as an upload, so it must be a JPEG of at most 20 MB. It replaces the
+local data and never touches anything online. Keep the folder outside the
 repository.
 
 ```json
@@ -82,7 +85,7 @@ CI runs the last two. `npm run format` fixes formatting.
 | `src/domain/` | Rules: colour, papers, series, credits, languages |
 | `src/data/`   | Database repositories                             |
 | `src/web/`    | Routes and pages of the public site               |
-| `src/media/`  | Photos from R2                                    |
+| `src/media/`  | Photos in R2: receiving, sizes, serving           |
 | `src/client/` | Stylesheet and browser code                       |
 | `scripts/`    | Client build and sample data                      |
 | `migrations/` | Database schema                                   |

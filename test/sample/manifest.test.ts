@@ -112,6 +112,12 @@ describe('the built-in sample', () => {
   const { series, settings } = valueOf(parseManifest(BUILT_IN));
   const published = series.filter((one) => one.series.published);
   const photos = series.flatMap((one) => one.photos);
+  const figures = BUILT_IN.series.flatMap((one) => one.photos);
+  /** Whether the figure drawn for a file is a landscape. */
+  const isWide = (file: string) => {
+    const figure = figures.find((one) => one.file === file);
+    return figure !== undefined && isLandscape(figure);
+  };
 
   it('covers every layout and category, with a draft and three landscapes', () => {
     expect(published).toHaveLength(7);
@@ -119,12 +125,12 @@ describe('the built-in sample', () => {
     expect(new Set(published.map((one) => one.series.layout))).toEqual(new Set(LAYOUTS));
     expect(new Set(published.map((one) => one.series.category))).toEqual(new Set(CATEGORIES));
     expect(photos).toHaveLength(20);
-    expect(photos.filter((p) => isLandscape(p.size ?? { width: 0, height: 0 }))).toHaveLength(3);
+    expect(photos.filter(({ file }) => isWide(file))).toHaveLength(3);
   });
 
   it('has a cover with verticals, and dark hair at the very top of a pair photo', () => {
     const cover = published.find((one) => one.series.layout === 'cover');
-    const shapes = cover?.photos.map((p) => isLandscape(p.size ?? { width: 0, height: 0 }));
+    const shapes = cover?.photos.map(({ file }) => isWide(file));
     const paired = published
       .filter((one) => one.series.layout === 'pair')
       .flatMap((one) => one.photos.map((p) => p.file));

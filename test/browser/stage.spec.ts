@@ -67,7 +67,7 @@ const photosOf = (page: Page, slug: string) =>
         .filter((image) => image.checkVisibility())
         .map((image) => {
           const box = image.getBoundingClientRect();
-          const ratio = image.naturalWidth / image.naturalHeight;
+          const ratio = Number(image.getAttribute('width')) / Number(image.getAttribute('height'));
           return {
             left: box.left,
             right: box.right,
@@ -164,16 +164,20 @@ test.describe('on an upright screen', () => {
 
   test('only the file of the photo shown is fetched', async ({ page }) => {
     const fetched: string[] = [];
-    page.on('request', (request) => fetched.push(new URL(request.url()).pathname));
+    // The storage key in an address, whatever the width.
+    const keyOf = (address: string) => new URL(address).pathname.split('/')[2];
+    page.on('request', (request) => fetched.push(keyOf(request.url()) ?? ''));
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-    const source = (screens: string) =>
-      scene(page, 'lila')
-        .locator(`picture.${screens} img`)
-        .evaluate((node: HTMLImageElement) => new URL(node.src).pathname);
+    const key = async (screens: string) =>
+      keyOf(
+        await scene(page, 'lila')
+          .locator(`picture.${screens} img`)
+          .evaluate((node: HTMLImageElement) => node.src),
+      );
 
-    expect(fetched).toContain(await source('for-upright'));
-    expect(fetched).not.toContain(await source('for-wide'));
+    expect(fetched).toContain(await key('for-upright'));
+    expect(fetched).not.toContain(await key('for-wide'));
   });
 });
 
@@ -191,7 +195,10 @@ test.describe('on a tablet held upright', () => {
         const size = paper ? getComputedStyle(paper).backgroundSize : '';
         return {
           // The height of the whole photo, of which the screen crops some.
-          drawn: Math.max(height, (width * image.naturalHeight) / image.naturalWidth),
+          drawn: Math.max(
+            height,
+            (width * Number(image.getAttribute('height'))) / Number(image.getAttribute('width')),
+          ),
           painted: Number.parseFloat(size.split(' ')[1] ?? ''),
         };
       });

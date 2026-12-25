@@ -21,7 +21,9 @@ const page = async (path: string) => (await get(path)).text();
 /** Every opening tag of a kind, as written. */
 const tags = (body: string, name: string) => body.match(new RegExp(`<${name}\\b[^>]*>`, 'g')) ?? [];
 const attribute = (tag: string, name: string) => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1];
-const sources = (body: string) => tags(body, 'img').map((tag) => attribute(tag, 'src'));
+/** The storage key of each photo, in the order of the page. */
+const sources = (body: string) =>
+  tags(body, 'img').map((tag) => attribute(tag, 'src')?.split('/')[2]);
 const links = (body: string) => tags(body, 'a').map((tag) => attribute(tag, 'href'));
 const inlineStyle = (body: string) => /<style[^>]*>([\s\S]*?)<\/style>/.exec(body)?.[1] ?? '';
 
@@ -113,6 +115,17 @@ describe('every page', () => {
       expect(attribute(image, 'alt')).toContain('foto');
       expect(attribute(image, 'decoding')).toBe('async');
       expect(attribute(image, 'loading')).toMatch(/^(eager|lazy)$/);
+    }
+  });
+
+  it.each(paths)('%s offers every width of every photo, and says how large it is', async (path) => {
+    for (const image of tags(await page(path), 'img')) {
+      const address = `/photos/lilac-0`;
+      expect(attribute(image, 'src')).toBe(`${address}/1200.webp`);
+      expect(attribute(image, 'srcset')).toBe(
+        [480, 800, 1200, 2000].map((w) => `${address}/${w}.webp ${w}w`).join(', '),
+      );
+      expect(attribute(image, 'sizes')).toContain('vw');
     }
   });
 
@@ -248,7 +261,7 @@ describe('home', () => {
 
     expect(scenes.map((tag) => attribute(tag, 'data-scene'))).toEqual(['first', 'second']);
     expect(scenes.map((tag) => tag.includes(' inert'))).toEqual([false, true]);
-    expect(sources(body)).toEqual(['/photos/first-0', '/photos/second-2', '/photos/second-0']);
+    expect(sources(body)).toEqual(['first-0', 'second-2', 'second-0']);
     const images = tags(body, 'img');
     expect(images.map((tag) => attribute(tag, 'loading'))).toEqual(['eager', 'lazy', 'lazy']);
     expect(attribute(images[0] ?? '', 'fetchpriority')).toBe('high');
@@ -289,7 +302,7 @@ describe('All work', () => {
     const body = await page('/en/work');
     const tiles = tags(body, 'a').filter((tag) => tag.includes('class="tile '));
 
-    expect(sources(body)).toEqual(['/photos/lilac-0', '/photos/lilac-1']);
+    expect(sources(body)).toEqual(['lilac-0', 'lilac-1']);
     expect(tiles.map((tag) => attribute(tag, 'href'))).toEqual([
       '/en/series/lilac',
       '/en/series/lilac',
@@ -316,16 +329,16 @@ describe('the opening of a series on an upright screen', () => {
 
   /** Each photo of the scene with the screens its box is for. */
   const boxes = (body: string) =>
-    [...body.matchAll(/<picture class="([^"]+)"><img [^>]*src="([^"]+)"[^>]*>/g)].map(
-      ([, screens, src]) => [src, screens],
-    );
+    [
+      ...body.matchAll(/<picture class="([^"]+)"><img [^>]*src="\/photos\/([^/"]+)[^"]*"[^>]*>/g),
+    ].map(([, screens, src]) => [src, screens]);
 
   it('has a box of its own, so its text is its own and the other is not fetched', async () => {
     const body = await home([wide, {}]);
 
     expect(boxes(body)).toEqual([
-      ['/photos/lilac-0', 'for-wide'],
-      ['/photos/lilac-1', 'for-upright'],
+      ['lilac-0', 'for-wide'],
+      ['lilac-1', 'for-upright'],
     ]);
     const images = tags(body, 'img');
     expect(images.map((tag) => attribute(tag, 'alt'))).toEqual(['Lilac foto 0', 'Lilac foto 1']);
@@ -335,7 +348,7 @@ describe('the opening of a series on an upright screen', () => {
   it('shares one box, fetched at once, where that photo is vertical', async () => {
     const body = await home([{}, {}]);
 
-    expect(boxes(body)).toEqual([['/photos/lilac-0', 'for-wide for-upright']]);
+    expect(boxes(body)).toEqual([['lilac-0', 'for-wide for-upright']]);
     expect(attribute(tags(body, 'img')[0] ?? '', 'loading')).toBe('eager');
   });
 });
@@ -362,7 +375,7 @@ describe('a series page', () => {
     expect(body).toContain('Invented Magazine');
     expect(links(body)).toContain('/en/people/ada-invented');
     expect(body).not.toContain('<dt>Hair</dt>');
-    expect(sources(body)).toEqual(['/photos/lilac-0', '/photos/lilac-1', '/photos/lilac-2']);
+    expect(sources(body)).toEqual(['lilac-0', 'lilac-1', 'lilac-2']);
   });
 
   it('stands the title on the backdrop of the photo beside it', async () => {
@@ -499,4 +512,104 @@ describe('a site with nothing published', () => {
       expect(body).not.toContain('class="rack"');
     },
   );
+});
+
+describe('the preloads of the home page', () => {
+  const wide = { width: 3000, height: 2000 };
+  const preloads = (body: string) =>
+    tags(body, 'link').filter((tag) => attribute(tag, 'as') === 'image');
+  const home = async (layout: 'cover' | 'pair', photos: Partial<PhotoInput>[]) => {
+    await addSeries('Lilac', { homePosition: 0, layout }, photos);
+    await addSeries('Mint', { homePosition: 1, layout: 'cover' }, [wide, {}]);
+    return page('/');
+  };
+  /** Each preload as the screens it is for and the photo, with the same choice as its img. */
+  const asImages = (body: string) =>
+    preloads(body).map((link) => {
+      const image = tags(body, 'img').find(
+        (tag) => attribute(tag, 'srcset') === attribute(link, 'imagesrcset'),
+      );
+      expect(attribute(link, 'imagesizes')).toBe(attribute(image ?? '', 'sizes'));
+      expect(attribute(link, 'type')).toBe('image/webp');
+      expect(attribute(link, 'fetchpriority')).toBe('high');
+      expect(attribute(link, 'href')).toBeUndefined();
+      const key = attribute(link, 'imagesrcset')?.split('/')[2];
+      return [key, attribute(link, 'media')];
+    });
+  const WIDE_QUERY = '(width &gt; 600px) and (aspect-ratio &gt; 1/1)';
+  const UPRIGHT_QUERY = '(width &lt;= 600px), (width &gt; 600px) and (aspect-ratio &lt;= 1/1)';
+
+  it('ask for the photo of each screen of the first paper, where they differ', async () => {
+    expect(asImages(await home('cover', [wide, {}]))).toEqual([
+      ['lilac-0', WIDE_QUERY],
+      ['lilac-1', UPRIGHT_QUERY],
+    ]);
+  });
+
+  it('leave out a photo that every screen shows, which its img asks for at once', async () => {
+    expect(asImages(await home('pair', [{}, {}]))).toEqual([['lilac-1', WIDE_QUERY]]);
+  });
+
+  it('are none where one photo serves every screen', async () => {
+    expect(preloads(await home('cover', [{}]))).toEqual([]);
+  });
+});
+
+describe('the size each photo is said to have', () => {
+  const sizes = async (path: string) =>
+    tags(await page(path), 'img').map((tag) => attribute(tag, 'sizes') ?? '');
+  const phone = '(width &lt;= 600px)';
+  const wide = { width: 3000, height: 2000 };
+
+  it.each([
+    [6000, 1200],
+    [1300, 800],
+    [300, 300],
+  ])('of a photo %i px wide goes with a plain address of %i px', async (width, plain) => {
+    await addSeries('Lilac', {}, [{ width, height: width }]);
+
+    const [image = ''] = tags(await page('/series/lilac'), 'img');
+
+    expect(attribute(image, 'src')).toBe(`/photos/lilac-0/${plain}.webp`);
+  });
+
+  it('is the width of the screen, or half on a wide one, beside the title of a series', async () => {
+    await addSeries('Lilac', {}, [{}, wide, {}, {}, {}]);
+
+    expect(await sizes('/series/lilac')).toEqual([
+      `${phone} 100vw, 50vw`,
+      '100vw',
+      `${phone} 100vw, 50vw`,
+      `${phone} 100vw, 50vw`,
+      `${phone} 100vw, min(56vw, 720px)`,
+    ]);
+  });
+
+  it('counts the sides a tile of the wall crops away', async () => {
+    await addSeries('Lilac', {}, [{}, wide, { width: 1000, height: 1000 }]);
+
+    const [vertical, landscape, square] = await sizes('/work');
+
+    expect(vertical).toBe(
+      `${phone} calc(50vw * 1.0000), (width &lt;= 1100px) calc(33.34vw * 1.0000), calc(20vw * 1.0000)`,
+    );
+    // A landscape of 3:2 in a tile of 4:3 is cut at its sides.
+    expect(landscape).toContain('calc(40vw * 1.1250)');
+    expect(square).toContain('calc(20vw * 1.5000)');
+  });
+
+  it.each([
+    ['cover', [wide], 'max(100vw, (max(100vh, 34rem) - 48px - 3.75rem) * 1.5000)'],
+    ['single', [{}], 'calc((max(100vh, 34rem) - 48px - 3.75rem) * 0.6667)'],
+    ['pair', [{}, {}], 'min(50vw, (max(100vh, 34rem) - 48px - 3.75rem - 7vw - 56px) * 0.8547)'],
+    ['framed', [{}], 'min((max(100vh, 34rem) - 48px - 3.75rem) * 0.5867, 60vw * 1.0000)'],
+  ] as const)('on a wide home page depends on the %s layout', async (layout, photos, expected) => {
+    await addSeries('Lilac', { homePosition: 0, layout }, [...photos]);
+
+    const [first = ''] = await sizes('/');
+
+    expect(first.endsWith(`, ${expected}`)).toBe(true);
+    expect(first).toContain(`${phone} max(`);
+    expect(first).toContain('(width &lt;= 1100px)');
+  });
 });

@@ -17,8 +17,9 @@ export interface Figure {
   readonly scenery?: readonly string[];
 }
 
-const TALL = { width: 1000, height: 1500 };
-const WIDE = { width: 1500, height: 1000 };
+// About as large as the largest size served, so that every width is made of them.
+const TALL = { width: 2000, height: 3000 };
+const WIDE = { width: 3000, height: 2000 };
 
 function shot(
   file: string,

@@ -11,9 +11,9 @@ These record the owner's decisions. Ask before changing one.
 
 ## Where the plan stands
 
-Phase 1 (foundation) is merged. Phase 2 (public site) is built on `phase-2-public-site`; the
-owner has to merge it. Phase 3 (photos) is next and starts only after that. Update this
-section in each PR.
+Phases 1 (foundation) and 2 (public site) are merged. Phase 3 (photos) is built on
+`phase-3-photos`; the owner has to merge it. Phase 4 (admin) is next and starts only after
+that. Update this section in each PR.
 
 ## Commands
 
@@ -41,7 +41,7 @@ requires it. Library versions here are recent: check the installed types, not me
 ## Layers
 
 `domain/` imports only `domain/`, with no I/O and no Cloudflare or platform types.
-`data/` turns rows into domain objects, and nothing else does. `media/` serves files from R2
+`data/` turns rows into domain objects, and nothing else does. `media/` keeps and serves photos in R2
 and `client/` runs in the browser, standing alone. `web/` never touches D1, R2
 or bindings and imports only types from `data/`; `src/index.ts` wires them in. ESLint and
 `tsconfig.domain.json` enforce this. Lint also forbids skipped and focused tests.

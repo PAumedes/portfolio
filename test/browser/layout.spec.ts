@@ -27,7 +27,9 @@ for (const size of SIZES) {
             .evaluateAll((images: HTMLImageElement[]) =>
               images.map((image) => {
                 const box = image.getBoundingClientRect();
-                const natural = (box.width * image.naturalHeight) / image.naturalWidth;
+                const natural =
+                  (box.width * Number(image.getAttribute('height'))) /
+                  Number(image.getAttribute('width'));
                 return { left: box.left, right: box.right, shown: box.height / natural };
               }),
             );

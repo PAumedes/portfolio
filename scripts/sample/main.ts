@@ -2,12 +2,12 @@
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import sharp from 'sharp';
 import { getPlatformProxy } from 'wrangler';
+import { readJpeg } from '../../src/domain/jpeg';
 import { parseArguments } from './arguments';
 import { BUILT_IN } from './built-in';
 import { drawFigure } from './figures';
-import { load, type Image } from './load';
+import { load } from './load';
 import { openingWith, parseManifest, type Sample } from './manifest';
 
 const arguments_ = parseArguments(process.argv.slice(2));
@@ -23,11 +23,15 @@ if (!read.ok) fail(read.error);
 const parsed = first === null ? read : openingWith(read.value, first);
 if (!parsed.ok) fail(parsed.error);
 
-// Read every photo before clearing anything.
-const images = new Map<string, Image>();
+// Read and check every photo before clearing anything.
+const images = new Map<string, Uint8Array>();
 for (const series of parsed.value.series) {
   for (const { file } of series.photos) {
-    images.set(file, folder === null ? await drawn(parsed.value, file) : await own(folder, file));
+    const bytes =
+      folder === null ? await drawn(parsed.value, file) : await readFile(join(folder, file));
+    const checked = readJpeg(bytes);
+    if (!checked.ok) fail(`${file}: ${checked.error}`);
+    images.set(file, bytes);
   }
 }
 
@@ -41,39 +45,30 @@ execFileSync(
 );
 
 // Local bindings only, whatever the configuration says.
-const platform = await getPlatformProxy<{ DB: D1Database; PHOTOS: R2Bucket }>({
-  persist: { path: join(state, 'v3') },
-  remoteBindings: false,
-});
+const platform = await getPlatformProxy<{
+  DB: D1Database;
+  PHOTOS: R2Bucket;
+  IMAGES: ImagesBinding;
+}>({ persist: { path: join(state, 'v3') }, remoteBindings: false });
 try {
-  await load(platform.env.DB, platform.env.PHOTOS, parsed.value, (file) => {
+  const { DB, PHOTOS, IMAGES } = platform.env;
+  const warnings = await load(DB, { bucket: PHOTOS, images: IMAGES }, parsed.value, (file) => {
     const image = images.get(file);
     return image ? Promise.resolve(image) : Promise.reject(new Error(`No image for ${file}`));
   });
+  for (const warning of warnings) console.warn(warning);
 } finally {
   await platform.dispose();
 }
 console.log(`Loaded ${parsed.value.series.length} series and ${images.size} photos locally.`);
 
-async function drawn(sample: Sample, file: string): Promise<Image> {
+async function drawn(sample: Sample, file: string): Promise<Uint8Array> {
   const figures = BUILT_IN.series.flatMap((series) => series.photos);
   const found = figures.find((photo) => photo.file === file);
   const series = sample.series.find((one) => one.photos.some((photo) => photo.file === file));
   const photo = series?.photos.find((one) => one.file === file);
   if (!found || !series || !photo) throw new Error(`No figure for ${file}`);
-  const paper = photo.details.paper ?? series.series.paper;
-  const bytes = await drawFigure(found.figure, found, paper);
-  return { bytes, width: found.width, height: found.height };
-}
-
-/** Upright, without location or other metadata, and in its own colour profile. */
-async function own(directory: string, file: string): Promise<Image> {
-  const { data: bytes, info } = await sharp(join(directory, file))
-    .rotate()
-    .keepIccProfile()
-    .jpeg({ quality: 92 })
-    .toBuffer({ resolveWithObject: true });
-  return { bytes, width: info.width, height: info.height };
+  return drawFigure(found.figure, found, photo.details.paper ?? series.series.paper);
 }
 
 function fail(message: string): never {

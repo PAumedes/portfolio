@@ -6,9 +6,11 @@ import { seriesRepository } from '../../src/data/series';
 import { settingsRepository } from '../../src/data/settings';
 import { freshDatabase } from '../support/database';
 import { valueOf } from '../support/result';
+import { exif, join } from '../support/jpeg';
+import { picture } from '../support/picture';
 
-const image = () =>
-  Promise.resolve({ bytes: new TextEncoder().encode('invented'), width: 20, height: 30 });
+const image = () => picture(600, 900);
+const bindings = () => ({ bucket: env.PHOTOS, images: env.IMAGES });
 
 const sample = (title: string, changes: object = {}) => ({
   title: { es: title, en: title },
@@ -21,7 +23,7 @@ const sample = (title: string, changes: object = {}) => ({
   ...changes,
 });
 
-const fill = (data: object) => load(env.DB, env.PHOTOS, valueOf(parseManifest(data)), image);
+const fill = (data: object) => load(env.DB, bindings(), valueOf(parseManifest(data)), image);
 
 beforeEach(async () => {
   await freshDatabase();
@@ -37,7 +39,8 @@ describe('load', () => {
     expect(rack[0]?.credits.map(({ person }) => person.name)).toEqual(['Ada Invented']);
     expect((await settingsRepository(env.DB).read()).email).toBe('');
     const stored = await env.PHOTOS.list();
-    expect(stored.objects).toHaveLength(3);
+    // A master and the two widths of each of the three photos.
+    expect(stored.objects).toHaveLength(9);
   });
 
   it('empties a bucket that lists its files a few at a time', async () => {
@@ -46,22 +49,41 @@ describe('load', () => {
       list: () => env.PHOTOS.list({ limit: 2 }),
       delete: (keys: string[]) => env.PHOTOS.delete(keys),
       put: (...args: Parameters<R2Bucket['put']>) => env.PHOTOS.put(...args),
+      get: (key: string) => env.PHOTOS.get(key),
+      head: (key: string) => env.PHOTOS.head(key),
     } as unknown as R2Bucket;
 
-    await load(env.DB, paged, valueOf(parseManifest({ series: [sample('One')] })), image);
+    const data = valueOf(parseManifest({ series: [sample('One')] }));
+    await load(env.DB, { ...bindings(), bucket: paged }, data, image);
 
     const { objects } = await env.PHOTOS.list();
-    expect(objects.map(({ key }) => key)).toEqual([expect.stringMatching(/^sample\//)]);
+    expect(objects.map(({ key }) => key.split('/')[0])).toEqual(['masters', 'sizes', 'sizes']);
   });
 
-  it('stores each photo under its key with its type', async () => {
+  it('takes each photo through the store, which makes every width of it', async () => {
     await fill({ series: [sample('One')] });
 
     const [series] = await seriesRepository(env.DB).listPublished();
     const photo = series?.photos[0];
-    const file = await env.PHOTOS.head(photo?.storageKey ?? '');
+    const { objects } = await env.PHOTOS.list();
 
-    expect(photo).toMatchObject({ width: 20, height: 30 });
-    expect(file?.httpMetadata?.contentType).toBe('image/jpeg');
+    expect(photo).toMatchObject({ width: 600, height: 900 });
+    expect(objects.map(({ key }) => key)).toEqual([
+      `masters/${photo?.storageKey}.jpg`,
+      `sizes/${photo?.storageKey}/480.webp`,
+      `sizes/${photo?.storageKey}/600.webp`,
+    ]);
+  });
+
+  it('gives back what the store warns about, by file', async () => {
+    const adobe = async () => {
+      const file = await picture(20, 30);
+      return join(file.subarray(0, 2), exif({ colourSpace: 2 }), file.subarray(2));
+    };
+    const data = valueOf(parseManifest({ series: [sample('One')] }));
+
+    const warnings = await load(env.DB, bindings(), data, adobe);
+
+    expect(warnings).toEqual([expect.stringMatching(/^a\.jpg: .*Adobe RGB/)]);
   });
 });

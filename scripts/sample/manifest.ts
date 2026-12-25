@@ -15,8 +15,6 @@ export interface SamplePhoto {
   readonly file: string;
   /** Everything but what comes from the file itself. */
   readonly details: Omit<PhotoInput, 'storageKey' | 'width' | 'height'>;
-  /** Known beforehand only for generated images. */
-  readonly size: { readonly width: number; readonly height: number } | null;
 }
 
 export interface SampleSeries {
@@ -160,11 +158,9 @@ function readPhoto(data: unknown, where: string): SamplePhoto {
     homePosition: typeof entry.home === 'number' ? entry.home : null,
     ...(focus && { focus: { x: Number(focus.x), y: Number(focus.y) } }),
   };
-  const { width, height } = entry;
-  const size = typeof width === 'number' && typeof height === 'number' ? { width, height } : null;
   // The rules of a photo are checked now, before anything is cleared.
   must(createPhoto({ ...details, storageKey: file, width: 1, height: 1 }), where);
-  return { file, details, size };
+  return { file, details };
 }
 
 /** A colour for a flat paper, or a direction with stops. */

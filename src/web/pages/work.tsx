@@ -6,6 +6,7 @@ import { htmlDocument, pageTitle } from '../document';
 import { photoLook } from '../looks';
 import { Nav, NAME_PARTS } from '../nav';
 import { Picture } from '../photo';
+import { tileSizes } from '../photo-sizes';
 import { seriesUrl } from '../urls';
 import { localisedPath } from '../../domain/language';
 import type { SiteView } from '../view';
@@ -83,6 +84,7 @@ function Tile(props: {
       <Picture
         photo={photo}
         language={language}
+        sizes={tileSizes(photo)}
         className={theme.photo(photo)}
         priority={eager ? 'eager' : undefined}
       />
