@@ -343,7 +343,7 @@ section.danger {
 /* The cover and the spaces give way to the words on a narrow screen with large text. */
 .strip {
   display: grid;
-  grid-template-columns: min(4.5rem, 15vw) minmax(0, 1fr);
+  grid-template-columns: min(4.5rem, 19vw) minmax(0, 1fr);
   grid-template-rows: auto auto;
   column-gap: min(1rem, 4vw);
   align-content: center;
