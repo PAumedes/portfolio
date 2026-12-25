@@ -189,6 +189,12 @@ test.describe('the contact sheet', () => {
     await page.setViewportSize(PHONE);
     const sheet = await page.locator('#sheet').boundingBox();
     expect(sheet?.height).toBeLessThanOrEqual(2 * PHONE.height);
+    // The number of a photo stands under its middle, and a field is no wider than is read.
+    await expect(page.locator('#sheet a').first()).toHaveCSS('text-align', 'center');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const field = await page.locator('#details').getByLabel('Publication').boundingBox();
+    expect(field?.width).toBeLessThanOrEqual(640);
+    await page.setViewportSize(PHONE);
     // Whole photos, never cropped to fill their place.
     await expect(page.locator('#sheet img').first()).toHaveCSS('object-fit', 'contain');
   });

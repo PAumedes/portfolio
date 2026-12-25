@@ -451,6 +451,12 @@ section.danger {
   }
 }
 
+/* A line of a field is no longer than one that is read. */
+.content .field,
+.content .rows {
+  max-width: 40rem;
+}
+
 .content > section:first-child {
   margin-top: 1.5rem;
   border-top: 0;
@@ -482,6 +488,7 @@ section.danger {
 
 .sheet a {
   display: block;
+  text-align: center;
   text-decoration: none;
 }
 
@@ -507,13 +514,13 @@ section.danger {
 }
 
 .number {
-  margin-right: 0.5rem;
+  margin-inline: 0.25rem;
   font-weight: 500;
 }
 
 .mark {
   display: inline-block;
-  margin-right: 0.5rem;
+  margin-inline: 0.25rem;
   line-height: 1.25;
 }
 
