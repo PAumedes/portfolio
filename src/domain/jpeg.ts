@@ -173,7 +173,7 @@ function endOfData(bytes: Uint8Array, from: number): number | null {
 }
 
 function startsWith(payload: Uint8Array, text: string): boolean {
-  return [...text].every((letter, index) => payload[index] === letter.charCodeAt(0));
+  return Array.from(text).every((letter, index) => payload[index] === letter.charCodeAt(0));
 }
 
 function described({ frame, scanned, exif, profileParts, pieces }: Found): Result<Jpeg> {

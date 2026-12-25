@@ -1,8 +1,12 @@
 /** Real JPEG files of a flat colour, made by the local Images binding from a PNG built here. */
 import { env } from 'cloudflare:workers';
 
+/** The bytes as the Images binding takes them. */
+export const streamOf = (bytes: Uint8Array): ReadableStream<Uint8Array> =>
+  new Blob([bytes]).stream() as ReadableStream<Uint8Array>;
+
 export async function picture(width: number, height: number): Promise<Uint8Array> {
-  const result = await env.IMAGES.input(new Blob([await png(width, height)]).stream()).output({
+  const result = await env.IMAGES.input(streamOf(await png(width, height))).output({
     format: 'image/jpeg',
   });
   return new Uint8Array(await result.response().arrayBuffer());
@@ -25,7 +29,7 @@ async function png(width: number, height: number): Promise<Uint8Array> {
 const four = (value: number) => [24, 16, 8, 0].map((bits) => (value >>> bits) & 0xff);
 
 function chunk(type: string, data: Uint8Array): number[] {
-  const body = [...[...type].map((letter) => letter.charCodeAt(0)), ...data];
+  const body = [...Array.from(type, (letter) => letter.charCodeAt(0)), ...data];
   let crc = 0xffffffff;
   for (const byte of body) {
     crc ^= byte;

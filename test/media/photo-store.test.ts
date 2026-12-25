@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { photoStore } from '../../src/media/photo-store';
 import { EOI, SOI, exif, frame, jpeg, join, scan, segment } from '../support/jpeg';
-import { picture } from '../support/picture';
+import { picture, streamOf } from '../support/picture';
 import { errorOf, valueOf } from '../support/result';
 import { reset } from 'cloudflare:test';
 
@@ -16,7 +16,7 @@ const bytesOf = async (key: string) => {
   return new Uint8Array(await file.arrayBuffer());
 };
 
-const sizeOf = async (key: string) => env.IMAGES.info(new Blob([await bytesOf(key)]).stream());
+const sizeOf = async (key: string) => env.IMAGES.info(streamOf(await bytesOf(key)));
 
 interface Asked {
   transform?: ImageTransform;

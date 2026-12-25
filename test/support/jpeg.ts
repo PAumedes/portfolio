@@ -6,7 +6,7 @@
 const bytes = (...parts: (number[] | Uint8Array | string)[]): Uint8Array =>
   Uint8Array.from(
     parts.flatMap((part) =>
-      typeof part === 'string' ? [...part].map((letter) => letter.charCodeAt(0)) : [...part],
+      typeof part === 'string' ? Array.from(part, (letter) => letter.charCodeAt(0)) : [...part],
     ),
   );
 
@@ -93,7 +93,7 @@ export function iccProfile(name: string, version: 2 | 4 = 2): Uint8Array {
           'enUS',
           four(name.length * 2),
           four(28),
-          [...name].flatMap((letter) => two(letter.charCodeAt(0))),
+          Array.from(name, (letter) => two(letter.charCodeAt(0))).flat(),
         );
   return bytes(
     new Uint8Array(128),

@@ -51,10 +51,10 @@ const quarterClockwise = (picture: Picture): Picture =>
   (picture[0] ?? []).map((_, column) => picture.toReversed().map((row) => row[column] ?? ''));
 
 /** As Cloudflare Images does it: the flip first, then the turn. */
-function apply(picture: Picture, { flip, rotate = 0 }: Turn): Picture {
+function apply(picture: Picture, { flip, rotate }: Turn): Picture {
   let turned = flip === 'h' ? mirrored(picture) : picture;
   if (flip === 'v') turned = upsideDown(turned);
-  for (let degrees = 0; degrees < rotate; degrees += 90) turned = quarterClockwise(turned);
+  for (let degrees = 0; degrees < (rotate ?? 0); degrees += 90) turned = quarterClockwise(turned);
   return turned;
 }
 

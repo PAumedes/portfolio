@@ -19,7 +19,7 @@ Home with the paper rack, All work with the swatch wall, series pages, people pa
 
 ## Phase 3: photos
 
-Upload pipeline into R2, fixed sizes in AVIF and WebP, stored variants, metadata stripped, cache headers.
+Upload pipeline into R2, fixed sizes in WebP (Images makes AVIF only up to 1,200 px), stored variants, metadata stripped, cache headers, responsive pages. No upload page or endpoint: that needs the admin login.
 
 ## Phase 4: admin
 
@@ -27,6 +27,7 @@ Access login. Create, edit, reorder, publish and delete series; upload, edit, re
 
 - Feather width per series for `single` (some skies need a wider fade than 8%).
 - Suggest the paper from the photo's edges, as a vertical gradient when they are uneven.
+- Upload with `media/photo-store.ts`: one request to receive, then one for each size. Show its warnings. Delete the files of a deleted photo or series.
 
 ## Phase 5: launch
 

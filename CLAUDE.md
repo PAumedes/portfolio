@@ -11,9 +11,9 @@ These record the owner's decisions. Ask before changing one.
 
 ## Where the plan stands
 
-Phase 1 (foundation) is merged. Phase 2 (public site) is built on `phase-2-public-site`; the
-owner has to merge it. Phase 3 (photos) is next and starts only after that. Update this
-section in each PR.
+Phases 1 (foundation) and 2 (public site) are merged. Phase 3 (photos) is built on
+`phase-3-photos`; the owner has to merge it. Phase 4 (admin) is next and starts only after
+that. Update this section in each PR.
 
 ## Commands
 

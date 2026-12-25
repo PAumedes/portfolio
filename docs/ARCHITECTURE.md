@@ -9,7 +9,7 @@
 | Browser code | Plain TypeScript, bundled with esbuild | Only the rack, the wall and the admin need any |
 | Database | D1 (SQLite) | Free, relational, fits credits well |
 | Photos | R2 | No egress fees |
-| Resizing | Cloudflare Images binding | Each size is made once, then stored in R2, so the monthly free allowance is spent once per size |
+| Resizing | Cloudflare Images binding, WebP only | Each size is made once, then stored in R2, so the monthly free allowance is spent once per size |
 | Admin login | Cloudflare Access | No passwords in our code |
 | Tests | Vitest in the Workers runtime, Playwright for the browser | |
 
@@ -17,6 +17,7 @@ Decisions worth remembering:
 
 - **Hono, not Astro.** Astro shines at prebuilt pages; here all content changes from the admin. Its Cloudflare adapter also changed deploy tools in December 2026.
 - **Wrangler, not `cf`.** `cf` 1.0 came out on 8 December 2026. Wrangler is still supported. Move later with `cf migrate`.
+- **WebP, no AVIF.** Images makes AVIF only up to 1,200 px. In a `<picture>`, a small AVIF would win over a large WebP, and the photo would be soft.
 - **Separate from the client galleries app.** No shared code, database or bucket. They may share the account's free limits.
 
 ## Layers
@@ -25,7 +26,7 @@ Decisions worth remembering:
 src/
   domain/      Pure rules: colour, papers, layouts, credits, slugs, languages. No I/O, no Cloudflare types.
   data/        D1 repositories. Rows are mapped to domain objects here and nowhere else.
-  media/       R2 storage and image sizes.
+  media/       Photos in R2: receiving, making sizes, serving.
   web/         Routes and JSX views for the public site.
   admin/       Routes and JSX views for the admin, behind Access.
   client/      Browser code.
@@ -36,11 +37,24 @@ test/          Mirrors src/. Shared builders in test/support/.
 
 Dependencies point inwards: `web`, `admin`, `data` and `media` may use `domain`; `domain` uses nothing. `web` may also import types, never code, from `data`; `index.ts` hands it what it needs. Lint rules enforce this, including a ban on dynamic imports in `domain`, `data` and `web`.
 
+## Media
+
+A photo goes in as a camera JPEG. There is no upload over HTTP yet: the admin (phase 4) will call `media/photo-store.ts`, and `npm run sample` already does.
+
+- `receive(bytes)` checks the file and stores it, cleaned, as the master: `masters/<key>.jpg`. Its orientation and upright size are in its custom metadata. It returns warnings, such as a colour profile that is not sRGB.
+- `domain/jpeg.ts` cleans by walking the segments, without decoding. It keeps the JFIF header, the colour profile, the Adobe marker and what a decoder needs. It drops EXIF, XMP, IPTC, comments, thumbnails and everything after the end of the image. To find that end it searches each scan for the byte `0xFF` with `indexOf`, a few milliseconds for 20 MB.
+- `makeSize(key, width)` makes `sizes/<key>/<width>.webp` at quality 88, turned upright by an explicit flip and rotation. It does nothing if the file is there. One call makes one size, to stay inside the 10 ms of CPU and 50 subrequests of a free Worker.
+- `delete(key)` removes the master and the sizes.
+- The widths are 480, 800, 1200, 1800 and 2560 px, and the photo's own width if that is smaller than 2560 (`domain/sizes.ts`). Nothing is enlarged.
+- **Free allowance:** 5,000 transformations a month, about 5 per photo, so about 1,000 new photos a month. Past that Images answers error 9422, which `makeSize` reports.
+- **Pages** give each photo a `srcset` of its widths and a `sizes` for the place it appears (`web/photo-sizes.ts`). `sizes` follows the stylesheet by hand: change them together. On upright screens the height of the photo depends on the length of the title, so `sizes` there is an estimate on the generous side.
+- **Local tools differ from Cloudflare.** The offline Images binding ignores `flip` and `quality`. Tests of the mirrored orientations use a stand-in (`test/node/`).
+
 ## Data model
 
 - **series**: slug, title_es, title_en, category (`beauty`, `test`, `editorial`), publication (optional), paper, ink, layout (`cover`, `single`, `pair`, `framed`), home_position (null = not in the rack), position, published, timestamps.
   - `paper` is one or more colour stops. One stop is a flat colour. It is stored as JSON, validated by the domain, and only the domain turns it into CSS. Raw CSS is never stored.
-- **photo**: series, storage key, width, height, alt_es, alt_en, position (order on the series page), starts_developed (for the wall), optional title_es and title_en for its tile, optional paper and ink overriding the series, focus_x and focus_y, home_position.
+- **photo**: series, storage key, width, height (upright), alt_es, alt_en, position (order on the series page), starts_developed (for the wall), optional title_es and title_en for its tile, optional paper and ink overriding the series, focus_x and focus_y, home_position.
   - `focus_x`, `focus_y` (0 to 100, default 50) are the point that must stay visible when the photo is cropped.
   - `home_position` (null or from 0, unique within a series) marks the photos shown when the series opens on the home page, in that order. It is independent of `position`. A series with none marked opens with its first photo by position; a `pair` with its first two verticals, a `framed` series with its first two photos. An upright screen shows one photo: the first of the opening if vertical, else the first vertical of the series, else the landscape.
 - **person**: name, slug, url (optional).
@@ -53,13 +67,14 @@ Deleting a series removes its photos and credits, and their files in R2. Deletin
 
 - `/admin` sits behind Cloudflare Access **and** the Worker verifies the Access token itself (signature, audience, issuer, expiry). If the Access settings are missing, the admin is closed, never open.
 - Changes need a same-origin request.
-- Uploads: JPEG only, checked by content rather than file name, 20 MB at most. Storage keys are generated, never taken from the file name. Location and other personal metadata are stripped from everything served.
+- Uploads: JPEG only, checked by content rather than file name. At most 20 MB, 12,000 px a side and 100 megapixels; no CMYK. Storage keys are generated, never taken from the file name. Location and other personal metadata are stripped before anything is stored.
+- Masters are never served: a photo address can only name a size.
 - Image sizes come from a fixed list, so nobody can run up transformations.
 - Strict Content-Security-Policy, no third-party scripts.
 - The CSP stays strict when pages take series colours (phase 2): paper and ink reach the page through one generated `<style>` element per response, carrying a per-response nonce, with class names and never `style` attributes. Only domain values get into that CSS: `domain` writes the papers (`paperToCss`), and `web/theme.ts` writes the rules around them.
 - Static assets (`build/public`, made by `scripts/build-client.ts` with hashed names) are served without running the Worker, so their headers come from `src/client/_headers`.
 - HTML carries the nonce, so it is sent `private, no-cache`. A photo is sent with `default-src 'none'` instead of the policy of pages.
-- Photos are served at `/photos/<storage key>` while their series is published, cached for a day (`public, max-age=86400`) and then revalidated by ETag, so unpublishing or deleting a photo takes effect within a day.
+- Sizes are served at `/photos/<storage key>/<width>.webp`, for the widths of the photo alone, while its series is published. They are cached for a day (`public, max-age=86400`) and then revalidated by ETag, so unpublishing or deleting a photo takes effect within a day.
 - The repository is public: no secrets, no photos, no real credits in it. Tests use generated images and invented names.
 
 ## Engineering rules

@@ -40,7 +40,7 @@ export function photoStore(bindings: { bucket: R2Bucket; images: ImagesBinding }
       const { width, height, orientation, warnings, pieces } = read.value;
       const key = crypto.randomUUID();
       // A blob has a known length, which R2 asks of what it stores.
-      await bucket.put(masterKey(key), new Blob(pieces), {
+      await bucket.put(masterKey(key), new Blob([...pieces]), {
         httpMetadata: { contentType: 'image/jpeg' },
         customMetadata: {
           orientation: String(orientation),
@@ -66,7 +66,8 @@ export function photoStore(bindings: { bucket: R2Bucket; images: ImagesBinding }
       const turn = uprightTurn(Number(master.customMetadata?.orientation));
       try {
         const made = await images
-          .input(file.body)
+          // R2 types its stream loosely; it is of bytes.
+          .input(file.body as ReadableStream<Uint8Array>)
           .transform({ ...turn, width })
           .output({ format: 'image/webp', quality: WEBP_QUALITY });
         // Its length is not known until it has all arrived, and R2 asks for it. Read whole, it
