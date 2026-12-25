@@ -59,11 +59,17 @@ interface Frame {
   readonly height: number;
 }
 
+/** A colour profile too large for one segment is in several, each with its number. */
+interface ProfilePart {
+  readonly number: number;
+  readonly data: Uint8Array;
+}
+
 interface Found {
   frame: Frame | null;
   scanned: boolean;
   exif: Exif | null;
-  readonly profileParts: Uint8Array[];
+  readonly profileParts: ProfilePart[];
   readonly pieces: Uint8Array[];
 }
 
@@ -151,7 +157,7 @@ function readSegment(found: Found, marker: number, segment: Uint8Array): Result<
     found.exif ??= readExif(payload.subarray(6));
   } else if (marker === MARKER.app2 && startsWith(payload, 'ICC_PROFILE\0')) {
     // Its number and the count of parts come before the data.
-    found.profileParts.push(payload.subarray(14));
+    found.profileParts.push({ number: payload[12] ?? 0, data: payload.subarray(14) });
   }
   if (isKept(marker, payload)) found.pieces.push(segment);
   return ok(null);
@@ -233,7 +239,8 @@ function described({ frame, scanned, exif, profileParts, pieces }: Found): Resul
   });
 }
 
-function joined(parts: readonly Uint8Array[]): Uint8Array {
+function joined(numbered: readonly ProfilePart[]): Uint8Array {
+  const parts = numbered.toSorted((a, b) => a.number - b.number).map(({ data }) => data);
   const whole = new Uint8Array(parts.reduce((length, part) => length + part.length, 0));
   let at = 0;
   for (const part of parts) {

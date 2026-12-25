@@ -278,3 +278,11 @@ describe('the segments a decoder needs', () => {
     expect(cleaned(file(segment(marker, 'SECRET')))).toEqual(join(SOI, frame(3, 2), scan(), EOI));
   });
 });
+
+describe('a profile in parts', () => {
+  it('is put together by the number of each part, not their order in the file', () => {
+    const parts = iccSegments(iccProfile('Display P3'), 3).toReversed();
+
+    expect(valueOf(readJpeg(jpeg(...parts))).profile).toBe('Display P3');
+  });
+});
