@@ -65,14 +65,6 @@ export function createPhoto(input: PhotoInput): Result<Photo> {
   });
 }
 
-/**
- * The photos a series opens with on the home page: the marked ones in home order, or else its
- * first. `photos` are in series page order.
- */
-export function openingPhotos<T extends Pick<Photo, 'homePosition'>>(photos: readonly T[]): T[] {
-  const marked = photos
-    .flatMap((photo) => (photo.homePosition === null ? [] : [{ photo, place: photo.homePosition }]))
-    .toSorted((a, b) => a.place - b.place)
-    .map(({ photo }) => photo);
-  return marked.length > 0 ? marked : photos.slice(0, 1);
+export function isLandscape({ width, height }: Pick<Photo, 'width' | 'height'>): boolean {
+  return width > height;
 }

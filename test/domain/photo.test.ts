@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createPhoto, openingPhotos } from '../../src/domain/photo';
+import { createPhoto } from '../../src/domain/photo';
 import { photoInput } from '../support/builders';
 import { errorOf, valueOf } from '../support/result';
 
@@ -37,24 +37,5 @@ describe('createPhoto', () => {
     ['a tile title in one language only', { title: { es: 'Frente', en: ' ' } }, 'title'],
   ])('rejects %s', (_, overrides, message) => {
     expect(errorOf(createPhoto(photoInput(overrides)))).toContain(message);
-  });
-});
-
-describe('openingPhotos', () => {
-  const shot = (name: string, homePosition: number | null) => ({ name, homePosition });
-  const names = (photos: readonly { name: string }[]) => photos.map(({ name }) => name);
-
-  it('shows the marked photos, in home order rather than page order', () => {
-    const photos = [shot('a', 2), shot('b', null), shot('c', 0)];
-
-    expect(names(openingPhotos(photos))).toEqual(['c', 'a']);
-  });
-
-  it('falls back to the first photo of the series page', () => {
-    expect(names(openingPhotos([shot('a', null), shot('b', null)]))).toEqual(['a']);
-  });
-
-  it('has nothing to show for a series without photos', () => {
-    expect(openingPhotos([])).toEqual([]);
   });
 });

@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    // worker-configuration.d.ts refers to src/index.ts, which reaches the views.
+    "jsx": "react-jsx",
+    "jsxImportSource": "hono/jsx",
+    "resolveJsonModule": true
+  },
+  "include": ["worker-configuration.d.ts", "scripts/sample"]
+}

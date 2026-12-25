@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSeries } from '../../src/domain/series';
+import { createSeries, followingSeries } from '../../src/domain/series';
 import { seriesInput } from '../support/builders';
 import { errorOf, valueOf } from '../support/result';
 
@@ -42,5 +42,18 @@ describe('createSeries', () => {
     ['an invalid slug', { slug: 'No Good' }, 'slug'],
   ])('rejects %s', (_, overrides, message) => {
     expect(errorOf(createSeries(seriesInput(overrides)))).toContain(message);
+  });
+});
+
+describe('followingSeries', () => {
+  const list = [{ slug: 'a' }, { slug: 'b' }, { slug: 'c' }];
+
+  it('is the next one, and the first after the last', () => {
+    expect(followingSeries(list, 'a')).toEqual({ slug: 'b' });
+    expect(followingSeries(list, 'c')).toEqual({ slug: 'a' });
+  });
+
+  it('is nothing when there is no other', () => {
+    expect(followingSeries([{ slug: 'a' }], 'a')).toBeNull();
   });
 });

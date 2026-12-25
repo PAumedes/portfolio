@@ -1,0 +1,63 @@
+/** The home page under less usual circumstances. */
+import type { Page } from '@playwright/test';
+import { expect, PHONE, roll, scene, settled, test } from './fixtures';
+
+const onShow = async (page: Page, slug: string) => {
+  await expect(roll(page, slug)).toHaveAttribute('aria-current', 'true');
+  await expect(scene(page, slug)).toBeVisible();
+};
+
+test.describe('with forced colours', () => {
+  test.use({ viewport: PHONE });
+
+  test('the unlabelled papers of a phone can still be told apart', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/');
+
+    await expect(roll(page, 'ciudad')).toHaveCSS('forced-color-adjust', 'none');
+    await expect(roll(page, 'ciudad')).toHaveCSS('background-color', 'rgb(107, 36, 18)');
+    await expect(roll(page, 'ciudad')).toHaveCSS('border-top-width', '1px');
+  });
+});
+
+for (const motion of ['no-preference', 'reduce'] as const) {
+  test(`a double click on a segment only chooses it, with motion ${motion}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await page.goto('/');
+
+    await roll(page, 'gloss').dblclick();
+
+    await settled(page);
+    await onShow(page, 'gloss');
+    await expect(page).toHaveURL('/');
+  });
+}
+
+test('coming back finds the series that was open, without dropping it again', async ({ page }) => {
+  await page.goto('/');
+  await roll(page, 'gris').click();
+  await settled(page);
+  await page.locator('[data-this-series]').click();
+  await expect(page).toHaveURL('/series/gris');
+
+  await page.goBack();
+
+  await onShow(page, 'gris');
+  await expect(page.locator('[data-credits="gris"]')).toBeVisible();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await expect(page).toHaveURL('/');
+});
+
+for (const path of ['/', '/work', '/series/sastreria']) {
+  test(`a photo that fails leaves its paper on ${path}`, async ({ page, problems }) => {
+    await page.route('**/photos/**', (route) => route.abort());
+    await page.goto(path);
+    const images = page.locator('img:visible');
+
+    await expect(images.first()).toHaveCSS('opacity', '0');
+    // The browser reports the requests aborted above, and nothing else is wrong.
+    await expect.poll(() => problems.length).toBeGreaterThan(0);
+    expect(problems.filter((problem) => !problem.includes('ERR_FAILED'))).toEqual([]);
+    problems.length = 0;
+  });
+}

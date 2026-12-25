@@ -18,14 +18,28 @@ function layer(name, patterns) {
 }
 
 export default defineConfig(
-  globalIgnores(['dist/', '.wrangler/', 'docs/', 'worker-configuration.d.ts']),
+  globalIgnores([
+    'dist/',
+    'build/',
+    'test-results/',
+    'playwright-report/',
+    '.wrangler/',
+    'docs/',
+    'worker-configuration.d.ts',
+  ]),
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],
     extends: [tseslint.configs.strictTypeChecked],
     languageOptions: {
       parserOptions: {
-        project: ['./tsconfig.json', './tsconfig.node.json'],
+        project: [
+          './tsconfig.json',
+          './tsconfig.client.json',
+          './tsconfig.node.json',
+          './tsconfig.scripts.json',
+          './tsconfig.browser.json',
+        ],
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -80,6 +94,16 @@ export default defineConfig(
       ],
     },
   },
+
+  layer('client', [
+    { regex: '^(?!\\./)', message: 'client/ is bundled for the browser and stands alone.' },
+  ]),
+
+  layer('media', [
+    { regex: folders('web|admin|data|client'), message: 'media/ may use domain/ only.' },
+    { regex: '^cloudflare:', message: 'media/ is handed its bindings.' },
+    { regex: ENTRY_POINT, message: 'Nothing imports the entry point.' },
+  ]),
 
   // Every test runs, every time.
   {

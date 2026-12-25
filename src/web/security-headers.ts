@@ -1,14 +1,18 @@
-import { secureHeaders } from 'hono/secure-headers';
+import type { MiddlewareHandler } from 'hono';
+import { NONCE, secureHeaders } from 'hono/secure-headers';
 
 const SELF = ["'self'"];
 const NONE = ["'none'"];
 
-/** Sent with every response. No inline or third-party scripts or styles. */
+/**
+ * Sent with every response the Worker makes; src/client/_headers covers the static assets. No
+ * inline or third-party scripts or styles, but for the one style element that carries the nonce.
+ */
 export const securityHeaders = secureHeaders({
   contentSecurityPolicy: {
     defaultSrc: NONE,
     scriptSrc: SELF,
-    styleSrc: SELF,
+    styleSrc: [...SELF, NONCE],
     imgSrc: SELF,
     fontSrc: SELF,
     connectSrc: SELF,
@@ -21,3 +25,15 @@ export const securityHeaders = secureHeaders({
   strictTransportSecurity: 'max-age=31536000',
   xFrameOptions: 'DENY',
 });
+
+/**
+ * A photo is not a page and loads nothing. Used before `securityHeaders`, so it has the last
+ * word; a missing photo is answered with a page, which keeps the policy of pages.
+ */
+export const filePolicy: MiddlewareHandler = async (c, next) => {
+  await next();
+  const isPage = c.res.headers.get('Content-Type')?.startsWith('text/html') ?? false;
+  if (c.req.path.startsWith('/photos/') && !isPage) {
+    c.res.headers.set('Content-Security-Policy', "default-src 'none'");
+  }
+};

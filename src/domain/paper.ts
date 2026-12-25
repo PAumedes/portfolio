@@ -113,3 +113,16 @@ function vanishesInABlend(ink: Colour, stops: readonly Stop[]): boolean {
     return target > Math.min(from, to) && target < Math.max(from, to);
   });
 }
+
+/** The luminance above which black reads better on a colour than white does. */
+const LIGHT_LUMINANCE = 0.179;
+
+/** Whether the whole paper takes dark ink, and so a multiplied layer. */
+export function isLight({ stops }: Paper): boolean {
+  return stops.every((stop) => relativeLuminance(stop.colour) > LIGHT_LUMINANCE);
+}
+
+/** Whether the colour of the paper changes from top to bottom. */
+export function isGraded({ direction, stops }: Paper): boolean {
+  return direction === 'vertical' && new Set(stops.map(({ colour }) => colour)).size > 1;
+}

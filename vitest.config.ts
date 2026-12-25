@@ -10,5 +10,7 @@ export default defineConfig(async () => {
         miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
       }),
     ],
+    // test/browser belongs to Playwright.
+    test: { include: ['test/**/*.test.ts'] },
   };
 });

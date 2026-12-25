@@ -3,6 +3,8 @@ import { parseColour } from '../../src/domain/colour';
 import {
   createPaper,
   flatPaper,
+  isGraded,
+  isLight,
   legibility,
   paperToCss,
   parsePaper,
@@ -133,3 +135,36 @@ describe('legibility', () => {
 function flatPaperAt(direction: 'horizontal' | 'vertical', hex: string) {
   return valueOf(createPaper(direction, [stop(hex, 0)]));
 }
+
+describe('isLight', () => {
+  const paper = (...colours: string[]) =>
+    valueOf(
+      createPaper(
+        'vertical',
+        colours.map((hex, i) => ({ colour: colour(hex), position: i })),
+      ),
+    );
+
+  it('is true when dark ink reads better than light ink over the whole paper', () => {
+    expect(isLight(paper('#fde9fb'))).toBe(true);
+    expect(isLight(paper('#a09993', '#e6e5e3'))).toBe(true);
+  });
+
+  it('is false when any part of the paper is dark', () => {
+    expect(isLight(paper('#7d2f31'))).toBe(false);
+    expect(isLight(paper('#fde9fb', '#023867'))).toBe(false);
+  });
+});
+
+describe('isGraded', () => {
+  const stops = [stop('#ffffff', 0), stop('#000000', 100)];
+
+  it('is true for a paper that changes from top to bottom', () => {
+    expect(isGraded(valueOf(createPaper('vertical', stops)))).toBe(true);
+  });
+
+  it('is false for a flat paper and for one that changes across', () => {
+    expect(isGraded(flatPaper(colour('#ffffff')))).toBe(false);
+    expect(isGraded(valueOf(createPaper('horizontal', stops)))).toBe(false);
+  });
+});

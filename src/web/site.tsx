@@ -1,18 +1,46 @@
 import { Hono, type Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
+import type { SecureHeadersVariables } from 'hono/secure-headers';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
-import { resolvePath, type Language } from '../domain/language';
-import { FAILED, messagePage, NOT_FOUND, type Message } from './pages';
-import { securityHeaders } from './security-headers';
+import type { PeopleRepository } from '../data/people';
+import type { SeriesRepository } from '../data/series';
+import type { SettingsRepository } from '../data/settings';
+import { contactOf } from '../domain/contact';
+import { LANGUAGES, localisedPath, resolvePath } from '../domain/language';
+import { followingSeries } from '../domain/series';
+import type { Settings } from '../domain/settings';
+import { aboutPage } from './pages/about';
+import { homePage } from './pages/home';
+import { messagePage } from './pages/message';
+import { personPage } from './pages/person';
+import { seriesPage } from './pages/series';
+import { workPage } from './pages/work';
+import { filePolicy, securityHeaders } from './security-headers';
+import { withoutTrailingSlash } from './trailing-slash';
+import { Theme } from './theme';
+import type { Assets, SiteView, View } from './view';
+import { WORDS, type Message, type Words } from './words';
 
 /** What the public site needs from the outside world. */
 export interface SiteServices {
+  readonly series: Pick<SeriesRepository, 'listPublished' | 'listRack' | 'listPublishedByPerson'>;
+  readonly people: Pick<PeopleRepository, 'findBySlug'>;
+  readonly settings: Pick<SettingsRepository, 'read'>;
+  readonly assets: Assets;
+  /** The public address of the site, without a trailing slash. */
+  readonly origin: string;
   databaseAnswers(): Promise<boolean>;
 }
 
-export function createSite(services: SiteServices): Hono {
-  const site = new Hono();
+type Site = Hono<{ Variables: SecureHeadersVariables }>;
+type Request = Context<{ Variables: SecureHeadersVariables }>;
+type Page = ReturnType<typeof messagePage>;
+
+export function createSite(services: SiteServices): Site {
+  const site: Site = new Hono();
+  site.use(filePolicy);
   site.use(securityHeaders);
+  site.use(withoutTrailingSlash);
 
   site.get('/health', async (c) => {
     const up = await services.databaseAnswers();
@@ -20,18 +48,84 @@ export function createSite(services: SiteServices): Hono {
     return c.json({ status: up ? 'ok' : 'unavailable' }, up ? 200 : 503);
   });
 
-  site.notFound((c) => show(c, NOT_FOUND, 404));
+  addPages(site, services);
+
+  const fail = (c: Request, pick: (words: Words) => Message, status: ContentfulStatusCode) => {
+    const view = viewOf(c, services);
+    return show(c, messagePage(view, pick(WORDS[view.language])), status);
+  };
+
+  site.notFound((c) => fail(c, (words) => words.notFound, 404));
 
   site.onError((error, c) => {
     const status = error instanceof HTTPException ? error.status : 500;
     if (status >= 500) console.error(error);
-    return show(c, status === 404 ? NOT_FOUND : FAILED, status);
+    return fail(c, (words) => (status === 404 ? words.notFound : words.failed), status);
   });
 
   return site;
 }
 
-function show(c: Context, message: Record<Language, Message>, status: ContentfulStatusCode) {
-  const { language } = resolvePath(c.req.path);
-  return c.html(messagePage(language, message[language]), status);
+/** The pages of the site, each in both languages. */
+function addPages(site: Site, services: SiteServices): void {
+  const { series, people, settings } = services;
+
+  const siteView = (c: Request, stored: Settings): SiteView => ({
+    ...viewOf(c, services),
+    contact: contactOf(stored),
+  });
+  const viewWithSettings = async (c: Request) => siteView(c, await settings.read());
+
+  site.get('/en', (c) => c.redirect('/en/', 301));
+
+  for (const language of LANGUAGES) {
+    const at = (path: string) => localisedPath(language, path);
+
+    site.get(at('/'), async (c) =>
+      show(c, homePage(await viewWithSettings(c), await series.listRack())),
+    );
+
+    site.get(at('/work'), async (c) =>
+      show(c, workPage(await viewWithSettings(c), await series.listPublished())),
+    );
+
+    site.get(at('/series/:slug'), async (c) => {
+      const all = await series.listPublished();
+      const slug = c.req.param('slug') ?? '';
+      const found = all.find((one) => one.slug === slug);
+      if (!found) return c.notFound();
+      return show(c, seriesPage(await viewWithSettings(c), found, followingSeries(all, slug)));
+    });
+
+    site.get(at('/people/:slug'), async (c) => {
+      const slug = c.req.param('slug') ?? '';
+      const [person, theirs] = await Promise.all([
+        people.findBySlug(slug),
+        series.listPublishedByPerson(slug),
+      ]);
+      if (!person || theirs.length === 0) return c.notFound();
+      return show(c, personPage(await viewWithSettings(c), person, theirs));
+    });
+
+    site.get(at('/about'), async (c) => {
+      const stored = await settings.read();
+      return show(c, aboutPage(siteView(c, stored), stored[`about_${language}`]));
+    });
+  }
+}
+
+function viewOf(c: Request, { origin, assets }: SiteServices): View {
+  return {
+    ...resolvePath(c.req.path),
+    origin,
+    assets,
+    nonce: c.get('secureHeadersNonce') ?? '',
+    theme: new Theme(),
+  };
+}
+
+/** Pages carry a nonce that must differ in every response, so shared caches must not keep them. */
+function show(c: Request, page: Page, status: ContentfulStatusCode = 200) {
+  c.header('Cache-Control', 'private, no-cache');
+  return c.html(page, status);
 }

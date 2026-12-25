@@ -1,0 +1,1151 @@
+@font-face {
+  font-family: 'Host Grotesk';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url('@fontsource-variable/host-grotesk/files/host-grotesk-latin-wght-normal.woff2')
+    format('woff2');
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #ffffff;
+  color: #14110f;
+  font:
+    400 1rem/1.4 'Host Grotesk',
+    system-ui,
+    sans-serif;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+a[aria-current='page'] {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-weight: 500;
+}
+
+img {
+  display: block;
+  /* The text of a photo that failed to load would cover the text on the paper. */
+  color: transparent;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Navigation */
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 32px;
+  padding: 12px 44px;
+}
+
+.site-name {
+  font-weight: 500;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 26px;
+  white-space: nowrap;
+}
+
+.nav a {
+  display: inline-block;
+  padding: 10px 0;
+}
+
+.menu-button {
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.menu {
+  position: fixed;
+  inset: 3.25rem 8px auto auto;
+  min-width: 11rem;
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  padding: 8px 20px;
+  border: 1px solid #14110f;
+  background: #ffffff;
+  color: #14110f;
+}
+
+.menu:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (--roomy) {
+  .menu-button {
+    display: none;
+  }
+
+  /* Wide screens have room for the links, so the menu is not a menu. */
+  .menu,
+  .menu:popover-open {
+    display: contents;
+  }
+}
+
+/* Large names. --longest is the number of letters of the longest word. */
+
+.display {
+  font-size: min(132px, calc(100cqw / (var(--longest, 8) * 0.55)));
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+  overflow-wrap: anywhere;
+}
+
+/* Home: the paper rack */
+
+.home {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100svh;
+  min-height: 34rem;
+}
+
+.rack {
+  display: flex;
+  flex: 0 0 48px;
+}
+
+.roll {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  min-width: 0;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+
+.roll span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.roll:focus-visible {
+  outline-offset: -5px;
+}
+
+.floor {
+  /* The script measures the bar, which grows with large text; the photos have the rest. */
+  --bar-min: 3.75rem;
+  --bar: var(--bar-measured, var(--bar-min));
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.floor main {
+  position: absolute;
+  inset: 0;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* The photos of a paper that does not show are not displayed, so the browser leaves them be. */
+.scene:not(.current, .previous) .photos {
+  display: none;
+}
+
+.scene.previous {
+  z-index: 2;
+  visibility: visible;
+}
+
+.scene.current {
+  z-index: 3;
+  visibility: visible;
+}
+
+.caption {
+  container-type: inline-size;
+}
+
+.photos {
+  display: flex;
+  container-type: size;
+}
+
+.photos img {
+  flex: none;
+  min-width: 0;
+  object-fit: cover;
+  object-position: var(--focus);
+  transition: opacity 0.4s;
+}
+
+/* It keeps its place and its text; only the sign of a broken image goes. */
+img.failed {
+  opacity: 0 !important;
+}
+
+.photos img.late {
+  opacity: 0;
+}
+
+.masthead {
+  position: absolute;
+  z-index: 1;
+  top: 34px;
+  left: 40px;
+  margin: 0;
+  font-weight: 500;
+  line-height: 0.86;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.multiply {
+  mix-blend-mode: multiply;
+}
+
+.bar {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 32px;
+  min-height: var(--bar-min);
+  padding: 0 44px;
+  /* The ink changes as the new paper reaches the bar. */
+  transition: color 0.2s 0.5s;
+}
+
+.bar h1 {
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.bar-credits {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.bar-credits > div {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.bar-credits > [hidden] {
+  display: none;
+}
+
+.bar-title {
+  font-size: 24px;
+  flex: 0 1 auto;
+  overflow: hidden;
+  max-width: 50%;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.bar-credits p {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.bare .bar {
+  justify-content: space-between;
+}
+
+.bare .masthead {
+  font-size: min(16vw, 220px);
+}
+
+@media (--roomy) {
+  /* The menu is only a wrapper here. */
+  .menu,
+  .menu:popover-open {
+    color: inherit;
+  }
+}
+
+/*
+ * Wide screens. The stage is filled by the photos, so a title shows only where one of them
+ * leaves paper beside it; --ratio and --ratios say how much that is.
+ */
+@media (--wide) {
+  .scene {
+    container-type: size;
+  }
+
+  .caption {
+    position: absolute;
+    z-index: 1;
+    top: 26px;
+    left: 44px;
+    pointer-events: none;
+  }
+
+  .layout-single .caption {
+    width: calc(50cqw - (100cqh - var(--bar)) * var(--ratio) / 2 - 68px);
+  }
+
+  .layout-framed .caption {
+    width: calc(100cqw - min(76cqw, (100cqh - var(--bar)) * 0.88 * var(--ratios)) - 68px);
+  }
+
+  .caption p {
+    display: none;
+  }
+
+  .first .caption h2,
+  .layout-cover .caption h2,
+  .layout-pair .caption h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* A gradient is as tall as the photos, so the two meet; its end colours go on beyond them. */
+  .scene.graded {
+    background: linear-gradient(to top, var(--paper-end) var(--bar), var(--paper-top) 0);
+  }
+
+  .scene.graded .photos {
+    background: var(--paper);
+  }
+
+  .photos {
+    position: absolute;
+    inset: var(--over, 0px) 0 var(--bar);
+    align-items: flex-end;
+  }
+
+  .photos picture {
+    display: contents;
+  }
+
+  .photos picture:not(.for-wide) {
+    display: none;
+  }
+
+  .layout-cover .photos img {
+    width: 100%;
+    height: 100%;
+  }
+
+  .layout-single .photos {
+    justify-content: center;
+  }
+
+  .layout-single .photos img {
+    width: min(100cqw, calc(100cqh * var(--ratio)));
+    height: 100cqh;
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+
+  .layout-pair .photos {
+    justify-content: space-between;
+  }
+
+  /* At least 78% of each photo stays in sight, so faces survive a short screen. */
+  .layout-pair .photos img {
+    width: min(50cqw, calc(100cqh / 0.78 * var(--ratio)));
+    height: min(100cqh, calc(50cqw / var(--ratio)));
+  }
+
+  .layout-framed .photos {
+    justify-content: flex-end;
+  }
+
+  /* Whole photos of one height, which leave at least 24% of the width to the paper. */
+  .layout-framed .photos img {
+    width: calc(min(88cqh, var(--room, 76cqw) / var(--ratios)) * var(--ratio));
+    height: min(88cqh, var(--room, 76cqw) / var(--ratios));
+    object-fit: contain;
+    object-position: bottom;
+  }
+
+  /* The large name of an opening without a cover: a column of paper for it beside the photos. */
+  .first.layout-single .photos,
+  .first.layout-framed .photos {
+    padding-left: 40%;
+  }
+
+  .first.layout-framed {
+    --room: 100cqw;
+  }
+
+  .first .masthead {
+    font-size: calc((40vw - 56px) / 3.9);
+  }
+
+  .first.layout-cover .masthead {
+    top: 48px;
+    font-size: 10.4vw;
+  }
+
+  .first.layout-cover .masthead-right {
+    left: 55.5%;
+  }
+
+  /* A pair reaches both sides, so the paper for the name is above it. */
+  .first.layout-pair .masthead {
+    font-size: 7vw;
+  }
+
+  .first.layout-pair .masthead br {
+    display: none;
+  }
+
+  .first.layout-pair {
+    --over: calc(7vw + 56px);
+  }
+}
+
+/*
+ * Upright screens: one vertical photo, under a band of paper for the name or the title, which
+ * therefore never lies across a face or hair.
+ */
+@media (--upright) {
+  .scene {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: var(--bar);
+    container-type: size;
+  }
+
+  .scene.graded-upright {
+    background: linear-gradient(to top, var(--paper-end) var(--bar), var(--paper-top) 0);
+  }
+
+  /* As tall as the whole photo and placed by its focus point, so it is cropped as the photo is. */
+  .scene.graded-upright picture {
+    --width: min(100cqw, calc(100cqh / 0.78 * var(--ratio)));
+    --height: min(100cqh, 100cqw / 0.78 / var(--ratio));
+    background: var(--paper);
+    background-position: var(--focus);
+    background-size: 100% max(var(--height), var(--width) / var(--ratio));
+  }
+
+  /* The sides feather only into paper beside the photo: one that fills the width keeps them. */
+  .layout-single .photos img {
+    --width: min(100cqw, calc(100cqh / 0.78 * var(--ratio)));
+    --feather: min(8%, 100cqw - var(--width));
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 var(--feather),
+      #000 calc(100% - var(--feather)),
+      transparent
+    );
+  }
+
+  /* The photo keeps the larger part of the stage, whatever the length of the title. */
+  .caption {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    padding: 20px 28px 16px;
+  }
+
+  /*
+   * The clamp clips at the edge of the box, and this font reaches 0.11em past a line box that
+   * is one em tall; the padding holds that, and the margin takes it back from the layout.
+   */
+  .caption h2 {
+    display: -webkit-box;
+    overflow: hidden;
+    margin-block: -0.12em;
+    padding-block: 0.12em;
+    line-height: 1;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  .caption p,
+  .bar-title {
+    display: none;
+  }
+
+  .photos {
+    flex: 1;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 55cqh;
+  }
+
+  .photos picture {
+    display: flex;
+    flex: none;
+    justify-content: center;
+  }
+
+  .photos picture:not(.for-upright) {
+    display: none;
+  }
+
+  /* It fills the space, but at least 78% of it stays in sight each way. */
+  .photos img {
+    width: min(100cqw, calc(100cqh / 0.78 * var(--ratio)));
+    height: min(100cqh, 100cqw / 0.78 / var(--ratio));
+  }
+}
+
+/* A tablet held upright: the large name is the band of the first paper. */
+@media (--tablet) {
+  /* Room for the descenders of a large title above the photo. */
+  .caption {
+    padding-bottom: 28px;
+  }
+
+  .caption h2 {
+    font-size: min(132px, 13cqh, calc(100cqw / (var(--longest, 8) * 0.55)));
+  }
+
+  .first .caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .scene .masthead {
+    position: static;
+    order: -1;
+    padding: 20px 28px 28px;
+    font-size: 11vw;
+  }
+
+  .scene .masthead br {
+    display: none;
+  }
+}
+
+@media (--roomy) and (max-width: 1100px) {
+  .floor {
+    --bar-min: 6.25rem;
+  }
+
+  .bar {
+    align-content: center;
+    justify-content: space-between;
+    padding: 0 28px;
+  }
+
+  .bar-credits {
+    flex-basis: 100%;
+    order: -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .floor {
+    --bar: 0px;
+  }
+
+  .rack {
+    flex-basis: 44px;
+  }
+
+  .roll {
+    padding: 0;
+  }
+
+  .roll span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* Under the rack and the bar. */
+  .home .menu {
+    top: calc(44px + 3rem);
+  }
+
+  /* The bar takes the height it needs, and the papers have the rest. */
+  .floor {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .floor main {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .caption {
+    padding: 10px 20px 12px;
+  }
+
+  .caption h2 {
+    font-size: min(78px, 10cqh, calc(100cqw / (var(--longest, 8) * 0.55)));
+  }
+
+  .caption p {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 6px 0 0;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+  }
+
+  .masthead {
+    display: none;
+  }
+
+  /* With no series there is no header over a photo, so the large name stays. */
+  .bare .masthead {
+    display: block;
+    top: 36px;
+    left: 18px;
+  }
+
+  .bare .masthead br {
+    display: inline;
+  }
+
+  .bar {
+    position: static;
+    flex: none;
+    justify-content: space-between;
+    gap: 0 8px;
+    height: auto;
+    min-height: 44px;
+    padding: 0 8px 0 20px;
+  }
+
+  .bar-credits {
+    display: none;
+  }
+}
+
+/* Under its button whatever the size of the text, where the browser can anchor it. */
+@supports (top: anchor(bottom)) {
+  .menu-button {
+    anchor-name: --menu-button;
+  }
+
+  .menu,
+  .home .menu {
+    position-anchor: --menu-button;
+    top: anchor(bottom);
+  }
+}
+
+@keyframes drop {
+  0% {
+    clip-path: inset(0 var(--right) 100% var(--left));
+  }
+
+  55% {
+    clip-path: inset(0 var(--right) 0 var(--left));
+  }
+
+  100% {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes develop {
+  from {
+    opacity: 0;
+  }
+}
+
+.scene.dropping {
+  animation: drop 0.95s cubic-bezier(0.65, 0, 0.15, 1);
+}
+
+.scene.dropping .photos img {
+  animation: develop 0.7s 0.6s backwards;
+}
+
+@media (max-width: 600px) {
+  .scene.dropping {
+    animation-duration: 0.85s;
+  }
+
+  .scene.dropping .photos img {
+    animation-duration: 0.6s;
+    animation-delay: 0.5s;
+  }
+}
+
+/* All work: the swatch wall */
+
+.wall {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  line-height: 1.35;
+}
+
+.wall-head {
+  display: flex;
+  grid-column: span 3;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 8px 20px 18px;
+}
+
+.wall-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 32px;
+}
+
+.wall-head h1 {
+  margin-left: -0.04em;
+  font-size: 12.6vw;
+  line-height: 0.86;
+  letter-spacing: -0.06em;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  aspect-ratio: 2 / 3;
+  min-width: 0;
+  overflow: hidden;
+  padding: 18px 20px;
+}
+
+.tile:hover {
+  text-decoration: none;
+}
+
+.tile.wide {
+  grid-column: span 2;
+  aspect-ratio: 4 / 3;
+}
+
+.tile b {
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+
+.tile-category {
+  display: none;
+}
+
+.tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--focus);
+  transition: opacity 0.7s;
+}
+
+@media (hover: hover) {
+  .tile img,
+  .tile.developed:hover img {
+    opacity: 0;
+  }
+
+  .tile.developed img,
+  .tile:hover img {
+    opacity: 1;
+  }
+
+  .tile.developed:hover img {
+    opacity: 0;
+  }
+}
+
+/* Without the script a touch screen shows every photo. */
+@media (hover: none) {
+  .js .tile:not(.developed, .seen) img {
+    opacity: 0;
+  }
+}
+
+.tile:focus-visible {
+  outline: 3px solid #14110f;
+  outline-offset: -3px;
+}
+
+/* A second ring, over the photo, so one of the two shows on any colour. */
+.tile:focus-visible::after {
+  position: absolute;
+  z-index: 1;
+  inset: 3px;
+  border: 3px solid #ffffff;
+  content: '';
+}
+
+.tile:focus-visible img {
+  opacity: 1;
+}
+
+.tile.developed:focus-visible img {
+  opacity: 0;
+}
+
+@media (max-width: 1100px) {
+  .wall {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .wall-head h1 {
+    font-size: 17vw;
+  }
+
+  .tile b {
+    font-size: 34px;
+  }
+}
+
+@media (max-width: 600px) {
+  .wall {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wall-head {
+    grid-column: span 2;
+    gap: 40px;
+    padding: 4px 8px 18px 18px;
+  }
+
+  .wall-nav {
+    justify-content: space-between;
+    column-gap: 12px;
+  }
+
+  .wall-head h1 {
+    font-size: 22.5vw;
+  }
+
+  .tile {
+    padding: 14px;
+  }
+
+  .tile b {
+    font-size: 30px;
+  }
+
+  .tile-credits {
+    display: none;
+  }
+
+  .tile-category {
+    display: inline;
+  }
+}
+
+/* A series */
+
+/*
+ * The photo takes half the width at its own height. A gradient is as tall as the section, which
+ * is the height of the photo, so the two sides meet.
+ */
+.series-head.has-lead {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.series-title {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+  min-width: 0;
+}
+
+.series-title > div {
+  container-type: inline-size;
+  margin: 0 20px 48px 48px;
+}
+
+.series-title .display {
+  font-size: min(13vw, 188px, calc(100cqw / (var(--longest, 8) * 0.55)));
+}
+
+/* The title stays while the photo scrolls, where the screen is tall enough to hold it. */
+@media (--roomy) and (min-height: 40rem) and (min-aspect-ratio: 1/1) {
+  .series-title {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    min-height: 100svh;
+  }
+
+  .series-title .display {
+    font-size: min(13vw, 188px, 16vh, calc(100cqw / (var(--longest, 8) * 0.55)));
+  }
+}
+
+.credits {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 6px 20px;
+  margin: 32px 0 0;
+}
+
+.credits dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.lead {
+  align-self: start;
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(90deg, transparent, #000 2.5%);
+}
+
+.row img {
+  width: 100%;
+  height: auto;
+}
+
+.row-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+}
+
+.row-lone img {
+  width: min(56%, 720px);
+  margin: 0 auto;
+}
+
+.band {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 24px;
+  padding: 48px;
+}
+
+.band:focus-visible {
+  outline-offset: -8px;
+}
+
+.band-title {
+  flex: 1 1 10rem;
+  min-width: 0;
+  font-size: 64px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+
+/* Beside a long title the words stay together. */
+.next-series > span:last-child {
+  flex: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .site-header {
+    column-gap: 8px;
+    padding: 8px 8px 0 20px;
+  }
+
+  .nav {
+    gap: 0 4px;
+  }
+
+  .series-head.has-lead {
+    display: block;
+  }
+
+  .series-title {
+    gap: 28px;
+  }
+
+  .series-title > div {
+    margin: 0 20px 24px;
+  }
+
+  .series-title .display {
+    font-size: min(132px, calc(100cqw / (var(--longest, 8) * 0.55)));
+  }
+
+  .credits {
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 2px 16px;
+    margin-top: 24px;
+  }
+
+  .lead {
+    mask-image: none;
+  }
+
+  .row-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .row-lone img {
+    width: 100%;
+  }
+
+  .band {
+    padding: 28px 20px;
+  }
+
+  .band-title {
+    font-size: 44px;
+  }
+}
+
+/* About, a person and messages */
+
+.prose {
+  container-type: inline-size;
+  padding: 40px 44px;
+}
+
+.prose h1 {
+  font-size: min(132px, 12cqw);
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+  overflow-wrap: anywhere;
+}
+
+.prose p,
+.prose section {
+  max-width: 34rem;
+  font-size: 1.25rem;
+}
+
+.prose p {
+  text-wrap: pretty;
+}
+
+.prose h1 + p {
+  margin-top: 32px;
+}
+
+/* With nothing else written this line is the page, so it is larger. */
+.prose .tagline {
+  font-size: 1.75rem;
+  text-wrap: balance;
+}
+
+.prose section {
+  margin-top: 56px;
+}
+
+.prose h2 {
+  font-size: 2rem;
+  letter-spacing: -0.03em;
+}
+
+.prose .credits {
+  margin-top: 16px;
+}
+
+.bands {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 600px) {
+  .prose {
+    padding: 28px 20px;
+  }
+
+  .prose h1 {
+    font-size: 19cqw;
+  }
+
+  .prose .tagline {
+    font-size: 1.25rem;
+  }
+}
+
+/* Forced colours would repaint every paper alike, and a phone shows no names on them. */
+@media (forced-colors: active) {
+  .roll {
+    border: 1px solid CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

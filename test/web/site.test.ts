@@ -1,8 +1,9 @@
 import { HTTPException } from 'hono/http-exception';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSite } from '../../src/web/site';
+import { createSite, type SiteServices } from '../../src/web/site';
+import { services } from '../support/services';
 
-const working = () => createSite({ databaseAnswers: () => Promise.resolve(true) });
+const working = (overrides: Partial<SiteServices> = {}) => createSite(services(overrides));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -18,7 +19,7 @@ describe('GET /health', () => {
   });
 
   it('says unavailable, and nothing more, when it does not', async () => {
-    const site = createSite({ databaseAnswers: () => Promise.resolve(false) });
+    const site = working({ databaseAnswers: () => Promise.resolve(false) });
 
     const response = await site.request('/health');
 
@@ -31,7 +32,6 @@ describe('not-found page', () => {
   it.each([
     ['/nope', 'es', 'Página no encontrada'],
     ['/en/nope', 'en', 'Page not found'],
-    ['/en', 'en', 'Page not found'],
   ])('answers %s in its language (%s)', async (path, language, heading) => {
     const response = await working().request(path);
     const body = await response.text();
@@ -46,7 +46,7 @@ describe('not-found page', () => {
   it('does not repeat anything from the address', async () => {
     const response = await working().request('/<script>alert(1)</script>?q=<b>');
 
-    expect(await response.text()).not.toMatch(/<script|<b>|alert/);
+    expect(await response.text()).not.toMatch(/alert|<b>/);
   });
 });
 
@@ -127,5 +127,26 @@ describe('security headers', () => {
     expect(headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
     expect(headers.get('permissions-policy')).toContain('camera=()');
     expect(headers.get('strict-transport-security')).toBe('max-age=31536000');
+  });
+});
+
+describe('an address with a trailing slash', () => {
+  it.each([
+    ['/about/', '/about'],
+    ['/en/series/lilac//', '/en/series/lilac'],
+    ['/work/?from=a&b=%20', '/work?from=a&b=%20'],
+    ['//evil.example/', '/evil.example'],
+    ['/%5Cevil.example/', '/%5Cevil.example'],
+    ['/\\evil.example/', '/evil.example'],
+    ['//', '/'],
+  ])('%s moves for good to %s, on this site', async (path, target) => {
+    const response = await working().request(`https://example.com${path}`);
+
+    expect(response.status).toBe(301);
+    expect(response.headers.get('Location')).toBe(target);
+  });
+
+  it.each(['/', '/en/'])('%s is a home page and stays', async (path) => {
+    expect((await working().request(path)).status).toBe(200);
   });
 });

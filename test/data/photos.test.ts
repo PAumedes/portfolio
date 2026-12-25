@@ -130,3 +130,19 @@ describe('photo repository', () => {
     expect(errorOf(await photos.reorder(id, [first]))).toContain('every');
   });
 });
+
+describe('isPublished', () => {
+  it('is true for a photo of a published series', async () => {
+    await add('photos/shown');
+
+    expect(await photos.isPublished('photos/shown')).toBe(true);
+  });
+
+  it('is false for a draft and for a key nobody has', async () => {
+    const draft = valueOf(await allSeries.create(series('Draft')));
+    valueOf(await photos.add(draft, photo('photos/hidden')));
+
+    expect(await photos.isPublished('photos/hidden')).toBe(false);
+    expect(await photos.isPublished('photos/unknown')).toBe(false);
+  });
+});

@@ -1,0 +1,51 @@
+import type { StoredPerson, StoredSeries } from '../../data/rows';
+import { groupByRole } from '../../domain/credits';
+import { SeriesBand } from '../band';
+import { htmlDocument, pageTitle } from '../document';
+import { SiteHeader } from '../nav';
+import type { SiteView } from '../view';
+import { WORDS } from '../words';
+
+export function personPage(view: SiteView, person: StoredPerson, series: readonly StoredSeries[]) {
+  const { language, theme } = view;
+  const words = WORDS[language];
+
+  /** "Model, makeup": what this person did in one series. */
+  const part = (one: StoredSeries) =>
+    groupByRole(one.credits.filter((credit) => credit.person.slug === person.slug))
+      .map(({ role }, index) => (index === 0 ? words.roles[role] : words.roles[role].toLowerCase()))
+      .join(', ');
+
+  return htmlDocument(
+    view,
+    {
+      title: pageTitle(person.name),
+      description: words.seriesWith(person.name),
+      className: 'person',
+    },
+    <>
+      <SiteHeader view={view} />
+      <main>
+        <div class="prose">
+          <h1>{person.name}</h1>
+          {person.url && (
+            <p>
+              <a href={person.url} rel="noopener">
+                {person.url.replace(/^https?:\/\/(www\.)?|\/$/gi, '')}
+              </a>
+            </p>
+          )}
+        </div>
+        <ul class="bands">
+          {series.map((one) => (
+            <li>
+              <SeriesBand series={one} language={language} theme={theme} className="appearance">
+                {part(one)}
+              </SeriesBand>
+            </li>
+          ))}
+        </ul>
+      </main>
+    </>,
+  );
+}

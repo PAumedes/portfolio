@@ -3,7 +3,9 @@
   "compilerOptions": {
     "jsx": "react-jsx",
     "jsxImportSource": "hono/jsx",
-    "types": ["@cloudflare/vitest-plugin/types"]
+    "types": ["@cloudflare/vitest-plugin/types"],
+    "resolveJsonModule": true
   },
-  "include": ["worker-configuration.d.ts", "src", "test"]
+  "include": ["worker-configuration.d.ts", "src", "test"],
+  "exclude": ["src/client", "test/browser"]
 }

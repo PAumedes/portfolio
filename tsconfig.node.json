@@ -1,7 +1,9 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    // Node runs the scripts as they are, so their imports name the file.
+    "allowImportingTsExtensions": true
   },
-  "include": ["vitest.config.ts"]
+  "include": ["vitest.config.ts", "scripts/build-client.ts"]
 }

@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { openingOf, openingPhotos, uprightPhoto } from '../../src/domain/opening';
+import { LAYOUTS } from '../../src/domain/series';
+
+const tall = (name: string, homePosition: number | null = null) => ({
+  name,
+  homePosition,
+  width: 2,
+  height: 3,
+});
+const wide = (name: string, homePosition: number | null = null) => ({
+  name,
+  homePosition,
+  width: 3,
+  height: 2,
+});
+
+const names = (photos: readonly { name: string }[]) => photos.map(({ name }) => name);
+
+describe('openingPhotos', () => {
+  it.each(LAYOUTS)('shows the marked photos of a %s series in home order', (layout) => {
+    const photos = [tall('a', 2), tall('b'), wide('c', 0)];
+
+    expect(names(openingPhotos(layout, photos))).toEqual(['c', 'a']);
+  });
+
+  it.each(['cover', 'single'] as const)('opens an unmarked %s with its first photo', (layout) => {
+    expect(names(openingPhotos(layout, [wide('a'), tall('b'), tall('c')]))).toEqual(['a']);
+  });
+
+  it('opens an unmarked pair with its first two verticals', () => {
+    const photos = [wide('a'), tall('b'), wide('c'), tall('d'), tall('e')];
+
+    expect(names(openingPhotos('pair', photos))).toEqual(['b', 'd']);
+  });
+
+  it('opens an unmarked pair without verticals with its first photo', () => {
+    expect(names(openingPhotos('pair', [wide('a'), wide('b')]))).toEqual(['a']);
+  });
+
+  it('opens an unmarked framed series with its first two photos of any shape', () => {
+    expect(names(openingPhotos('framed', [wide('a'), tall('b'), tall('c')]))).toEqual(['a', 'b']);
+  });
+
+  it.each(LAYOUTS)('has nothing to show for a %s series without photos', (layout) => {
+    expect(openingPhotos(layout, [])).toEqual([]);
+  });
+});
+
+describe('openingOf', () => {
+  it('shows one photo of a cover or single series, however many are marked', () => {
+    const marked = [tall('a', 0), tall('b', 1)];
+
+    expect(names(openingOf('cover', marked)?.photos ?? [])).toEqual(['a']);
+    expect(names(openingOf('single', marked)?.photos ?? [])).toEqual(['a']);
+  });
+
+  it('shows a lone pair photo as a single', () => {
+    expect(openingOf('pair', [tall('a')])?.layout).toBe('single');
+  });
+
+  it('shows a single landscape as a cover, as it leaves no paper for a title', () => {
+    expect(openingOf('single', [wide('a')])?.layout).toBe('cover');
+    expect(openingOf('pair', [wide('a')])?.layout).toBe('cover');
+  });
+
+  it('is nothing without photos', () => {
+    expect(openingOf('framed', [])).toBeNull();
+  });
+});
+
+describe('uprightPhoto', () => {
+  it('is the first opening photo when it is vertical', () => {
+    const photos = [tall('a'), tall('b')];
+
+    expect(uprightPhoto([tall('b')], photos)?.name).toBe('b');
+  });
+
+  it('is else the first vertical of the series by position', () => {
+    const photos = [wide('a'), wide('b'), tall('c'), tall('d')];
+
+    expect(uprightPhoto([wide('a'), tall('d')], photos)?.name).toBe('c');
+  });
+
+  it('is else the landscape that opens the series', () => {
+    expect(uprightPhoto([wide('b')], [wide('a'), wide('b')])?.name).toBe('b');
+  });
+
+  it('is nothing without photos', () => {
+    expect(uprightPhoto<ReturnType<typeof tall>>([], [])).toBeUndefined();
+  });
+});

@@ -19,6 +19,9 @@ This is the one memorable thing. Everything around it stays quiet.
   - `single`: one photo standing on its paper, edges feathered into it.
   - `pair`: two verticals side by side.
   - `framed`: whole photos beside a flat paper, for busy locations with no plain backdrop.
+- A series title is never laid over a photo. Where photos reach the sides (`cover` and `pair` on wide screens), the footer leads with it. Only the name on a `cover` that opens the rack lies over its photo, and never over a face.
+- Upright screens (phones, tablets held upright) show one vertical photo per series, under a band of paper with the name or title.
+- Feathering is at the sides only: a top edge would fade hair.
 - Photos are sized by the available height. A face must never be cropped at the lips or eyes on a short laptop screen (check 1280 x 680).
 
 ## All work: the swatch wall
@@ -26,6 +29,7 @@ This is the one memorable thing. Everything around it stays quiet.
 - Every published photo is a tile. Verticals are 2:3; landscapes span two columns at 4:3. Five columns on desktop, two on phones.
 - About half the tiles start as plain paper with a name in ink; the others show the photo. Pointing at a tile, or focusing it, swaps the two.
 - Touch screens have no pointer: plain tiles develop as they scroll into view.
+- A plain tile that follows a plain one of the same paper starts developed. This goes by list order, not by which tiles touch on screen.
 
 ## Series page
 
