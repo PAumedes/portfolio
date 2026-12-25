@@ -17,10 +17,14 @@ beforeEach(async () => {
   id = valueOf(await seriesRepository(env.DB).create(series('Lilac')));
 });
 
-const post = (path: string, body?: BodyInit, type = 'image/jpeg') =>
+/** As a browser sends it: a body says its length. */
+const post = (path: string, body?: string | Uint8Array, type = 'image/jpeg') =>
   admin.request(`${ORIGIN}${path}`, {
     method: 'POST',
-    headers: { ...SIGNED, ...(body !== undefined && { 'Content-Type': type }) },
+    headers: {
+      ...SIGNED,
+      ...(body !== undefined && { 'Content-Type': type, 'Content-Length': String(body.length) }),
+    },
     ...(body !== undefined && { body }),
   });
 
@@ -155,6 +159,17 @@ describe('what an upload refuses', () => {
 
     expect(response.status).toBe(413);
     expect(await error(response)).toContain('20 MB');
+  });
+
+  it('a body that does not say its length', async () => {
+    const response = await admin.request(`${ORIGIN}/admin/series/${id}/photos`, {
+      method: 'POST',
+      headers: { ...SIGNED, 'Content-Type': 'image/jpeg' },
+      body: await picture(9, 9),
+    });
+
+    expect(response.status).toBe(411);
+    expect(await files()).toEqual([]);
   });
 
   it.each([

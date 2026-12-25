@@ -293,6 +293,7 @@ export const WORDS = {
   },
   upload: {
     notJpegType: 'Send a JPEG file.',
+    noLength: 'The file did not say its size. Try again.',
     tooLarge: 'The file is above 20 MB. Export it smaller and try again.',
     noSeries: 'This series does not exist any more.',
     noPhoto: 'The uploaded file is gone. Upload it again.',

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readLimited } from '../../src/admin/body';
+import { readDeclared, readLimited } from '../../src/admin/body';
 
 /** A request whose body arrives in `chunks`, saying whatever length it likes. */
 function sending(chunks: number[][], claimed?: number, pulled: () => void = () => undefined) {
@@ -47,5 +47,33 @@ describe('readLimited', () => {
 
     expect(await readLimited(sending([[1]], 6, pulled), 5)).toBeNull();
     expect(pulled).not.toHaveBeenCalled();
+  });
+});
+
+describe('readDeclared', () => {
+  it('gives the whole body as one, without reading it piece by piece', async () => {
+    const request = sending([[1, 2], [3]], 3);
+    const read = vi.spyOn(request, 'arrayBuffer');
+
+    expect(await readDeclared(request, 3)).toEqual(new Uint8Array([1, 2, 3]));
+    expect(read).toHaveBeenCalledOnce();
+  });
+
+  it('takes no body that does not say its length', async () => {
+    const pulled = vi.fn();
+
+    expect(await readDeclared(sending([[1]], undefined, pulled), 5)).toBe('unsized');
+    expect(pulled).not.toHaveBeenCalled();
+  });
+
+  it('does not read a body that says it is above the limit', async () => {
+    const pulled = vi.fn();
+
+    expect(await readDeclared(sending([[1]], 6, pulled), 5)).toBe('tooLarge');
+    expect(pulled).not.toHaveBeenCalled();
+  });
+
+  it('refuses a body that is longer than it said, and than the limit', async () => {
+    expect(await readDeclared(sending([[1, 2, 3, 4]], 2), 3)).toBe('tooLarge');
   });
 });

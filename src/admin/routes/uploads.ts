@@ -10,7 +10,7 @@ import { MAXIMUM_BYTES } from '../../domain/jpeg';
 import { createPhoto } from '../../domain/photo';
 import { widthsFor } from '../../domain/sizes';
 import type { Admin } from '../app';
-import { readLimited } from '../body';
+import { readDeclared } from '../body';
 import { contentType } from '../request';
 import { WORDS } from '../words';
 
@@ -30,8 +30,9 @@ export function addUploads(admin: Admin, { series, photos, store }: UploadServic
     if (!(await series.findById(Number(c.req.param('id'))))) {
       return c.json({ error: words.noSeries }, 404);
     }
-    const bytes = await readLimited(c.req.raw, MAXIMUM_BYTES);
-    if (!bytes) return c.json({ error: words.tooLarge }, 413);
+    const bytes = await readDeclared(c.req.raw, MAXIMUM_BYTES);
+    if (bytes === 'unsized') return c.json({ error: words.noLength }, 411);
+    if (bytes === 'tooLarge') return c.json({ error: words.tooLarge }, 413);
 
     const received = await store.receive(bytes);
     if (!received.ok) return c.json({ error: received.error }, 422);
