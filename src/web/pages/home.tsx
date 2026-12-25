@@ -8,6 +8,7 @@ import { htmlDocument } from '../document';
 import { photoLook } from '../looks';
 import { Nav, NAME_PARTS } from '../nav';
 import { Picture } from '../photo';
+import { homeSizes } from '../photo-sizes';
 import { seriesUrl } from '../urls';
 import type { SiteView } from '../view';
 import { NAME, WORDS } from '../words';
@@ -116,6 +117,7 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
             <Picture
               photo={photo}
               language={language}
+              sizes={homeSizes({ photo, layout, opening: photos, first })}
               className={theme.photo(photo)}
               // Only a photo that every screen shows can be asked for before the styles say.
               priority={

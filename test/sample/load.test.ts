@@ -78,11 +78,7 @@ describe('load', () => {
   it('gives back what the store warns about, by file', async () => {
     const adobe = async () => {
       const file = await picture(20, 30);
-      return join(
-        file.subarray(0, 2),
-        exif({ colourSpace: 2 }),
-        file.subarray(2),
-      );
+      return join(file.subarray(0, 2), exif({ colourSpace: 2 }), file.subarray(2));
     };
     const data = valueOf(parseManifest({ series: [sample('One')] }));
 

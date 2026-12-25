@@ -6,6 +6,7 @@ import { htmlDocument, pageTitle } from '../document';
 import { longPageLook, photoLook } from '../looks';
 import { SiteHeader } from '../nav';
 import { Picture } from '../photo';
+import { LEAD_SIZES, rowSizes } from '../photo-sizes';
 import type { SiteView } from '../view';
 import { WORDS } from '../words';
 
@@ -36,6 +37,7 @@ export function seriesPage(view: SiteView, series: StoredSeries, next: StoredSer
             <Picture
               photo={lead}
               language={language}
+              sizes={LEAD_SIZES}
               className={`lead ${theme.photo(lead)}`}
               priority="first"
             />
@@ -67,7 +69,12 @@ function PhotoRow(props: {
   return (
     <div class={`row row-${row.kind} ${own}`}>
       {row.photos.map((photo) => (
-        <Picture photo={photo} language={view.language} priority={first ? 'eager' : undefined} />
+        <Picture
+          photo={photo}
+          language={view.language}
+          sizes={rowSizes(row.kind)}
+          priority={first ? 'eager' : undefined}
+        />
       ))}
     </div>
   );
