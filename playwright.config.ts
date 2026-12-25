@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
+import { ADMIN_PORT } from './test/browser/admin-server';
 import { OPENINGS } from './test/browser/openings';
 
 /** A Chromium already on the machine, for where Playwright cannot download its own. */
@@ -20,6 +21,8 @@ const SAMPLE = '.wrangler/browser-tests/sample';
 /** Built by `npm run test:browser` once, so that the servers do not build it over each other. */
 const sample = (state: string) => `node build/sample.mjs --persist-to ${state}`;
 const EMPTY = '.wrangler/browser-tests/empty';
+/** The admin changes its data, so it has a server and data of its own. */
+const ADMIN = '.wrangler/browser-tests/admin';
 
 export default defineConfig({
   testDir: 'test/browser',
@@ -41,6 +44,12 @@ export default defineConfig({
       const state = `.wrangler/browser-tests/${slug}`;
       return server(port, state, `${sample(state)} --first ${slug}`);
     }),
+    {
+      command: `rm -rf ${ADMIN} && ${sample(ADMIN)} && node scripts/dev-admin.ts --port ${ADMIN_PORT} --persist-to ${ADMIN}`,
+      url: `http://127.0.0.1:${ADMIN_PORT}/health`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
     server(
       8789,
       EMPTY,

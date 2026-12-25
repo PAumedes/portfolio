@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "npm run build:client && wrangler dev",
+    "dev:admin": "npm run build:client && node scripts/dev-admin.ts",
     "build:client": "node scripts/build-client.ts",
     "build": "npm run build:client && wrangler deploy --dry-run --outdir dist",
     "lint": "npm run types && npm run build:client && eslint . --max-warnings 0",
