@@ -29,6 +29,10 @@ describe('contactOf', () => {
     '@invented.handle',
     'https://instagram.com/invented.handle',
     'https://www.instagram.com/invented.handle/',
+    'instagram.com/invented.handle',
+    'www.instagram.com/invented.handle/',
+    'https://www.instagram.com/invented.handle?igsh=abc123',
+    'https://www.instagram.com/invented.handle/?hl=es#top',
   ])('reads the handle from "%s"', (instagram) => {
     expect(contactOf(settings('', instagram)).instagram).toEqual({
       handle: 'invented.handle',
@@ -36,10 +40,15 @@ describe('contactOf', () => {
     });
   });
 
-  it.each(['javascript:alert(1)', 'https://evil.example/invented', 'two words', 'a/b'])(
-    'omits "%s", which is not an Instagram handle',
-    (instagram) => {
-      expect(contactOf(settings('', instagram)).instagram).toBeNull();
-    },
-  );
+  it.each([
+    'javascript:alert(1)',
+    'https://evil.example/invented',
+    'two words',
+    'a/b',
+    'instagram.com/p/abc123',
+    'instagram.com.evil.example/invented',
+    'invented?x=1',
+  ])('omits "%s", which is not an Instagram handle', (instagram) => {
+    expect(contactOf(settings('', instagram)).instagram).toBeNull();
+  });
 });

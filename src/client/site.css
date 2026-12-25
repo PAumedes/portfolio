@@ -230,6 +230,11 @@ img {
   transition: opacity 0.4s;
 }
 
+/* It keeps its place and its text; only the sign of a broken image goes. */
+img.failed {
+  opacity: 0 !important;
+}
+
 .photos img.late {
   opacity: 0;
 }
@@ -1091,6 +1096,14 @@ img {
 
   .prose .tagline {
     font-size: 1.25rem;
+  }
+}
+
+/* Forced colours would repaint every paper alike, and a phone shows no names on them. */
+@media (forced-colors: active) {
+  .roll {
+    border: 1px solid CanvasText;
+    forced-color-adjust: none;
   }
 }
 

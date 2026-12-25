@@ -11,6 +11,7 @@ const ENTRIES = {
   css: 'src/client/site.css',
   rack: 'src/client/rack.ts',
   wall: 'src/client/wall.ts',
+  photos: 'src/client/photos.ts',
   favicon: 'src/client/favicon.svg',
 };
 const OUTPUT = 'build/public/assets';

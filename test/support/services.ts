@@ -13,7 +13,14 @@ export function services(overrides: Partial<SiteServices> = {}): SiteServices {
     settings: {
       read: () => Promise.resolve({ about_es: '', about_en: '', email: '', instagram: '' }),
     },
-    assets: { css: '/a.css', font: '/a.woff2', favicon: '/a.svg', rack: '/r.js', wall: '/w.js' },
+    assets: {
+      css: '/a.css',
+      font: '/a.woff2',
+      favicon: '/a.svg',
+      rack: '/r.js',
+      wall: '/w.js',
+      photos: '/p.js',
+    },
     origin: 'https://example.com',
     ...overrides,
   };

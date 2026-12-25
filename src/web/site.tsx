@@ -15,7 +15,8 @@ import { messagePage } from './pages/message';
 import { personPage } from './pages/person';
 import { seriesPage } from './pages/series';
 import { workPage } from './pages/work';
-import { securityHeaders } from './security-headers';
+import { filePolicy, securityHeaders } from './security-headers';
+import { withoutTrailingSlash } from './trailing-slash';
 import { Theme } from './theme';
 import type { Assets, SiteView, View } from './view';
 import { WORDS, type Message, type Words } from './words';
@@ -37,7 +38,9 @@ type Page = ReturnType<typeof messagePage>;
 
 export function createSite(services: SiteServices): Site {
   const site: Site = new Hono();
+  site.use(filePolicy);
   site.use(securityHeaders);
+  site.use(withoutTrailingSlash);
 
   site.get('/health', async (c) => {
     const up = await services.databaseAnswers();

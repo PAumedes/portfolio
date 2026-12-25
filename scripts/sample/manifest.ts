@@ -65,7 +65,38 @@ function readSample(data: unknown): Sample {
   const people = [...names].map((name) =>
     must(createPerson({ name, url: addresses.get(name) ?? null }), 'manifest people'),
   );
+  refuseRepeats(series, people);
   return { people, series, settings: readSettings(manifest.settings ?? {}) };
+}
+
+/**
+ * What the database keeps unique, checked here because loading starts by clearing it: finding
+ * out halfway would leave it half filled.
+ */
+function refuseRepeats(series: readonly SampleSeries[], people: readonly Person[]): void {
+  const once = (values: readonly (string | number)[], complaint: string) => {
+    const repeated = values.find((value, index) => values.indexOf(value) !== index);
+    if (repeated !== undefined) throw new Invalid(`${complaint}: ${repeated}`);
+  };
+  once(
+    series.map((one) => one.series.slug),
+    'manifest series: the same address twice',
+  );
+  once(
+    people.map((person) => person.slug),
+    'manifest people: the same address for two names',
+  );
+  for (const [index, one] of series.entries()) {
+    const where = `series ${index + 1}`;
+    once(
+      one.credits.map(({ name, role }) => `${name} as ${role}`),
+      `${where}: a credit given twice`,
+    );
+    once(
+      one.photos.flatMap(({ details }) => details.homePosition ?? []),
+      `${where}: the same opening place twice`,
+    );
+  }
 }
 
 function readSeries(

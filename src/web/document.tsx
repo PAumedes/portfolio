@@ -54,6 +54,8 @@ export function htmlDocument(view: View, head: Head, body: { toString(): string 
               <meta property="og:url" content={url} />
             </>
           )}
+          {/* In the head, so it hears of photos that fail while the page is still arriving. */}
+          <script src={assets.photos}></script>
           {head.script && (
             <script src={head.script.src} defer={head.script.run === 'deferred'}></script>
           )}

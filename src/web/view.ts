@@ -9,6 +9,7 @@ export interface Assets {
   readonly favicon: string;
   readonly rack: string;
   readonly wall: string;
+  readonly photos: string;
 }
 
 /** What every page of one response is rendered with. */

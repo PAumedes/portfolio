@@ -1,3 +1,4 @@
+import type { MiddlewareHandler } from 'hono';
 import { NONCE, secureHeaders } from 'hono/secure-headers';
 
 const SELF = ["'self'"];
@@ -24,3 +25,15 @@ export const securityHeaders = secureHeaders({
   strictTransportSecurity: 'max-age=31536000',
   xFrameOptions: 'DENY',
 });
+
+/**
+ * A photo is not a page and loads nothing. Used before `securityHeaders`, so it has the last
+ * word; a missing photo is answered with a page, which keeps the policy of pages.
+ */
+export const filePolicy: MiddlewareHandler = async (c, next) => {
+  await next();
+  const isPage = c.res.headers.get('Content-Type')?.startsWith('text/html') ?? false;
+  if (c.req.path.startsWith('/photos/') && !isPage) {
+    c.res.headers.set('Content-Security-Policy', "default-src 'none'");
+  }
+};

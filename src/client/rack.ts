@@ -11,8 +11,9 @@ const sceneOf = (slug: string | undefined) => scenes.find((scene) => scene.datas
 const isPlain = (event: MouseEvent) =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
-if (document.readyState === 'complete') fetchNext();
-else window.addEventListener('load', fetchNext, { once: true });
+/** A drop and a little more, in milliseconds. */
+const DOUBLE_CLICK_GRACE = 1500;
+let droppedAt = -Infinity;
 
 for (const roll of rolls) {
   // Pointing at a segment, or reaching it with the keyboard, is about to choose it.
@@ -22,6 +23,11 @@ for (const roll of rolls) {
   roll.addEventListener('pointerenter', approach);
   roll.addEventListener('focus', approach);
   roll.addEventListener('click', (event) => {
+    // The second click of a double click is not a wish to follow the link of what it just chose.
+    if (event.detail > 1 && performance.now() - droppedAt < DOUBLE_CLICK_GRACE) {
+      event.preventDefault();
+      return;
+    }
     const scene = sceneOf(roll.dataset.roll);
     // The segment of the series on show leads to it.
     if (!scene || !isPlain(event) || roll.hasAttribute('aria-current')) return;
@@ -35,6 +41,17 @@ for (const roll of rolls) {
  */
 function pullDown(chosen: HTMLElement, roll: HTMLAnchorElement): void {
   const covered = scenes.find((scene) => scene.classList.contains('current'));
+  show(chosen, roll, covered);
+  // Reading the layout between the two changes lets the same paper drop again.
+  chosen.getBoundingClientRect();
+  chosen.classList.add('dropping');
+  droppedAt = performance.now();
+  // Kept with this entry of the history, for coming back to it. The address stays.
+  history.replaceState({ series: chosen.dataset.scene }, '');
+}
+
+/** Puts a paper on show, over `covered` if it is to fall over it. */
+function show(chosen: HTMLElement, roll: HTMLAnchorElement, covered?: HTMLElement): void {
   for (const scene of scenes) {
     scene.classList.toggle('current', scene === chosen);
     scene.classList.toggle('previous', scene === covered);
@@ -42,11 +59,16 @@ function pullDown(chosen: HTMLElement, roll: HTMLAnchorElement): void {
     scene.inert = scene !== chosen;
   }
   awaitPhotos(chosen);
-  // Reading the layout between the two changes lets the same paper drop again.
-  chosen.getBoundingClientRect();
-  chosen.classList.add('dropping');
   describe(chosen, roll);
   fetchNext();
+}
+
+/** The series that was open when the visitor left this page. */
+function restore(): void {
+  const { series } = (history.state ?? {}) as { series?: string };
+  const scene = sceneOf(series);
+  const roll = rolls.find((one) => one.dataset.roll === series);
+  if (scene && roll) show(scene, roll);
 }
 
 /** The photos of a scene that are for this screen. The others are not displayed. */
@@ -107,3 +129,8 @@ function describe(scene: HTMLElement, roll: HTMLAnchorElement): void {
   const announcement = document.querySelector('[data-announce]');
   if (announcement) announcement.textContent = scene.querySelector('h2')?.textContent ?? '';
 }
+
+// Last, once all that it calls is in place.
+restore();
+if (document.readyState === 'complete') fetchNext();
+else window.addEventListener('load', fetchNext, { once: true });

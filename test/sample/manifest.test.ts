@@ -56,6 +56,23 @@ describe('parseManifest', () => {
   });
 });
 
+describe('parseManifest, on what the database would refuse halfway through loading', () => {
+  const credit = (person: string) => ({ person, role: 'model' });
+  const marked = (home: number) => ({ ...photo, home });
+
+  it.each([
+    ['two series at one address', { series: [one, one] }],
+    [
+      'two people at one address',
+      manifest({ credits: [credit('Ada Invented'), credit('ada invented')] }),
+    ],
+    ['a credit given twice', manifest({ credits: [credit('Ada'), credit(' Ada ')] })],
+    ['two photos in one opening place', manifest({ photos: [marked(0), marked(0)] })],
+  ])('refuses %s', (_name, data) => {
+    expect(errorOf(parseManifest(data))).toMatch(/twice|same/);
+  });
+});
+
 describe('the built-in sample', () => {
   const { series, settings } = valueOf(parseManifest(BUILT_IN));
   const published = series.filter((one) => one.series.published);
