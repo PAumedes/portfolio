@@ -5,6 +5,7 @@ import { photoRepository } from '../../src/data/photos';
 import { seriesRepository } from '../../src/data/series';
 import { settingsRepository } from '../../src/data/settings';
 import { photoStore } from '../../src/media/photo-store';
+import { services } from './services';
 
 /**
  * The admin on the local database and bucket, open to the token `let me in`, unless told
@@ -13,7 +14,9 @@ import { photoStore } from '../../src/media/photo-store';
 export function adminServices(overrides: Partial<AdminServices> = {}): AdminServices {
   return {
     verify: (token) => Promise.resolve(token === OPEN),
-    assets: { adminCss: '/admin.css', font: '/a.woff2', favicon: '/a.svg' },
+    assets: { ...services().assets, adminCss: '/admin.css', previewCss: '/preview.css' },
+    origin: 'https://example.com',
+    file: (c) => c.notFound(),
     series: seriesRepository(env.DB),
     photos: photoRepository(env.DB),
     people: peopleRepository(env.DB),

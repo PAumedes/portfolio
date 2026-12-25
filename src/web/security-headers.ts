@@ -26,6 +26,9 @@ export const securityHeaders = secureHeaders({
   xFrameOptions: 'DENY',
 });
 
+/** Where photos are served: to the public, and to the admin. */
+const FILES = /^(\/admin\/files|\/photos)\//;
+
 /**
  * A photo is not a page and loads nothing. Used before `securityHeaders`, so it has the last
  * word; a missing photo is answered with a page, which keeps the policy of pages.
@@ -33,7 +36,7 @@ export const securityHeaders = secureHeaders({
 export const filePolicy: MiddlewareHandler = async (c, next) => {
   await next();
   const isPage = c.res.headers.get('Content-Type')?.startsWith('text/html') ?? false;
-  if (c.req.path.startsWith('/photos/') && !isPage) {
+  if (FILES.test(c.req.path) && !isPage) {
     c.res.headers.set('Content-Security-Policy', "default-src 'none'");
   }
 };

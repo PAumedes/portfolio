@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { photoRepository } from '../../src/data/photos';
 import { seriesRepository } from '../../src/data/series';
-import { photoRoute } from '../../src/media/photo-route';
+import { photoRoute, PUBLIC_CACHE } from '../../src/media/photo-route';
 import { photo, series } from '../support/builders';
 import { freshDatabase } from '../support/database';
 import { valueOf } from '../support/result';
@@ -85,7 +85,12 @@ describe('HEAD', () => {
     } as unknown as R2Bucket;
     const app = new Hono().get(
       '/photos/*',
-      photoRoute({ bucket: () => bucket, publishedWidth: () => Promise.resolve(2000) }),
+      photoRoute({
+        bucket: () => bucket,
+        widthOf: () => Promise.resolve(2000),
+        prefix: '/photos/',
+        cache: PUBLIC_CACHE,
+      }),
     );
 
     const response = await app.request('/photos/one/480.webp', { method: 'HEAD' });
@@ -103,7 +108,12 @@ describe('a file deleted while it is being served', () => {
     } as unknown as R2Bucket;
     const app = new Hono().get(
       '/photos/*',
-      photoRoute({ bucket: () => bucket, publishedWidth: () => Promise.resolve(2000) }),
+      photoRoute({
+        bucket: () => bucket,
+        widthOf: () => Promise.resolve(2000),
+        prefix: '/photos/',
+        cache: PUBLIC_CACHE,
+      }),
     );
 
     const response = await app.request('/photos/one/480.webp');

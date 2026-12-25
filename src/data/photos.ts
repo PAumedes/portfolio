@@ -12,6 +12,8 @@ export interface PhotoRepository {
   add(seriesId: number, photo: Photo): Promise<Result<number>>;
   findById(id: number): Promise<{ seriesId: number; photo: StoredPhoto } | null>;
   findByKey(storageKey: string): Promise<{ id: number; seriesId: number } | null>;
+  /** The width of the photo under this key, published or not. */
+  width(storageKey: string): Promise<number | null>;
   /** Those of `storageKeys` that a photo has. */
   usedKeys(storageKeys: readonly string[]): Promise<Set<string>>;
   /**
@@ -53,6 +55,13 @@ export function photoRepository(db: D1Database): PhotoRepository {
         .prepare('SELECT id, series_id AS seriesId FROM photo WHERE storage_key = ?')
         .bind(storageKey)
         .first<{ id: number; seriesId: number }>();
+    },
+
+    width(storageKey) {
+      return db
+        .prepare('SELECT width FROM photo WHERE storage_key = ?')
+        .bind(storageKey)
+        .first<number>('width');
     },
 
     async usedKeys(storageKeys) {

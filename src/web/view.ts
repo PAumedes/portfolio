@@ -1,3 +1,4 @@
+import type { Child } from 'hono/jsx';
 import type { Contact } from '../domain/contact';
 import type { Language } from '../domain/language';
 import type { Theme } from './theme';
@@ -24,6 +25,8 @@ export interface View {
   readonly nonce: string;
   readonly theme: Theme;
   readonly addresses: Addresses;
+  /** Set when a page is shown in the admin before it is on the site. */
+  readonly preview?: { readonly css: string; readonly bar: Child };
 }
 
 /** A view of a page that has the navigation. */

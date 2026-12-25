@@ -64,6 +64,11 @@ export const WORDS = {
     publishNeedsPhoto: 'A series needs at least one photo before it can be published.',
     order: 'The list has changed since this page was opened. Reload it and try again.',
   },
+  preview: {
+    heading: 'Preview',
+    back: 'Back to the editor',
+    noPhotos: 'No photos yet, so the home page leaves it out.',
+  },
   rack: {
     intro: 'These are the papers across the top of the home page, from left to right.',
     empty: 'No series is on the home page.',

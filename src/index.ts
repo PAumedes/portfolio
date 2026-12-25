@@ -8,10 +8,12 @@ import { peopleRepository } from './data/people';
 import { photoRepository } from './data/photos';
 import { seriesRepository } from './data/series';
 import { settingsRepository } from './data/settings';
-import { photoRoute } from './media/photo-route';
+import { photoRoute, PUBLIC_CACHE } from './media/photo-route';
 import { photoStore } from './media/photo-store';
 import { sweepLeftovers } from './media/sweep';
 import { createSite } from './web/site';
+
+const ORIGIN = 'https://patricioaumedes.ar';
 
 const site = createSite({
   databaseAnswers: () => databaseAnswers(env.DB),
@@ -19,20 +21,29 @@ const site = createSite({
   people: peopleRepository(env.DB),
   settings: settingsRepository(env.DB),
   assets,
-  origin: 'https://patricioaumedes.ar',
+  origin: ORIGIN,
 });
 
 site.get(
   '/photos/*',
   photoRoute({
     bucket: () => env.PHOTOS,
-    publishedWidth: (key) => photoRepository(env.DB).publishedWidth(key),
+    widthOf: (key) => photoRepository(env.DB).publishedWidth(key),
+    prefix: '/photos/',
+    cache: PUBLIC_CACHE,
   }),
 );
 
 const admin = createAdmin({
   verify: accessVerifier(() => ({ ...env })),
   assets,
+  origin: ORIGIN,
+  file: photoRoute({
+    bucket: () => env.PHOTOS,
+    widthOf: (key) => photoRepository(env.DB).width(key),
+    prefix: '/admin/files/',
+    cache: 'private, no-store',
+  }),
   series: seriesRepository(env.DB),
   photos: photoRepository(env.DB),
   people: peopleRepository(env.DB),
