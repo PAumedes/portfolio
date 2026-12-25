@@ -5,28 +5,29 @@ import { seriesRepository } from '../../src/data/series';
 import { settingsRepository } from '../../src/data/settings';
 import { createPhoto } from '../../src/domain/photo';
 import type { Result } from '../../src/domain/result';
-import type { Sample } from './manifest';
+import { widthsFor } from '../../src/domain/sizes';
+import { photoStore, type PhotoStore } from '../../src/media/photo-store';
+import type { Sample, SamplePhoto } from './manifest';
 
-export interface Image {
-  readonly bytes: Uint8Array;
-  readonly width: number;
-  readonly height: number;
-}
-
+/**
+ * Each photo goes in as it would from the admin: `image` gives the JPEG of a file, and the store
+ * cleans it and makes its sizes. Returns what the store warned about.
+ */
 export async function load(
   db: D1Database,
-  bucket: R2Bucket,
+  bindings: { bucket: R2Bucket; images: ImagesBinding },
   sample: Sample,
-  image: (file: string) => Promise<Image>,
-): Promise<void> {
-  await clear(db, bucket);
+  image: (file: string) => Promise<Uint8Array>,
+): Promise<string[]> {
+  await clear(db, bindings.bucket);
   const people = peopleRepository(db);
   const ids = new Map<string, number>();
   for (const person of sample.people) ids.set(person.name, value(await people.create(person)));
 
   const allSeries = seriesRepository(db);
   const photos = photoRepository(db);
-  let stored = 0;
+  const store = photoStore(bindings);
+  const warnings: string[] = [];
   for (const one of sample.series) {
     const id = value(await allSeries.create(one.series));
     value(
@@ -36,14 +37,20 @@ export async function load(
       ),
     );
     for (const { file, details } of one.photos) {
-      const { bytes, width, height } = await image(file);
-      // A new key for new contents, so a browser never shows the photo of an earlier sample.
-      const storageKey = `sample/${stored++}-${await fingerprint(bytes)}.jpg`;
-      await bucket.put(storageKey, bytes, { httpMetadata: { contentType: 'image/jpeg' } });
-      value(await photos.add(id, value(createPhoto({ ...details, storageKey, width, height }))));
+      const stored = await upload(store, await image(file), details);
+      warnings.push(...stored.warnings.map((warning) => `${file}: ${warning}`));
+      value(await photos.add(id, value(createPhoto(stored.photo))));
     }
   }
   await settingsRepository(db).write(sample.settings);
+  return warnings;
+}
+
+/** Stores a file and every size of it, under a new key, so no cache shows an earlier one. */
+async function upload(store: PhotoStore, bytes: Uint8Array, details: SamplePhoto['details']) {
+  const { key, width, height, warnings } = value(await store.receive(bytes));
+  for (const size of widthsFor(width)) value(await store.makeSize(key, size));
+  return { photo: { ...details, storageKey: key, width, height }, warnings };
 }
 
 async function clear(db: D1Database, bucket: R2Bucket): Promise<void> {
@@ -57,13 +64,6 @@ async function clear(db: D1Database, bucket: R2Bucket): Promise<void> {
     if (objects.length > 0) await bucket.delete(objects.map(({ key }) => key));
     more = truncated;
   }
-}
-
-async function fingerprint(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return [...new Uint8Array(digest.slice(0, 8))]
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
 }
 
 function value<T>(result: Result<T>): T {
