@@ -1,0 +1,75 @@
+import type { StoredSeries } from '../../data/rows';
+import { openingPhotos } from '../../domain/opening';
+import { photoUrl } from '../files';
+import { widthsFor } from '../../domain/sizes';
+import { Saved } from '../respond';
+import type { AdminView } from '../view';
+import { WORDS } from '../words';
+
+export function SeriesList(props: {
+  view: AdminView;
+  all: readonly StoredSeries[];
+  saved: string | undefined;
+}) {
+  const { view, all, saved } = props;
+  const words = WORDS.list;
+  return (
+    <main>
+      <h1>{words.heading}</h1>
+      <Saved when={saved === 'order'} />
+      {saved === 'deleted' && (
+        <p class="saved" role="status">
+          {words.deleted}
+        </p>
+      )}
+      <p>
+        <a class="button" href="/admin/series/new">
+          {words.create}
+        </a>
+      </p>
+      {all.length === 0 && <p>{words.none}</p>}
+      <ol class="strips" data-reorder="/admin/series/order">
+        {all.map((series) => (
+          <Strip view={view} series={series} />
+        ))}
+      </ol>
+    </main>
+  );
+}
+
+function Strip({ view, series }: { view: AdminView; series: StoredSeries }) {
+  const [cover] = openingPhotos(series.layout, series.photos);
+  const title = series.title.en;
+  const state = series.published ? WORDS.published : WORDS.draft;
+  return (
+    <li data-item={series.id}>
+      <a class={`strip ${view.theme.look(series)}`} href={`/admin/series/${series.id}`}>
+        {cover ? (
+          <img
+            class={view.theme.photo(cover)}
+            src={photoUrl(cover.storageKey, Math.min(...widthsFor(cover.width)))}
+            width={cover.width}
+            height={cover.height}
+            alt=""
+            loading="lazy"
+          />
+        ) : (
+          <span class="no-cover"></span>
+        )}
+        <span class="strip-title">{title}</span>
+        <span class="strip-about">
+          {WORDS.categories[series.category]} · {state} · {WORDS.photoCount(series.photos.length)}
+        </span>
+      </a>
+      <form class="moves" method="post" action="/admin/series/move">
+        <input type="hidden" name="id" value={String(series.id)} />
+        <button name="by" value="-1" aria-label={WORDS.ofThing(WORDS.moveUp, title)}>
+          {WORDS.moveUp}
+        </button>
+        <button name="by" value="1" aria-label={WORDS.ofThing(WORDS.moveDown, title)}>
+          {WORDS.moveDown}
+        </button>
+      </form>
+    </li>
+  );
+}

@@ -1,4 +1,11 @@
 /** Every fixed text of the admin. It is in English alone: the owner is its only reader. */
+import type { Role } from '../domain/credits';
+import type { CreditProblem } from '../domain/credit-rows';
+import type { PublishWarning } from '../domain/publish-warnings';
+import type { Category, Layout } from '../domain/series';
+
+const count = (number: number, one: string, many = `${one}s`) =>
+  `${number} ${number === 1 ? one : many}`;
 export const WORDS = {
   admin: 'Admin',
   navigation: 'Admin',
@@ -11,6 +18,149 @@ export const WORDS = {
   notFound: 'There is nothing at this address.',
   failed: 'Something went wrong. Nothing may have been saved. Try again.',
   forbidden: 'Forbidden',
+  saved: 'Saved',
+  categories: { beauty: 'Beauty', test: 'Model test', editorial: 'Editorial' } satisfies Record<
+    Category,
+    string
+  >,
+  roles: {
+    model: 'Model',
+    agency: 'Agency',
+    makeup: 'Makeup',
+    hair: 'Hair',
+    styling: 'Styling',
+    retouch: 'Retouch',
+  } satisfies Record<Role, string>,
+  draft: 'Draft',
+  published: 'Published',
+  photoCount: (number: number) => count(number, 'photo'),
+  seriesCount: (number: number) => count(number, 'series', 'series'),
+  moveUp: 'Move up',
+  moveDown: 'Move down',
+  ofThing: (action: string, thing: string) => `${action}: ${thing}`,
+  errors: {
+    title: 'Write the title.',
+    unsluggable: 'The Spanish title needs a letter or a number, to make an address from.',
+    slug: 'Use small letters, numbers and single hyphens, such as red-gloss.',
+    slugTaken: 'Another series already has this address.',
+    choice: 'Choose one of these.',
+    colour: 'A colour is written like #a3125f.',
+    positions: 'Positions go from 0 to 100, each at least as large as the one before.',
+    feather: 'A whole number from 0 to 30.',
+    credit: {
+      role: 'Choose one of these.',
+      name: 'This name needs a letter or a number.',
+      twice: 'This person is here twice for the same role.',
+    } satisfies Record<CreditProblem, string>,
+    publishNeedsPhoto: 'A series needs at least one photo before it can be published.',
+    order: 'The list has changed since this page was opened. Reload it and try again.',
+  },
+  list: {
+    heading: 'Series',
+    create: 'New series',
+    none: 'There are no series yet.',
+    deleted: 'The series is deleted.',
+  },
+  create: {
+    heading: 'New series',
+    intro: 'It starts as a draft on white paper. Nothing shows on the site until you publish it.',
+    submit: 'Create the series',
+  },
+  fields: {
+    titleEs: 'Title in Spanish',
+    titleEn: 'Title in English',
+    category: 'Category',
+    publication: 'Publication (optional)',
+    slug: 'Address',
+    slugHint: 'The end of the address of its page. Leave it empty to make one from the title.',
+    slugPublished:
+      'This series is published. If you change the address, old links will stop working.',
+  },
+  editor: {
+    sections: 'Sections of this series',
+    live: 'This series is published: it changes on the site as soon as you save.',
+    photos: 'Photos',
+    look: 'Look',
+    details: 'Details',
+    credits: 'Credits',
+    publish: 'Publish',
+    remove: 'Delete series',
+    saveLook: 'Save look',
+    saveDetails: 'Save details',
+    saveCredits: 'Save credits',
+  },
+  look: {
+    layout: 'Layout',
+    layouts: {
+      cover: ['Cover', 'One landscape photo fills the screen.'],
+      single: ['Single', 'One vertical photo stands on its paper, its sides fading into it.'],
+      pair: ['Pair', 'Two vertical photos side by side.'],
+      framed: [
+        'Framed',
+        'Whole photos beside a flat paper, for busy places with no plain backdrop.',
+      ],
+    } satisfies Record<Layout, [name: string, fits: string]>,
+    paper: 'Paper',
+    paperHint: 'The colour of the backdrop. More than one colour blends from each to the next.',
+    direction: 'The colours run',
+    directions: { vertical: 'Top to bottom', horizontal: 'Left to right' },
+    use: (number: number) => `Use colour ${number}`,
+    colour: (number: number) => `Colour ${number}`,
+    position: (number: number) => `Where colour ${number} is (0 to 100)`,
+    ink: 'Ink (the colour of the text)',
+    feather: 'Feather (0 to 30)',
+    featherHint:
+      'How much of each side of the photo fades into the paper, in percent of its width.',
+    legible: (ratio: string) => `Ink on this paper: ${ratio} to 1. Easy to read.`,
+    illegible: (ratio: string) =>
+      `Ink on this paper: ${ratio} to 1. Hard to read: aim for 4.5 or more. You can still save it.`,
+  },
+  credits: {
+    hint: 'Fill in a name to add a row. A name you have used before is the same person.',
+    role: (row: number) => `Role, row ${row}`,
+    name: (row: number) => `Name, row ${row}`,
+    remove: 'Remove',
+    rowThing: (row: number) => `row ${row}`,
+  },
+  publishing: {
+    warnings: 'Worth a look first',
+    none: 'Nothing left to check.',
+    preview: 'Preview',
+    previews: {
+      home: 'Home page, Spanish',
+      series: 'Series page, Spanish',
+      homeEn: 'Home page, English',
+      seriesEn: 'Series page, English',
+    },
+    publish: 'Publish',
+    unpublish: 'Unpublish',
+    unpublishHint: 'Unpublishing takes the series off the site. Nothing is deleted.',
+    warning: {
+      noPhotos: 'There are no photos yet. A series needs one to be published.',
+      coverNeedsLandscape: 'Cover is made for a landscape photo, and it opens with a vertical one.',
+      pairNeedsTwo: 'Pair needs two vertical photos. With one it shows as Single.',
+      pairNeedsVerticals: 'Pair is made for two vertical photos, and it opens with a landscape.',
+      framedNeedsTwo: 'Framed is made for two or more photos.',
+      singleShowsCover: 'Single opens with a landscape photo, so it will show as Cover.',
+      noVertical: 'There is no vertical photo, so phones will show a landscape.',
+      lowContrast: 'The ink is hard to read on the paper.',
+      lowContrastPhoto: 'The colours of one photo are hard to read.',
+      noAlt: 'There are photos without a description in both languages.',
+      noCredits: 'No credits.',
+      notOnHome: 'Not on the home page.',
+    } satisfies Record<PublishWarning, string>,
+    homeLink: 'Change the home page',
+  },
+  remove: {
+    link: 'Delete this series',
+    heading: (title: string) => `Delete “${title}”?`,
+    lose: 'This cannot be undone. You will lose:',
+    photos: (number: number) => `${count(number, 'photo')} and their files`,
+    credits: (number: number) => `${count(number, 'credit')} (the people stay in People)`,
+    page: (path: string) => `Its page at ${path}, and its texts, colours and layout`,
+    confirm: 'Delete the series',
+    keep: 'Keep it',
+  },
   upload: {
     notJpegType: 'Send a JPEG file.',
     tooLarge: 'The file is above 20 MB. Export it smaller and try again.',

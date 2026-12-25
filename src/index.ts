@@ -35,6 +35,7 @@ const admin = createAdmin({
   assets,
   series: seriesRepository(env.DB),
   photos: photoRepository(env.DB),
+  people: peopleRepository(env.DB),
   store: photoStore({ bucket: env.PHOTOS, images: env.IMAGES }),
 });
 

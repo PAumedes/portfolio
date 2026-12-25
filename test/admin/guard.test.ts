@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { accessVerifier } from '../../src/admin/access';
 import { createAdmin } from '../../src/admin/app';
 import { adminServices, OPEN, ORIGIN, routesOf, SIGNED } from '../support/admin';
 import { AUDIENCE, certsOf, issuer, TEAM } from '../support/access';
+import { freshDatabase } from '../support/database';
 
 const admin = createAdmin(adminServices());
 
@@ -105,6 +106,10 @@ describe('a change', () => {
 });
 
 describe('a signed in visitor', () => {
+  beforeEach(async () => {
+    await freshDatabase();
+  });
+
   it('gets the admin, with a way out', async () => {
     const response = await ask(admin, 'GET', '/admin', SIGNED);
 

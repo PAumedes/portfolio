@@ -1,4 +1,6 @@
-import type { Theme } from '../web/theme';
+import type { Context } from 'hono';
+import type { SecureHeadersVariables } from 'hono/secure-headers';
+import { Theme } from '../web/theme';
 
 /** The built files the admin asks for, from build/assets.json. */
 export interface AdminAssets {
@@ -14,3 +16,12 @@ export interface AdminView {
   readonly nonce: string;
   readonly theme: Theme;
 }
+
+export type AdminContext = Context<{ Variables: SecureHeadersVariables }>;
+
+export const viewOf = (c: AdminContext, assets: AdminAssets): AdminView => ({
+  path: c.req.path,
+  assets,
+  nonce: c.get('secureHeadersNonce') ?? '',
+  theme: new Theme(),
+});

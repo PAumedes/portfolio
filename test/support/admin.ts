@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import type { AdminServices } from '../../src/admin/app';
+import { peopleRepository } from '../../src/data/people';
 import { photoRepository } from '../../src/data/photos';
 import { seriesRepository } from '../../src/data/series';
 import { photoStore } from '../../src/media/photo-store';
@@ -14,6 +15,7 @@ export function adminServices(overrides: Partial<AdminServices> = {}): AdminServ
     assets: { adminCss: '/admin.css', font: '/a.woff2', favicon: '/a.svg' },
     series: seriesRepository(env.DB),
     photos: photoRepository(env.DB),
+    people: peopleRepository(env.DB),
     store: photoStore({ bucket: env.PHOTOS, images: env.IMAGES }),
     ...overrides,
   };
