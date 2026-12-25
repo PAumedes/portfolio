@@ -44,3 +44,11 @@ export async function newSeries(page: Page, title: string): Promise<string> {
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   return new URL(page.url()).pathname.split('/').at(-1) ?? '';
 }
+
+/** Makes a draft with one generated upright photo, and opens its editor. */
+export async function seriesWithPhoto(page: Page, title: string, photo?: Buffer): Promise<string> {
+  const id = await newSeries(page, title);
+  await upload(page, id, photo ?? (await picture(600, 900, '#f4d9e8')));
+  await page.reload();
+  return id;
+}

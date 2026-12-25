@@ -677,6 +677,71 @@ main.photo {
   max-width: 7rem;
 }
 
+.sample {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  padding: 1.5rem 1rem 0;
+}
+
+.sample[hidden],
+.suggest[hidden],
+.suggest .field[hidden] {
+  display: none;
+}
+
+.sample p {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.sample img {
+  max-height: 16rem;
+}
+
+.sample:not(:has(img)) {
+  padding-bottom: 1.5rem;
+}
+
+.suggest {
+  margin-bottom: 1.5rem;
+}
+
+.suggestions p {
+  margin: 0.75rem 0 0;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.swatches .paper-swatch {
+  flex-basis: 100%;
+  min-height: 6rem;
+  border-color: #d5d0ca;
+}
+
+.swatches .ink-swatch {
+  width: 4rem;
+  height: 4rem;
+  border-color: #d5d0ca;
+  padding: 0;
+  font-size: 1.75rem;
+  font-weight: 500;
+}
+
+.swatches button:focus-visible {
+  outline-color: #14110f;
+}
+
 /* Credits */
 
 .rows li {

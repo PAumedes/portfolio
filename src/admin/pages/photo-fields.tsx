@@ -9,6 +9,7 @@ import {
   TextField,
   type Form,
 } from '../fields';
+import { Contrast, smallestOf, Suggest } from '../look-helpers';
 import { PaperFields } from '../paper-fields';
 import { WORDS } from '../words';
 
@@ -20,6 +21,7 @@ const openingOptions = (place: number | null) =>
 
 export function PhotoFields(props: { form: Form; series: StoredSeries; photo: StoredPhoto }) {
   const { form, series, photo } = props;
+  const place = series.photos.findIndex(({ id }) => id === photo.id);
   const words = WORDS.photos;
   const ownColours = photo.paper !== null || photo.ink !== null;
   const folded = ['title_es', 'title_en', 'colour0', 'ink', 'paper', 'direction'];
@@ -64,6 +66,11 @@ export function PhotoFields(props: { form: Form; series: StoredSeries; photo: St
         />
         <Checkbox form={form} name="own_colours" label={words.ownColours} stored={ownColours} />
         <div class="own-colours">
+          <Suggest
+            id={form.idOf('from')}
+            photos={[{ url: smallestOf(photo), number: place + 1 }]}
+            chosen={place + 1}
+          />
           <PaperFields form={form} paper={photo.paper ?? series.paper} />
           <ColourField
             form={form}
@@ -71,6 +78,7 @@ export function PhotoFields(props: { form: Form; series: StoredSeries; photo: St
             label={WORDS.look.ink}
             stored={photo.ink ?? series.ink}
           />
+          <Contrast ink={photo.ink ?? series.ink} paper={photo.paper ?? series.paper} />
         </div>
       </details>
     </>

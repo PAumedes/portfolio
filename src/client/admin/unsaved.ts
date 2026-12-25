@@ -1,10 +1,8 @@
 /** Asks before a page is left with something on it that would be lost. */
+import { fieldsOf } from './dom';
 
 /** What a form would send, to tell whether it has changed. */
-const contents = (form: HTMLFormElement): string =>
-  JSON.stringify(
-    [...new FormData(form)].map(([name, value]) => [name, typeof value === 'string' ? value : '']),
-  );
+const contents = (form: HTMLFormElement): string => fieldsOf(form).toString();
 
 /** What the server sent back because it would not save it. */
 const refused = (form: HTMLFormElement) =>

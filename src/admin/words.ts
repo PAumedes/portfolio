@@ -214,6 +214,19 @@ export const WORDS = {
     rowThing: (row: number) => `person ${row}`,
     add: 'Add a person',
   },
+  suggest: {
+    from: 'Suggest colours from',
+    button: 'Suggest colours',
+    reading: 'Reading the photo\u2026',
+    paper: 'Use this paper',
+    ink: (colour: string) => `Use ink ${colour}`,
+    /** What a swatch of an ink shows, in that ink. */
+    specimen: 'Aa',
+    busy: 'The edges of this photo are too busy for a seamless paper. The Framed layout may suit it better.',
+    noInk: 'No colour can be read on every part of this paper. Choose the ink yourself.',
+    ready: 'Tap a paper or an ink to fill it in. Nothing is saved until you save.',
+    failed: 'The photo could not be read. Reload the page, sign in if asked, and try again.',
+  },
   publishing: {
     warnings: 'Worth a look first',
     none: 'Nothing left to check.',

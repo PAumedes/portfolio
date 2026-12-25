@@ -1,6 +1,7 @@
-import { legibility, shownContrast } from '../../../domain/paper';
+import { openingPhotos } from '../../../domain/opening';
 import { LAYOUTS, MAXIMUM_FEATHER, type Layout } from '../../../domain/series';
 import { ColourField, NumberField, Problem } from '../../fields';
+import { Contrast, smallestOf, Suggest } from '../../look-helpers';
 import { PaperFields } from '../../paper-fields';
 import { Saved } from '../../respond';
 import { WORDS } from '../../words';
@@ -10,8 +11,12 @@ export function LookSection({ state }: SectionProps) {
   const { series } = state;
   const form = formOfSection(state, 'look');
   const words = WORDS.look;
-  const { worstContrast, warning } = legibility(series.ink, series.paper);
-  const ratio = shownContrast(worstContrast);
+  const [cover] = openingPhotos(series.layout, series.photos);
+  const photos = series.photos.map((photo, place) => ({
+    url: smallestOf(photo),
+    number: place + 1,
+  }));
+  const opening = series.photos.findIndex(({ id }) => id === cover?.id) + 1;
   return (
     <section id="look" aria-labelledby="look-heading">
       <h2 id="look-heading">{WORDS.editor.look}</h2>
@@ -34,6 +39,7 @@ export function LookSection({ state }: SectionProps) {
           ))}
           <Problem form={form} name="layout" />
         </fieldset>
+        <Suggest id="look-from" photos={photos} chosen={opening} />
         <PaperFields form={form} paper={series.paper} />
         <ColourField form={form} name="ink" label={words.ink} stored={series.ink} />
         <div class="feather">
@@ -46,9 +52,11 @@ export function LookSection({ state }: SectionProps) {
             max={MAXIMUM_FEATHER}
           />
         </div>
-        <p class={warning ? 'contrast warning' : 'contrast'} data-contrast>
-          {(warning ? words.illegible : words.legible)(ratio)}
-        </p>
+        <Contrast ink={series.ink} paper={series.paper} />
+        <div class="sample" data-sample hidden>
+          <p>{series.title.en}</p>
+          {cover && <img src={smallestOf(cover)} alt="" />}
+        </div>
         <button class="primary">{WORDS.editor.saveLook}</button>
       </form>
     </section>
