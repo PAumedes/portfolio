@@ -1,7 +1,8 @@
 /** The people credited: their names, addresses and web links. */
 import type { PeopleRepository } from '../../data/people';
-import { createPerson, personKey } from '../../domain/person';
+import { personKey } from '../../domain/person';
 import { parseSlug } from '../../domain/slug';
+import { parseWebAddress } from '../../domain/web-address';
 import type { Admin } from '../app';
 import { Form, type Refused } from '../fields';
 import { PeopleList, PersonPage } from '../pages/people';
@@ -68,12 +69,11 @@ export function addPeoplePages(admin: Admin, { people, assets }: PeopleServices)
     else if (namesake) errors.name = WORDS.errors.namesake;
     const slug = parseSlug(typed);
     if (!slug.ok) errors.slug = WORDS.errors.slug;
-    // With a name and an address that will do, only the web link can be wrong.
-    const made = createPerson({ name: 'x', slug: 'x', url });
-    if (!made.ok) errors.url = WORDS.errors.url;
+    const link = parseWebAddress(url);
+    if (!link.ok) errors.url = WORDS.errors.url;
 
-    if (!slug.ok || !made.ok || errors.name) return page(c, { values, errors });
-    const written = await people.update(person.id, { name, slug: slug.value, url: made.value.url });
+    if (!slug.ok || !link.ok || errors.name) return page(c, { values, errors });
+    const written = await people.update(person.id, { name, slug: slug.value, url: link.value });
     // The one thing the database can refuse is an address that is taken.
     if (!written.ok) {
       return page(c, { values, errors: { slug: WORDS.errors.personSlugTaken } });
