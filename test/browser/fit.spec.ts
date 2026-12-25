@@ -42,9 +42,11 @@ for (const [width, height] of [
       expect(photo.height).toBeGreaterThanOrEqual(stage * 0.55 - 1);
       expect(photo.y).toBeGreaterThanOrEqual(band.y + band.height - 1);
       expect(titled.y + titled.height).toBeLessThanOrEqual(band.y + band.height + 1);
-      const lines = await heading.evaluate(
-        (element) => element.clientHeight / parseFloat(getComputedStyle(element).lineHeight),
-      );
+      const lines = await heading.evaluate((element) => {
+        const { lineHeight, paddingTop, paddingBottom } = getComputedStyle(element);
+        const text = element.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom);
+        return text / parseFloat(lineHeight);
+      });
       expect(lines).toBeLessThanOrEqual(3.1);
       await expect(scene(page, 'gloss').getByRole('heading')).toHaveText(title);
     });
@@ -117,3 +119,62 @@ for (const motion of ['no-preference', 'reduce'] as const) {
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   });
 }
+
+/**
+ * How far the ink of accented capitals and descenders would reach past any box that clips the
+ * element, in pixels; a letter cut off shows as a number above zero.
+ */
+const cutOff = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((element) => {
+    const text = 'ÁÉgjpqy';
+    element.textContent = text;
+    const style = getComputedStyle(element);
+    const context = document.createElement('canvas').getContext('2d');
+    if (!context) throw new Error('No canvas');
+    context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const ink = context.measureText(text);
+    // An empty inline block sits on the baseline of the line.
+    const probe = element.appendChild(document.createElement('span'));
+    probe.style.display = 'inline-block';
+    const baseline = probe.getBoundingClientRect().bottom;
+    probe.remove();
+
+    let worst = 0;
+    for (let box: Element | null = element; box && box !== document.body; box = box.parentElement) {
+      if (getComputedStyle(box).overflowY === 'visible') continue;
+      const { top, bottom } = box.getBoundingClientRect();
+      worst = Math.max(
+        worst,
+        top - (baseline - ink.actualBoundingBoxAscent),
+        baseline + ink.actualBoundingBoxDescent - bottom,
+      );
+    }
+    // Less than half a pixel does not show.
+    return worst < 0.5 ? 0 : worst;
+  });
+
+for (const [width, height, selector] of [
+  [390, 844, '.scene.current h2'],
+  [820, 1180, '.scene.current h2'],
+  [1440, 900, '[data-credits="lila"] .bar-title'],
+  [1440, 900, '[data-roll="lila"] span'],
+] as const) {
+  test(`at ${String(width)}x${String(height)}, no letter of ${selector} is cut`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    // Not the first paper: on a tablet that one has the name for its band.
+    if (selector.startsWith('.scene')) await roll(page, 'gloss').click();
+
+    expect(await cutOff(page, selector)).toBe(0);
+  });
+}
+
+test('no letter of a title on the wall is cut', async ({ page }) => {
+  await page.goto('/work');
+  await page.evaluate(() => document.fonts.ready);
+
+  expect(await cutOff(page, '.tile b >> nth=0')).toBe(0);
+});
