@@ -1,11 +1,11 @@
-import type { Language } from '../domain/language';
 import type { Photo } from '../domain/photo';
 import { widthsFor } from '../domain/sizes';
-import { photoUrl } from './urls';
+import type { Addresses } from './urls';
+import type { View } from './view';
 
 interface Props {
   readonly photo: Photo;
-  readonly language: Language;
+  readonly view: View;
   /** How wide the whole photo is drawn, from web/photo-sizes.ts. */
   readonly sizes: string;
   readonly className?: string;
@@ -17,17 +17,17 @@ interface Props {
 const PLAIN_WIDTH = 1200;
 
 /** The files of a photo: what `srcset` offers, and the one for what does not choose. */
-export function sourcesOf(photo: Photo) {
+export function sourcesOf(photo: Photo, addresses: Addresses) {
   const widths = widthsFor(photo.width);
   const plain = widths.findLast((width) => width <= PLAIN_WIDTH) ?? Math.min(...widths);
   return {
-    src: photoUrl(photo, plain),
-    srcset: widths.map((width) => `${photoUrl(photo, width)} ${width}w`).join(', '),
+    src: addresses.photo(photo, plain),
+    srcset: widths.map((width) => `${addresses.photo(photo, width)} ${width}w`).join(', '),
   };
 }
 
-export function Picture({ photo, language, sizes, className, priority }: Props) {
-  const { src, srcset } = sourcesOf(photo);
+export function Picture({ photo, view, sizes, className, priority }: Props) {
+  const { src, srcset } = sourcesOf(photo, view.addresses);
   return (
     <img
       class={className}
@@ -36,7 +36,7 @@ export function Picture({ photo, language, sizes, className, priority }: Props) 
       sizes={sizes}
       width={photo.width}
       height={photo.height}
-      alt={photo.alt[language]}
+      alt={photo.alt[view.language]}
       decoding="async"
       loading={priority ? 'eager' : 'lazy'}
       fetchpriority={priority === 'first' ? 'high' : undefined}

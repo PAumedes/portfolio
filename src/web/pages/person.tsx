@@ -7,7 +7,7 @@ import type { SiteView } from '../view';
 import { WORDS } from '../words';
 
 export function personPage(view: SiteView, person: StoredPerson, series: readonly StoredSeries[]) {
-  const { language, theme } = view;
+  const { language } = view;
   const words = WORDS[language];
 
   /** "Model, makeup": what this person did in one series. */
@@ -39,7 +39,7 @@ export function personPage(view: SiteView, person: StoredPerson, series: readonl
         <ul class="bands">
           {series.map((one) => (
             <li>
-              <SeriesBand series={one} language={language} theme={theme} className="appearance">
+              <SeriesBand series={one} view={view} className="appearance">
                 {part(one)}
               </SeriesBand>
             </li>

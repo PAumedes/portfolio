@@ -1,6 +1,7 @@
 import type { Contact } from '../domain/contact';
 import type { Language } from '../domain/language';
 import type { Theme } from './theme';
+import type { Addresses } from './urls';
 
 /** Where the built files are served, from build/assets.json. */
 export interface Assets {
@@ -22,6 +23,7 @@ export interface View {
   readonly assets: Assets;
   readonly nonce: string;
   readonly theme: Theme;
+  readonly addresses: Addresses;
 }
 
 /** A view of a page that has the navigation. */

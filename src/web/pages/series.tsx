@@ -36,7 +36,7 @@ export function seriesPage(view: SiteView, series: StoredSeries, next: StoredSer
           {lead && (
             <Picture
               photo={lead}
-              language={language}
+              view={view}
               sizes={LEAD_SIZES}
               className={`lead ${theme.photo(lead)}`}
               priority="first"
@@ -47,7 +47,7 @@ export function seriesPage(view: SiteView, series: StoredSeries, next: StoredSer
           <PhotoRow view={view} series={series} row={row} first={!lead && index === 0} />
         ))}
         {next && (
-          <SeriesBand series={next} language={language} theme={theme} className="next-series">
+          <SeriesBand series={next} view={view} className="next-series">
             {WORDS[language].nextSeries}
           </SeriesBand>
         )}
@@ -71,7 +71,7 @@ function PhotoRow(props: {
       {row.photos.map((photo) => (
         <Picture
           photo={photo}
-          language={view.language}
+          view={view}
           sizes={rowSizes(row.kind)}
           priority={first ? 'eager' : undefined}
         />
