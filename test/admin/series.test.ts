@@ -142,6 +142,18 @@ describe('a new series', () => {
     expect((await all().listAll()).map(({ slug }) => slug).sort()).toEqual(['lila', 'lila-2']);
   });
 
+  it('takes no title above 120 characters', async () => {
+    const response = await submit('/admin/series/new', {
+      title_es: 'a'.repeat(121),
+      title_en: 'b'.repeat(121),
+      category: 'beauty',
+    });
+
+    expect(response.status).toBe(422);
+    expect(textOf(await response.text())).toContain('At most 120 characters');
+    expect(await titles()).toEqual([]);
+  });
+
   it('gets an address of its own when the title is taken', async () => {
     await create('Gloss');
     await create('Gloss');
@@ -232,6 +244,25 @@ describe('details', () => {
       slug: 'lilac-two',
     });
     expect(textOf(await page(`/admin/series/${id}?saved=details`))).toContain('Saved');
+  });
+
+  it.each([
+    ['title_es', 120],
+    ['title_en', 120],
+    ['publication', 200],
+  ])('take, as %s, %i characters and no more', async (field, most) => {
+    const send = (length: number) =>
+      submit(`/admin/series/${id}/details`, {
+        ...details,
+        slug: 'lilac',
+        [field]: 'a'.repeat(length),
+      });
+
+    const refused = await send(most + 1);
+    expect(textOf(await refused.text())).toContain(
+      `At most ${most} characters. This has ${most + 1}.`,
+    );
+    expect((await send(most)).status).toBe(303);
   });
 
   it('make an address from the title when it is left empty', async () => {

@@ -38,6 +38,14 @@ describe('people', () => {
     expect(await people().findById(bo)).toMatchObject(fields);
   });
 
+  it('are stored with single spaces in their names, which tell no two apart', async () => {
+    await save({ name: ' Bo\u00a0\u00a0Renamed ' });
+    expect((await people().findById(bo))?.name).toBe('Bo Renamed');
+
+    const response = await save({ name: 'Ada\u00a0 Invented' });
+    expect(textOf(await response.text())).toContain('not merged');
+  });
+
   it('can lose the web link', async () => {
     await save({ url: ' ' });
 
@@ -51,6 +59,7 @@ describe('people', () => {
     [{ slug: 'Bo!' }, 'small letters'],
     [{ url: 'javascript:alert(1)' }, 'http://'],
     [{ url: 'example.com' }, 'http://'],
+    [{ name: 'a'.repeat(121) }, 'At most 120 characters. This has 121.'],
   ])('are refused for %o, keeping what was typed', async (change, message) => {
     const response = await save(change);
     const body = await response.text();

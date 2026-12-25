@@ -137,6 +137,22 @@ describe('saving a photo', () => {
     });
   });
 
+  it.each([
+    ['alt_es', 500],
+    ['alt_en', 500],
+    ['title_es', 120],
+    ['title_en', 120],
+  ])('takes, as %s, %i characters and no more', async (field, most) => {
+    const send = (length: number) =>
+      save(second, { title_es: 'Cerca', title_en: 'Close', [field]: 'a'.repeat(length) });
+
+    const refused = await send(most + 1);
+    expect(textOf(await refused.text())).toContain(
+      `At most ${most} characters. This has ${most + 1}.`,
+    );
+    expect((await send(most)).status).toBe(303);
+  });
+
   it('takes a title and colours of its own, and gives them up', async () => {
     await save(first, {
       title_es: 'Cerca',

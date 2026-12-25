@@ -6,6 +6,30 @@ const known = [person('Ada Invented'), person('Jose Invented')];
 const row = (role: string, name: string) => ({ role, name });
 
 describe('resolveCredits', () => {
+  it('takes any run of white space in a name as one space', () => {
+    const resolved = resolveCredits(
+      [
+        row('model', 'Ada\u00a0\u00a0Invented'),
+        row('hair', 'Bo \t  New'),
+        row('retouch', 'Bo\u202fNew'),
+      ],
+      known,
+    );
+
+    expect(resolved).toMatchObject({
+      ok: true,
+      newPeople: [{ name: 'Bo New', slug: 'bo-new' }],
+      credits: [{ slug: 'ada-invented' }, { slug: 'bo-new' }, { slug: 'bo-new' }],
+    });
+  });
+
+  it('refuses a name above 120 characters', () => {
+    const resolved = resolveCredits([row('model', 'a'.repeat(121))], known);
+
+    expect(resolved).toEqual({ ok: false, problem: 'long', row: 0 });
+    expect(resolveCredits([row('model', 'a'.repeat(120))], known).ok).toBe(true);
+  });
+
   it('uses a known person by name, however it is written, and keeps the order', () => {
     const resolved = resolveCredits(
       [row('makeup', '  ADA invented '), row('model', 'Ada Invented')],

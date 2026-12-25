@@ -1,9 +1,11 @@
 /** The about text in both languages, and the ways to get in touch. */
 import type { SettingsRepository } from '../../data/settings';
 import { contactOf } from '../../domain/contact';
+import { MOST_CHARACTERS } from '../../domain/limits';
 import { SETTING_KEYS, type Settings } from '../../domain/settings';
 import type { Admin } from '../app';
 import { Form, type Refused } from '../fields';
+import { checkLengths } from '../lengths';
 import { TextsPage } from '../pages/texts';
 import { formOf } from '../request';
 import { redirect, show } from '../respond';
@@ -40,6 +42,8 @@ export function addTextPages(admin: Admin, { settings, assets }: TextServices): 
     const contact = contactOf(typed);
     if (typed.email && !contact.email) errors.email = WORDS.errors.email;
     if (typed.instagram && !contact.instagram) errors.instagram = WORDS.errors.instagram;
+    const { about_es, about_en } = typed;
+    checkLengths(errors, MOST_CHARACTERS.about, { about_es, about_en });
     if (Object.keys(errors).length > 0) return page(c, { values, errors });
     await settings.write(typed);
     return redirect(c, '/admin/texts?saved=texts');

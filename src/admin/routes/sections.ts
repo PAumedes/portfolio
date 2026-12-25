@@ -2,9 +2,11 @@
 import type { StoredSeries } from '../../data/rows';
 import type { SeriesRepository } from '../../data/series';
 import { parseColour } from '../../domain/colour';
+import { MOST_CHARACTERS } from '../../domain/limits';
 import { createSeries, LAYOUTS, MAXIMUM_FEATHER, type SeriesInput } from '../../domain/series';
 import { parseSlug, slugFromName } from '../../domain/slug';
 import type { Admin } from '../app';
+import { checkLengths } from '../lengths';
 import { readPaper } from '../paper-fields';
 import { formOf } from '../request';
 import { WORDS } from '../words';
@@ -27,8 +29,9 @@ function detailsChange(values: URLSearchParams): Change {
   const typed = values.get('slug')?.trim() ?? '';
   const slug = typed ? parseSlug(typed) : slugFromName(title.es);
   if (!slug.ok && (typed || !errors.title_es)) errors.slug = WORDS.errors.slug;
+  const publication = values.get('publication')?.trim() ?? '';
+  checkLengths(errors, MOST_CHARACTERS.publication, { publication });
   if (!slug.ok || Object.keys(errors).length > 0) return { errors };
-  const publication = values.get('publication');
   return { changes: { title, category, slug: slug.value, publication } };
 }
 

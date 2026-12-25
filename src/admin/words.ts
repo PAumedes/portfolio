@@ -62,6 +62,7 @@ export const WORDS = {
     positions: 'Positions go from 0 to 100, each at least as large as the one before.',
     feather: 'A whole number from 0 to 30.',
     name: 'Write the name.',
+    tooLong: (most: number, has: number) => `At most ${most} characters. This has ${has}.`,
     namesake: 'Another person already has this name. Names are not merged.',
     personSlugTaken: 'Another person already has this address.',
     url: 'A web address starts with http:// or https://.',
@@ -73,6 +74,7 @@ export const WORDS = {
     credit: {
       role: 'Choose one of these.',
       name: 'This name needs a letter or a number.',
+      long: 'A name is at most 120 characters.',
       twice: 'This person is here twice for the same role.',
     } satisfies Record<CreditProblem, string>,
     publishNeedsPhoto: 'A series needs at least one photo before it can be published.',

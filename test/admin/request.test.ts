@@ -20,7 +20,8 @@ describe('a form', () => {
     const form = 'application/x-www-form-urlencoded';
 
     expect((await send(`about_es=${'a'.repeat(256 * 1024)}`, form)).status).toBe(413);
-    expect((await send(`about_es=${'a'.repeat(200 * 1024)}`, form)).status).toBe(303);
+    // In a field that nothing reads, which no limit of its own applies to.
+    expect((await send(`other=${'a'.repeat(200 * 1024)}`, form)).status).toBe(303);
   });
 
   it.each(['text/plain', 'application/json', 'multipart/form-data; boundary=x'])(

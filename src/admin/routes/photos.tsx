@@ -5,6 +5,7 @@ import type { SeriesRepository } from '../../data/series';
 import type { PhotoStore } from '../../media/photo-store';
 import { parseColour } from '../../domain/colour';
 import { createFocus } from '../../domain/focus';
+import { MOST_CHARACTERS } from '../../domain/limits';
 import { moved } from '../../domain/move';
 import { placeInOpening } from '../../domain/opening';
 import { createPhoto, type PhotoInput } from '../../domain/photo';
@@ -13,6 +14,7 @@ import type { Admin } from '../app';
 import { deleteFiles } from '../delete-files';
 import { readPaper } from '../paper-fields';
 import { Form, type Refused } from '../fields';
+import { checkLengths } from '../lengths';
 import { PhotoPage } from '../pages/photo';
 import { formOf, stepOf } from '../request';
 import { ordered, redirect, savedAt, show } from '../respond';
@@ -42,12 +44,15 @@ function photoChange(
   if (titled && !isComplete(title)) {
     errors[title.es ? 'title_en' : 'title_es'] = WORDS.errors.bothTitles;
   }
+  checkLengths(errors, MOST_CHARACTERS.title, { title_es: title.es, title_en: title.en });
+  const alt = { es: text('alt_es'), en: text('alt_en') };
+  checkLengths(errors, MOST_CHARACTERS.description, { alt_es: alt.es, alt_en: alt.en });
   const colours = values.has('own_colours') ? ownColours(values, errors) : NO_COLOURS;
   if (!focus.ok || !colours || Object.keys(errors).length > 0) return { errors };
 
   return {
     changes: {
-      alt: { es: text('alt_es'), en: text('alt_en') },
+      alt,
       focus: focus.value,
       startsDeveloped: values.has('developed'),
       title: titled ? title : null,

@@ -1,10 +1,12 @@
 /** The people credited: their names, addresses and web links. */
 import type { PeopleRepository } from '../../data/people';
-import { personKey } from '../../domain/person';
+import { MOST_CHARACTERS } from '../../domain/limits';
+import { cleanName, personKey } from '../../domain/person';
 import { parseSlug } from '../../domain/slug';
 import { parseWebAddress } from '../../domain/web-address';
 import type { Admin } from '../app';
 import { Form, type Refused } from '../fields';
+import { checkLengths } from '../lengths';
 import { PeopleList, PersonPage } from '../pages/people';
 import { formOf } from '../request';
 import { redirect, show } from '../respond';
@@ -58,7 +60,7 @@ export function addPeoplePages(admin: Admin, { people, assets }: PeopleServices)
     if (!person) return c.notFound();
     const values = await formOf(c);
     const text = (name: string) => values.get(name)?.trim() ?? '';
-    const [name, typed, url] = [text('name'), text('slug'), text('url')];
+    const [name, typed, url] = [cleanName(text('name')), text('slug'), text('url')];
     const errors: Record<string, string> = {};
 
     // A second person of the same name could not be told apart in a credit.
@@ -67,6 +69,7 @@ export function addPeoplePages(admin: Admin, { people, assets }: PeopleServices)
     );
     if (!name) errors.name = WORDS.errors.name;
     else if (namesake) errors.name = WORDS.errors.namesake;
+    checkLengths(errors, MOST_CHARACTERS.name, { name });
     const slug = parseSlug(typed);
     if (!slug.ok) errors.slug = WORDS.errors.slug;
     const link = parseWebAddress(url);

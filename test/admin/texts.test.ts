@@ -29,6 +29,16 @@ describe('the texts', () => {
     expect(valuesOf(await page('/admin/texts'), 'email')).toEqual(['hello@example.com']);
   });
 
+  it.each(['about_es', 'about_en'])('take 5000 characters of %s and no more', async (field) => {
+    // A browser sends each new line as two characters, which count as the one that was typed.
+    const text = (length: number) => `a\r\n${'b'.repeat(length - 2)}`;
+
+    const refused = await submit('/admin/texts', { ...fields, [field]: text(5001) });
+    expect(refused.status).toBe(422);
+    expect(textOf(await refused.text())).toContain('At most 5000 characters. This has 5001.');
+    expect((await submit('/admin/texts', { ...fields, [field]: text(5000) })).status).toBe(303);
+  });
+
   it('can all be empty, which hides them', async () => {
     await submit('/admin/texts', fields);
     await submit('/admin/texts', { about_es: '', about_en: '', email: '', instagram: ' ' });

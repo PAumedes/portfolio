@@ -1,6 +1,7 @@
 /** Credits as they are typed, a role and a name on each row. */
 import { parseRole, type Role } from './credits';
-import { createPerson, personKey, type Person } from './person';
+import { charactersIn, MOST_CHARACTERS } from './limits';
+import { cleanName, createPerson, personKey, type Person } from './person';
 import { slugFromName, withNumber, type Slug } from './slug';
 
 export interface CreditRow {
@@ -15,7 +16,7 @@ export interface NewCredits {
   readonly credits: readonly { readonly role: Role; readonly slug: Slug }[];
 }
 
-export type CreditProblem = 'role' | 'name' | 'twice';
+export type CreditProblem = 'role' | 'name' | 'long' | 'twice';
 
 export type Resolved =
   | ({ readonly ok: true } & NewCredits)
@@ -35,6 +36,10 @@ export function resolveCredits(rows: readonly CreditRow[], known: readonly Perso
     if (!name.trim()) continue;
     const role = parseRole(typed);
     if (!role.ok) return { ok: false, problem: 'role', row };
+
+    if (charactersIn(cleanName(name)) > MOST_CHARACTERS.name) {
+      return { ok: false, problem: 'long', row };
+    }
 
     let person = byName.get(personKey(name));
     if (!person) {

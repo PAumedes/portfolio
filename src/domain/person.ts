@@ -15,13 +15,18 @@ export interface PersonInput {
   readonly url?: string | null;
 }
 
-/** Two names that differ only in case, or in the space around them, are one name. */
+/** A name with one plain space wherever it has white space, of any kind and length, inside. */
+export function cleanName(name: string): string {
+  return name.replace(/\s+/g, ' ').trim();
+}
+
+/** Two names that differ only in case, or in their white space, are one name. */
 export function personKey(name: string): string {
-  return name.trim().normalize('NFC').toLocaleLowerCase('es');
+  return cleanName(name).normalize('NFC').toLocaleLowerCase('es');
 }
 
 export function createPerson(input: PersonInput): Result<Person> {
-  const name = input.name.trim();
+  const name = cleanName(input.name);
   if (!name) return fail('A person needs a name');
   const slug = givenSlugOr(input.slug, name);
   if (!slug.ok) return slug;
