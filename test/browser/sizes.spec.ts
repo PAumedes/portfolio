@@ -41,6 +41,25 @@ async function wrongFiles(page: Page, selector: string): Promise<string[]> {
   return wrong;
 }
 
+/** How much the page has moved under the reader, as the browser scores it. */
+const layoutShift = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        let score = 0;
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) score += (entry as unknown as Shift).value;
+        }).observe({ type: 'layout-shift', buffered: true });
+        setTimeout(() => {
+          resolve(score);
+        }, 300);
+      }),
+  );
+
+interface Shift {
+  readonly value: number;
+}
+
 for (const { name, viewport, deviceScaleFactor } of SCREENS) {
   test.describe(`on ${name}`, () => {
     test.use({ viewport, deviceScaleFactor, contextOptions: { reducedMotion: 'reduce' } });
@@ -67,6 +86,19 @@ for (const { name, viewport, deviceScaleFactor } of SCREENS) {
         expect(await wrongFiles(page, `[data-scene="${slug}"]`), slug).toEqual([]);
       }
     });
+
+    for (const path of ['/', '/work', '/series/lila', '/series/ciudad']) {
+      test(`${path} stays put as its photos arrive`, async ({ page }) => {
+        // Held back, so that they arrive after the page is laid out.
+        await page.route('**/photos/**', async (route) => {
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          await route.continue();
+        });
+        await page.goto(path, { waitUntil: 'networkidle' });
+
+        expect(await layoutShift(page)).toBeLessThan(0.01);
+      });
+    }
 
     for (const path of ['/work', '/series/lila', '/series/sastreria', '/series/ciudad']) {
       test(`${path} gets files large enough`, async ({ page }) => {
