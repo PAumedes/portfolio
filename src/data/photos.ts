@@ -1,16 +1,28 @@
+import type { Place } from '../domain/opening';
 import { serialisePaper } from '../domain/paper';
 import type { Photo } from '../domain/photo';
 import { fail, ok, type Result } from '../domain/result';
 import { reorder } from './order';
+import { toPhoto, type PhotoRow, type StoredPhoto } from './rows';
 import { noSeries, seriesExists } from './series-lookup';
-import { changingOne, expecting, insertedId } from './writes';
+import { expecting, insertedId } from './writes';
 
 export interface PhotoRepository {
   /** Adds the photo after the others of its series. */
   add(seriesId: number, photo: Photo): Promise<Result<number>>;
-  /** Changes everything about a photo except its file. */
-  update(id: number, photo: Photo): Promise<Result<null>>;
-  /** Returns the storage key of the file that is now unused. */
+  findById(id: number): Promise<{ seriesId: number; photo: StoredPhoto } | null>;
+  findByKey(storageKey: string): Promise<{ id: number; seriesId: number } | null>;
+  /** Those of `storageKeys` that a photo has. */
+  usedKeys(storageKeys: readonly string[]): Promise<Set<string>>;
+  /**
+   * Changes everything about a photo except its file, and in the same write the place in the
+   * opening of the `others` given.
+   */
+  update(id: number, photo: Photo, others?: readonly Place[]): Promise<Result<null>>;
+  /**
+   * Returns the storage key of the file that is now unused. A series left without photos is
+   * a draft again.
+   */
   delete(id: number): Promise<Result<string>>;
   reorder(seriesId: number, ids: readonly number[]): Promise<Result<null>>;
   /** The width of the photo under this key; null unless it is in a published series. */
@@ -25,6 +37,35 @@ export function photoRepository(db: D1Database): PhotoRepository {
   };
 
   return {
+    async findById(id) {
+      const row = await db
+        .prepare(
+          `SELECT p.*, s.slug AS series_slug FROM photo p JOIN series s ON s.id = p.series_id
+           WHERE p.id = ?`,
+        )
+        .bind(id)
+        .first<PhotoRow & { series_slug: string }>();
+      return row ? { seriesId: row.series_id, photo: toPhoto(row, row.series_slug) } : null;
+    },
+
+    findByKey(storageKey) {
+      return db
+        .prepare('SELECT id, series_id AS seriesId FROM photo WHERE storage_key = ?')
+        .bind(storageKey)
+        .first<{ id: number; seriesId: number }>();
+    },
+
+    async usedKeys(storageKeys) {
+      // One parameter, as a query takes no more than 100.
+      const { results } = await db
+        .prepare(
+          'SELECT storage_key FROM photo WHERE storage_key IN (SELECT value FROM json_each(?))',
+        )
+        .bind(JSON.stringify(storageKeys))
+        .all<{ storage_key: string }>();
+      return new Set(results.map((row) => row.storage_key));
+    },
+
     publishedWidth(storageKey) {
       return db
         .prepare(
@@ -56,7 +97,8 @@ export function photoRepository(db: D1Database): PhotoRepository {
       );
     },
 
-    update(id, photo) {
+    async update(id, photo, others = []) {
+      const move = db.prepare('UPDATE photo SET home_position = ? WHERE id = ?');
       const update = db
         .prepare(
           `UPDATE photo SET alt_es = ?, alt_en = ?, starts_developed = ?, title_es = ?,
@@ -64,15 +106,30 @@ export function photoRepository(db: D1Database): PhotoRepository {
            WHERE id = ? RETURNING id`,
         )
         .bind(...detailValues(photo), id);
-      return expecting(homeTaken, () => changingOne(update, missing(id)));
+      return expecting(homeTaken, async () => {
+        // The others leave their places first, as no two photos may share one even for a moment.
+        const results = await db.batch([
+          ...others.map((other) => move.bind(null, other.id)),
+          update,
+          ...others.map((other) => move.bind(other.homePosition, other.id)),
+        ]);
+        return results[others.length]?.results.length ? ok(null) : fail(missing(id));
+      });
     },
 
     async delete(id) {
-      const key = await db
-        .prepare('DELETE FROM photo WHERE id = ? RETURNING storage_key')
-        .bind(id)
-        .first<string>('storage_key');
-      return key === null ? fail(missing(id)) : ok(key);
+      const [, removed] = await db.batch<{ storage_key: string }>([
+        db
+          .prepare(
+            `UPDATE series SET published = 0
+             WHERE id = (SELECT series_id FROM photo WHERE id = ?1)
+               AND NOT EXISTS (SELECT 1 FROM photo WHERE series_id = series.id AND id <> ?1)`,
+          )
+          .bind(id),
+        db.prepare('DELETE FROM photo WHERE id = ? RETURNING storage_key').bind(id),
+      ]);
+      const key = removed?.results[0]?.storage_key;
+      return key === undefined ? fail(missing(id)) : ok(key);
     },
 
     async reorder(seriesId, ids) {

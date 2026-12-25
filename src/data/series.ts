@@ -1,3 +1,4 @@
+import type { NewCredits } from '../domain/credit-rows';
 import type { Role } from '../domain/credits';
 import { serialisePaper } from '../domain/paper';
 import { fail, ok, type Result } from '../domain/result';
@@ -21,6 +22,9 @@ export interface CreditEntry {
 }
 
 export interface SeriesRepository {
+  /** Drafts too, in the order set in the admin. */
+  listAll(): Promise<StoredSeries[]>;
+  findById(id: number): Promise<StoredSeries | null>;
   /** In the order set in the admin. */
   listPublished(): Promise<StoredSeries[]>;
   /** The published series of the home page rack, in rack order. */
@@ -34,12 +38,45 @@ export interface SeriesRepository {
   reorder(ids: readonly number[]): Promise<Result<null>>;
   /** Replaces all credits; the order given is the order shown. */
   setCredits(id: number, credits: readonly CreditEntry[]): Promise<Result<null>>;
+  /** The same with each person by address, creating the new ones. All or nothing. */
+  saveCredits(id: number, credits: NewCredits): Promise<Result<null>>;
+  /** Makes these the series of the home page rack, in this order, and no others. */
+  setRack(ids: readonly number[]): Promise<Result<null>>;
 }
 
 export function seriesRepository(db: D1Database): SeriesRepository {
   const taken = (series: Series) => `There is already a series at "${series.slug}"`;
 
+  /** Deletes the credits of a series, then runs `inserts`, with `before` ahead of both. */
+  const replaceCredits = async (
+    id: number,
+    inserts: readonly D1PreparedStatement[],
+    before: readonly D1PreparedStatement[] = [],
+  ): Promise<Result<null>> => {
+    if (!(await seriesExists(db, id))) return fail(noSeries(id));
+    const clear = db.prepare('DELETE FROM credit WHERE series_id = ?').bind(id);
+    return expecting(
+      {
+        'UNIQUE constraint failed': 'The same person is credited twice for one role',
+        'FOREIGN KEY constraint failed': 'A credited person does not exist',
+        // What an address that no person has comes to.
+        'NOT NULL constraint failed': 'A credited person does not exist',
+      },
+      async () => {
+        await db.batch([...before, clear, ...inserts]);
+        return ok(null);
+      },
+    );
+  };
+
   return {
+    listAll: () => readSeries(db, { where: '1' }),
+
+    async findById(id) {
+      const [found] = await readSeries(db, { where: 's.id = ?', params: [id] });
+      return found ?? null;
+    },
+
     listPublished: () => readSeries(db, { where: 's.published = 1' }),
 
     listRack: () =>
@@ -102,25 +139,41 @@ export function seriesRepository(db: D1Database): SeriesRepository {
 
     reorder: (ids) => reorder(db, { table: 'series' }, ids),
 
-    async setCredits(id, credits) {
-      if (!(await seriesExists(db, id))) return fail(noSeries(id));
+    setCredits(id, credits) {
       const insert = db.prepare(
         'INSERT INTO credit (series_id, person_id, role, position) VALUES (?, ?, ?, ?)',
       );
-      const statements = [
-        db.prepare('DELETE FROM credit WHERE series_id = ?').bind(id),
-        ...credits.map(({ personId, role }, position) => insert.bind(id, personId, role, position)),
-      ];
-      return expecting(
-        {
-          'UNIQUE constraint failed': 'The same person is credited twice for one role',
-          'FOREIGN KEY constraint failed': 'A credited person does not exist',
-        },
-        async () => {
-          await db.batch(statements);
-          return ok(null);
-        },
+      return replaceCredits(
+        id,
+        credits.map(({ personId, role }, position) => insert.bind(id, personId, role, position)),
       );
+    },
+
+    saveCredits(id, { newPeople, credits }) {
+      const person = db.prepare('INSERT INTO person (name, slug, url) VALUES (?, ?, ?)');
+      const insert = db.prepare(
+        `INSERT INTO credit (series_id, person_id, role, position)
+         VALUES (?, (SELECT id FROM person WHERE slug = ?), ?, ?)`,
+      );
+      return replaceCredits(
+        id,
+        credits.map(({ slug, role }, position) => insert.bind(id, slug, role, position)),
+        newPeople.map(({ name, slug, url }) => person.bind(name, slug, url)),
+      );
+    },
+
+    async setRack(ids) {
+      const { results } = await db.prepare('SELECT id FROM series').all<{ id: number }>();
+      const known = new Set(results.map((row) => row.id));
+      if (new Set(ids).size !== ids.length || !ids.every((id) => known.has(id))) {
+        return fail('The rack lists each of its series once');
+      }
+      const place = db.prepare('UPDATE series SET home_position = ? WHERE id = ?');
+      await db.batch([
+        db.prepare('UPDATE series SET home_position = NULL'),
+        ...ids.map((id, position) => place.bind(position, id)),
+      ]);
+      return ok(null);
     },
   };
 }
@@ -145,7 +198,7 @@ function columnValues(series: Series) {
 interface Selection {
   /** A condition on the series table, aliased `s`. Constant SQL; values go in `params`. */
   readonly where: string;
-  readonly params?: readonly string[];
+  readonly params?: readonly (string | number)[];
   readonly orderBy?: string;
 }
 

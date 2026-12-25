@@ -15,6 +15,11 @@ export interface PersonInput {
   readonly url?: string | null;
 }
 
+/** Two names that differ only in case, or in the space around them, are one name. */
+export function personKey(name: string): string {
+  return name.trim().normalize('NFC').toLocaleLowerCase('es');
+}
+
 export function createPerson(input: PersonInput): Result<Person> {
   const name = input.name.trim();
   if (!name) return fail('A person needs a name');
