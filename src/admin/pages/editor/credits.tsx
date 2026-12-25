@@ -88,6 +88,7 @@ function CreditRow(props: {
         name="name"
         label={<InRow label={words.name} row={row} />}
         stored={credit?.name ?? ''}
+        list="people"
       />
       <Problem form={fields} name="credit" />
       {credit && (

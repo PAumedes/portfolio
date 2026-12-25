@@ -420,6 +420,8 @@ describe('credits', () => {
     const body = await page(`/admin/series/${id}`);
 
     expect(body).toContain('<datalist id="people">');
+    const names = tags(body, 'input').filter((tag) => attribute(tag, 'name') === 'name');
+    expect(names.map((tag) => attribute(tag, 'list'))).toEqual(['people', 'people', 'people']);
     expect(body).toContain('<option value="Bo Invented">');
     expect(valuesOf(body, 'name')).toEqual(['Ada Invented', 'Bo Invented', '']);
     const labels = [...body.matchAll(/<label for="credits-\d-(?:role|name)">([\s\S]*?)<\/label>/g)];

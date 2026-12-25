@@ -92,11 +92,16 @@ function Labelled({ form, name, label, hint, children }: FieldProps & { children
   );
 }
 
-export function TextField(props: FieldProps & { stored: string; type?: string }) {
-  const { form, name, stored, type = 'text', hint } = props;
+export function TextField(props: FieldProps & { stored: string; type?: string; list?: string }) {
+  const { form, name, stored, type = 'text', hint, list } = props;
   return (
     <Labelled {...props}>
-      <input type={type} {...form.describing(name, hint)} value={form.text(name, stored)} />
+      <input
+        type={type}
+        list={list}
+        {...form.describing(name, hint)}
+        value={form.text(name, stored)}
+      />
     </Labelled>
   );
 }
