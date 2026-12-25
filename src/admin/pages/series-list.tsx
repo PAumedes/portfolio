@@ -3,6 +3,7 @@ import { openingPhotos } from '../../domain/opening';
 import { photoUrl } from '../files';
 import { widthsFor } from '../../domain/sizes';
 import { Saved } from '../respond';
+import { State } from '../state';
 import type { AdminView } from '../view';
 import { WORDS } from '../words';
 
@@ -15,7 +16,7 @@ export function SeriesList(props: {
   const { view, all, saved, refused } = props;
   const words = WORDS.list;
   return (
-    <main>
+    <main class="list">
       <h1>{words.heading}</h1>
       <Saved when={saved === 'order'} />
       {refused && (
@@ -46,7 +47,6 @@ export function SeriesList(props: {
 function Strip({ view, series }: { view: AdminView; series: StoredSeries }) {
   const [cover] = openingPhotos(series.layout, series.photos);
   const title = series.title.en;
-  const state = series.published ? WORDS.published : WORDS.draft;
   return (
     <li data-item={series.id}>
       <a class={`strip ${view.theme.look(series)}`} href={`/admin/series/${series.id}`}>
@@ -64,15 +64,16 @@ function Strip({ view, series }: { view: AdminView; series: StoredSeries }) {
         )}
         <span class="strip-title">{title}</span>
         <span class="strip-about">
-          {WORDS.categories[series.category]} · {state} · {WORDS.photoCount(series.photos.length)}
+          <span>{WORDS.categories[series.category]}</span> <State published={series.published} />{' '}
+          <span>{WORDS.photoCount(series.photos.length)}</span>
         </span>
       </a>
       <form class="moves" method="post" action="/admin/series/move">
         <input type="hidden" name="id" value={String(series.id)} />
-        <button name="by" value="-1" aria-label={WORDS.ofThing(WORDS.moveUp, title)}>
+        <button name="by" value="-1" aria-label={WORDS.moveUpOf(title)}>
           {WORDS.moveUp}
         </button>
-        <button name="by" value="1" aria-label={WORDS.ofThing(WORDS.moveDown, title)}>
+        <button name="by" value="1" aria-label={WORDS.moveDownOf(title)}>
           {WORDS.moveDown}
         </button>
       </form>

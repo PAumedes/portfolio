@@ -170,6 +170,28 @@ test.describe('by keyboard alone', () => {
   });
 });
 
+test('the buttons of a strip stand at the end of its row on a desktop', async ({ page }) => {
+  for (const address of ['/admin', '/admin/home']) {
+    await page.goto(address);
+    const row = page.locator('.strips li').first();
+    const strip = await row.locator('.strip').boundingBox();
+    const moves = await row.locator('.moves').boundingBox();
+    if (!strip || !moves) throw new Error('Nothing to measure');
+
+    expect(moves.x, address).toBeGreaterThanOrEqual(strip.x + strip.width);
+    expect(moves.y, address).toBeGreaterThanOrEqual(strip.y);
+    expect(moves.y + moves.height, address).toBeLessThanOrEqual(strip.y + strip.height);
+  }
+});
+
+test('the menu of a series stays at the top of a desktop', async ({ page }) => {
+  await page.goto('/admin/series/1');
+  await page.locator('#publish').scrollIntoViewIfNeeded();
+  const box = await page.getByRole('navigation', { name: 'Sections of this series' }).boundingBox();
+
+  expect(box?.y).toBe(0);
+});
+
 /** Every page of the admin, on the sample's series and one of its people. */
 const PAGES = [
   '/admin',

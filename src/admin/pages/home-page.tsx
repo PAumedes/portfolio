@@ -1,5 +1,6 @@
 import type { StoredSeries } from '../../data/rows';
 import { Saved } from '../respond';
+import { State } from '../state';
 import type { AdminView } from '../view';
 import { WORDS } from '../words';
 
@@ -16,7 +17,7 @@ export function HomePage(props: {
   const { view, rack, others, saved, refused } = props;
   const words = WORDS.rack;
   return (
-    <main>
+    <main class="list">
       <h1>{WORDS.homePage}</h1>
       <Saved when={saved === 'rack'} />
       {refused && (
@@ -58,19 +59,19 @@ function Entry({ view, series }: { view: AdminView; series: StoredSeries }) {
         <span class="strip-title">{title}</span>
         {!series.published && (
           <span class="strip-about">
-            {WORDS.draft}: {words.onceShown}
+            <State published={false} /> <span>{words.onceShown}</span>
           </span>
         )}
       </a>
       <form class="moves" method="post" action="/admin/home/move">
         <input type="hidden" name="id" value={String(series.id)} />
-        <button name="by" value="-1" aria-label={WORDS.ofThing(WORDS.moveUp, title)}>
+        <button name="by" value="-1" aria-label={WORDS.moveUpOf(title)}>
           {WORDS.moveUp}
         </button>
-        <button name="by" value="1" aria-label={WORDS.ofThing(WORDS.moveDown, title)}>
+        <button name="by" value="1" aria-label={WORDS.moveDownOf(title)}>
           {WORDS.moveDown}
         </button>
-        <button formaction="/admin/home/remove" aria-label={WORDS.ofThing(words.remove, title)}>
+        <button formaction="/admin/home/remove" aria-label={words.removeOf(title)}>
           {words.remove}
         </button>
       </form>

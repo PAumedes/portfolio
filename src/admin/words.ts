@@ -37,6 +37,9 @@ export const WORDS = {
   seriesCount: (number: number) => count(number, 'series', 'series'),
   moveUp: 'Move up',
   moveDown: 'Move down',
+  /** The names of the buttons for a thing with a name of its own, which the page shows short. */
+  moveUpOf: (thing: string) => `Move ${thing} up`,
+  moveDownOf: (thing: string) => `Move ${thing} down`,
   ofThing: (action: string, thing: string) => `${action}: ${thing}`,
   errors: {
     title: 'Write the title.',
@@ -76,6 +79,7 @@ export const WORDS = {
       `${number} series make the papers thin and hard to tell apart. Nine or fewer works best.`,
     onceShown: 'shows once published',
     remove: 'Remove',
+    removeOf: (thing: string) => `Remove ${thing}`,
     addLabel: 'Add a series',
     add: 'Add',
   },

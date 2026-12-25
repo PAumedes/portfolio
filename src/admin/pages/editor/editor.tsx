@@ -1,6 +1,7 @@
 /** The editor of a series: its sections, one after another, each saved by itself. */
 import type { StoredSeries } from '../../../data/rows';
 import { Form, type Refused } from '../../fields';
+import { State } from '../../state';
 import type { AdminView } from '../../view';
 import { WORDS } from '../../words';
 import { CreditsSection } from './credits';
@@ -43,7 +44,9 @@ export function Editor({ view, state }: SectionProps) {
     <main class="editor">
       <header class={`head ${view.theme.look(series)}`} data-head>
         <h1>{series.title.en}</h1>
-        <p>{series.published ? WORDS.published : WORDS.draft}</p>
+        <p>
+          <State published={series.published} />
+        </p>
         {series.published && <p>{words.live}</p>}
       </header>
       <nav class="sections" aria-label={words.sections}>

@@ -45,12 +45,24 @@ describe('the list of series', () => {
     const body = await page('/admin');
     const text = textOf(body);
 
-    expect(text).toMatch(/Lilac Beauty · Draft · 1 photo/);
-    expect(text).toMatch(/Shown Editorial · Published · 0 photos/);
+    expect(text).toMatch(/Lilac Beauty Draft 1 photo/);
+    expect(text).toMatch(/Shown Editorial Published 0 photos/);
+    expect(textOf(body.slice(body.indexOf('<main')))).not.toContain('\u00b7');
+    // A draft stands out by more than its word.
+    expect(body.match(/class="draft"/g)).toHaveLength(1);
     expect(body).toContain('src="/admin/files/one/480.webp"');
     expect(body).toMatch(/\.t\d+\{background:#fde9fb;color:#a3125f\}/);
     expect(body).toContain('href="/admin/series/new"');
     expect(body).not.toMatch(/ style="/);
+  });
+
+  it('names each button of a move after its series', async () => {
+    await add('Lilac');
+    await add('Gloss');
+
+    const names = tags(await page('/admin'), 'button').map((tag) => attribute(tag, 'aria-label'));
+
+    expect(names).toEqual(['Move Lilac up', 'Move Lilac down', 'Move Gloss up', 'Move Gloss down']);
   });
 
   it('moves a series up and down', async () => {

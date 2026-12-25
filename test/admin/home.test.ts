@@ -28,6 +28,10 @@ describe('the home page', () => {
 
     expect(text.indexOf('A')).toBeLessThan(text.indexOf('B Draft'));
     expect(text).toContain('shows once published');
+    expect(body.match(/class="draft"/g)).toHaveLength(1);
+    for (const name of ['Move A up', 'Move A down', 'Remove A', 'Move B up']) {
+      expect(body).toContain(`aria-label="${name}"`);
+    }
     expect(body).toContain('<option value="3">C</option>');
     expect(body).not.toContain('<option value="1">');
     expect(text).not.toContain('thin');
