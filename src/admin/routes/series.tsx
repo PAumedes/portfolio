@@ -54,7 +54,7 @@ function addList(admin: Admin, { series, assets }: SeriesServices): void {
       c,
       assets,
       WORDS.list.heading,
-      (view) => <SeriesList view={view} all={all} saved={saved} />,
+      (view) => <SeriesList view={view} all={all} saved={saved} refused={status === 422} />,
       status,
     );
   };

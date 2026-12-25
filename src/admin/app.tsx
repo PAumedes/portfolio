@@ -45,6 +45,9 @@ export interface AdminServices
 
 export type Admin = Hono<{ Variables: SecureHeadersVariables }>;
 
+/** The addresses of the steps of an upload. */
+const UPLOAD = /^\/admin\/(photos\/[\w-]+\/(sizes\/\d+|discard)|series\/\d+\/photos(\/[\w-]+)?)$/;
+
 export function createAdmin(services: AdminServices): Admin {
   const admin: Admin = new Hono();
   admin.use(unlisted);
@@ -80,6 +83,8 @@ export function createAdmin(services: AdminServices): Admin {
   admin.onError((error, c) => {
     if (error instanceof HTTPException) return error.getResponse();
     console.error(error);
+    // The script of an upload reads JSON, whatever became of its request.
+    if (UPLOAD.test(c.req.path)) return c.json({ error: WORDS.failed }, 500);
     return message(c, WORDS.failed, 500);
   });
 

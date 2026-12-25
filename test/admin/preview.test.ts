@@ -70,7 +70,7 @@ describe('the files of the admin', () => {
   it('include those of a draft, kept by no cache, loading nothing', async () => {
     const response = await get('/admin/files/secret/480.webp', true);
 
-    expect(await response.text()).toBe('Secret bytes');
+    expect(new TextDecoder().decode(await response.arrayBuffer())).toBe('Secret bytes');
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     expect(response.headers.get('Content-Security-Policy')).toBe("default-src 'none'");
     expect(response.headers.get('X-Robots-Tag')).toBe('noindex');

@@ -10,13 +10,19 @@ export function SeriesList(props: {
   view: AdminView;
   all: readonly StoredSeries[];
   saved: string | undefined;
+  refused?: boolean;
 }) {
-  const { view, all, saved } = props;
+  const { view, all, saved, refused } = props;
   const words = WORDS.list;
   return (
     <main>
       <h1>{words.heading}</h1>
       <Saved when={saved === 'order'} />
+      {refused && (
+        <p class="error" role="alert">
+          {WORDS.errors.order}
+        </p>
+      )}
       {saved === 'deleted' && (
         <p class="saved" role="status">
           {words.deleted}

@@ -32,7 +32,9 @@ export function addHomePages(admin: Admin, { series, assets }: HomeServices): vo
       c,
       assets,
       WORDS.homePage,
-      (view) => <HomePage view={view} rack={rack} others={others} saved={saved} />,
+      (view) => (
+        <HomePage view={view} rack={rack} others={others} saved={saved} refused={status === 422} />
+      ),
       status,
     );
   };

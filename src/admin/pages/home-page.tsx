@@ -11,13 +11,19 @@ export function HomePage(props: {
   rack: readonly StoredSeries[];
   others: readonly StoredSeries[];
   saved: string | undefined;
+  refused?: boolean;
 }) {
-  const { view, rack, others, saved } = props;
+  const { view, rack, others, saved, refused } = props;
   const words = WORDS.rack;
   return (
     <main>
       <h1>{WORDS.homePage}</h1>
       <Saved when={saved === 'rack'} />
+      {refused && (
+        <p class="error" role="alert">
+          {WORDS.errors.order}
+        </p>
+      )}
       <p>{words.intro}</p>
       {rack.length > COMFORTABLE && <p class="warning">{words.thin(rack.length)}</p>}
       {rack.length === 0 && <p>{words.empty}</p>}
