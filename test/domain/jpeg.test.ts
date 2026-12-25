@@ -1,0 +1,233 @@
+import { describe, expect, it } from 'vitest';
+import { readJpeg } from '../../src/domain/jpeg';
+import {
+  EOI,
+  SOI,
+  exif,
+  frame,
+  iccProfile,
+  iccSegments,
+  jfif,
+  join,
+  jpeg,
+  scan,
+  segment,
+} from '../support/jpeg';
+import { errorOf, valueOf } from '../support/result';
+
+const cleaned = (file: Uint8Array) => join(...valueOf(readJpeg(file)).pieces);
+const text = (file: Uint8Array) => String.fromCharCode(...file);
+
+describe('what a JPEG says about itself', () => {
+  it('has a size and, with no EXIF, is upright', () => {
+    expect(valueOf(readJpeg(jpeg()))).toMatchObject({
+      width: 3000,
+      height: 2000,
+      orientation: 1,
+      profile: null,
+      warnings: [],
+    });
+  });
+
+  it.each([1, 2, 3, 4])('keeps its size under orientation %i', (orientation) => {
+    expect(valueOf(readJpeg(jpeg(exif({ orientation }))))).toMatchObject({
+      width: 3000,
+      height: 2000,
+      orientation,
+    });
+  });
+
+  it.each([5, 6, 7, 8])('swaps its sides under orientation %i', (orientation) => {
+    expect(valueOf(readJpeg(jpeg(exif({ orientation, littleEndian: true }))))).toMatchObject({
+      width: 2000,
+      height: 3000,
+      orientation,
+    });
+  });
+
+  it.each([0, 9, 65535])('treats an orientation of %i as upright', (orientation) => {
+    expect(valueOf(readJpeg(jpeg(exif({ orientation })))).orientation).toBe(1);
+  });
+
+  it.each([2, 4] as const)('names a profile of version %i, in one part or several', (version) => {
+    for (const parts of [1, 3]) {
+      const file = jpeg(...iccSegments(iccProfile('sRGB IEC61966-2.1', version), parts));
+
+      expect(valueOf(readJpeg(file))).toMatchObject({
+        profile: 'sRGB IEC61966-2.1',
+        warnings: [],
+      });
+    }
+  });
+
+  it('warns about a profile that is not sRGB', () => {
+    const { profile, warnings } = valueOf(
+      readJpeg(jpeg(...iccSegments(iccProfile('Adobe RGB (1998)')))),
+    );
+
+    expect(profile).toBe('Adobe RGB (1998)');
+    expect(warnings).toEqual([expect.stringContaining('Export as sRGB')]);
+  });
+
+  it('warns about a profile it cannot read the name of', () => {
+    const { profile, warnings } = valueOf(
+      readJpeg(jpeg(...iccSegments(new Uint8Array([1, 2, 3])))),
+    );
+
+    expect(profile).toBe('unnamed');
+    expect(warnings).toHaveLength(1);
+  });
+
+  it.each([
+    ['colour space 2', { colourSpace: 2 }],
+    ['the interoperability index R03', { colourSpace: 0xffff, interoperability: 'R03' }],
+  ])('warns of Adobe RGB from %s with no profile', (_name, tags) => {
+    expect(valueOf(readJpeg(jpeg(exif(tags)))).warnings).toEqual([
+      expect.stringContaining('Adobe RGB'),
+    ]);
+  });
+
+  it('does not warn of Adobe RGB where an sRGB profile says otherwise', () => {
+    const file = jpeg(exif({ colourSpace: 2 }), ...iccSegments(iccProfile('sRGB')));
+
+    expect(valueOf(readJpeg(file)).warnings).toEqual([]);
+  });
+});
+
+describe('the cleaned file', () => {
+  const profile = iccSegments(iccProfile('sRGB'), 2);
+  const adobe = segment(0xee, 'Adobe', [0, 100, 0, 0, 0, 0, 1]);
+
+  const dirty = join(
+    SOI,
+    jfif(),
+    segment(0xe0, 'JFXX\0', [0x10], 'JFXX-THUMBNAIL'),
+    exif({ orientation: 6 }),
+    segment(0xe1, 'http://ns.adobe.com/xap/1.0/\0', 'XMP-SECRET'),
+    segment(0xed, 'Photoshop 3.0\0', 'IPTC-SECRET'),
+    segment(0xfe, 'COMMENT-SECRET'),
+    segment(0xe2, 'MPF\0', 'MPF-SECRET'),
+    ...profile,
+    adobe,
+    segment(0xec, 'DUCKY-SECRET'),
+    segment(0xf7, 'EXTENSION-SECRET'),
+    frame(3000, 2000, 3, 0xc2),
+    scan(),
+    segment(0xfe, 'BETWEEN-SCANS-SECRET'),
+    segment(0xc4, [0, 1, 2]),
+    [0xff],
+    scan([0x77, 0xff, 0xff]),
+    EOI,
+    'TRAILING-SECRET',
+    SOI,
+    'APPENDED-PREVIEW',
+    EOI,
+  );
+
+  it('keeps the picture, the JFIF header, the profile and the Adobe marker alone', () => {
+    expect(cleaned(dirty)).toEqual(
+      join(
+        SOI,
+        jfif(),
+        ...profile,
+        adobe,
+        frame(3000, 2000, 3, 0xc2),
+        scan(),
+        segment(0xc4, [0, 1, 2]),
+        scan([0x77, 0xff, 0xff]),
+        EOI,
+      ),
+    );
+    expect(text(cleaned(dirty))).not.toMatch(/SECRET|THUMBNAIL|PREVIEW|Exif/);
+  });
+
+  it('is made of views of the file, not copies', () => {
+    const file = jpeg();
+
+    for (const piece of valueOf(readJpeg(file)).pieces) expect(piece.buffer).toBe(file.buffer);
+  });
+
+  it('reads the same once cleaned', () => {
+    const again = valueOf(readJpeg(cleaned(dirty)));
+
+    expect(join(...again.pieces)).toEqual(cleaned(dirty));
+  });
+
+  it('drops a JFIF header that carries a thumbnail', () => {
+    const thumbnail = segment(0xe0, 'JFIF\0', [1, 1, 0, 0, 1, 0, 1, 1, 1], 'RGB');
+    const file = join(SOI, thumbnail, frame(3, 2), scan(), EOI);
+
+    expect(cleaned(file)).toEqual(join(SOI, frame(3, 2), scan(), EOI));
+  });
+});
+
+describe('a file that is refused', () => {
+  const sized = (width: number, height: number) => join(SOI, frame(width, height), scan(), EOI);
+
+  it.each([
+    ['nothing', new Uint8Array(), 'Not a JPEG'],
+    ['a PNG', join([0x89], 'PNG\r\n'), 'Not a JPEG'],
+    ['one without its end', join(SOI, frame(3, 2), scan()), 'cut short'],
+    ['one without a picture', join(SOI, jfif(), EOI), 'no picture'],
+    ['one with no scan', join(SOI, frame(3, 2), EOI), 'no picture'],
+    ['a CMYK one', join(SOI, frame(3, 2, 4), scan(), EOI), 'CMYK'],
+    ['a length under 2', join(SOI, [0xff, 0xe1, 0, 1], EOI), 'damaged'],
+    ['a length past the end', join(SOI, [0xff, 0xe1, 0xff, 0xff, 1]), 'cut short'],
+    ['rubbish between segments', join(SOI, [1, 2, 3], EOI), 'damaged'],
+    ['a second start', join(SOI, SOI, frame(3, 2), scan(), EOI), 'damaged'],
+    ['a frame too short to hold a size', join(SOI, segment(0xc0, [8, 0]), scan(), EOI), 'damaged'],
+    ['two frames', join(SOI, frame(3, 2), frame(3, 2), scan(), EOI), 'damaged'],
+    ['a width of 0', sized(0, 2), 'damaged'],
+    ['a side above 12,000 px', sized(12_001, 2), '12,000 px'],
+    ['more than 100 megapixels', sized(12_000, 9000), '100 megapixels'],
+    [
+      'more segments than any camera writes',
+      join(SOI, ...Array.from({ length: 10_001 }, () => segment(0xfe)), EOI),
+      'damaged',
+    ],
+  ])('%s', (_name, file, message) => {
+    expect(errorOf(readJpeg(file))).toContain(message);
+  });
+
+  it('accepts exactly the largest sides', () => {
+    expect(valueOf(readJpeg(sized(12_000, 8333))).width).toBe(12_000);
+  });
+
+  it('one above 20 MB', () => {
+    const file = new Uint8Array(20_000_001);
+    file.set(jpeg());
+
+    expect(errorOf(readJpeg(file))).toContain('20 MB');
+  });
+});
+
+describe('hostile bytes', () => {
+  const whole = jpeg(
+    exif({ orientation: 8, colourSpace: 2, interoperability: 'R03' }),
+    ...iccSegments(iccProfile('Display P3', 4), 2),
+  );
+
+  it('are refused wherever the file is cut off', () => {
+    for (let length = 0; length < whole.length; length++) {
+      expect(readJpeg(whole.slice(0, length)).ok, `cut at ${length}`).toBe(false);
+    }
+  });
+
+  it('never make it throw or hang, whatever is changed', () => {
+    // A fixed seed, so that a failure happens again.
+    let seed = 1;
+    const random = (below: number) => {
+      seed = (seed * 48_271) % 2_147_483_647;
+      return seed % below;
+    };
+    const likely = [0, 1, 2, 0x7f, 0xd8, 0xd9, 0xda, 0xe1, 0xfe, 0xff];
+    for (let round = 0; round < 20_000; round++) {
+      const file = whole.slice(0, round % 4 === 0 ? random(whole.length + 1) : whole.length);
+      for (let change = random(8); change >= 0; change--) {
+        file[random(file.length || 1)] = round % 2 ? random(256) : (likely[random(10)] ?? 0);
+      }
+
+      expect(() => readJpeg(file), `round ${round}`).not.toThrow();
+    }
+  });
+});
