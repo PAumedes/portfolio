@@ -48,8 +48,8 @@ const MARKER = {
   app2: 0xe2,
   app14: 0xee,
 } as const;
-/** The other segments a decoder needs: quantisation, line count, restart, hierarchy. */
-const TABLES: readonly number[] = [MARKER.huffman, MARKER.arithmetic, 0xdb, 0xdc, 0xdd, 0xde, 0xdf];
+/** The other segments a decoder needs: Huffman and quantisation tables, and the restart interval. */
+const TABLES: readonly number[] = [MARKER.huffman, 0xdb, 0xdd];
 
 const DAMAGED = 'The JPEG is damaged';
 const CUT_SHORT = 'The JPEG is cut short';

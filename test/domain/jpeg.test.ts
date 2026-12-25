@@ -259,3 +259,22 @@ describe('a file made to take long', () => {
     expect(errorOf(readJpeg(file(filled(1026))))).toContain('damaged');
   });
 });
+
+describe('the segments a decoder needs', () => {
+  const file = (extra: Uint8Array) => join(SOI, extra, frame(3, 2), scan(), EOI);
+
+  it.each([
+    ['Huffman tables', 0xc4],
+    ['quantisation tables', 0xdb],
+    ['the restart interval', 0xdd],
+  ])('are kept: %s', (_name, marker) => {
+    const table = segment(marker, [1, 2, 3]);
+
+    expect(cleaned(file(table))).toEqual(file(table));
+  });
+
+  // A line count after the scan, and what only kinds that are refused use.
+  it.each([0xdc, 0xcc, 0xde, 0xdf])('are all that is kept: marker %i is not', (marker) => {
+    expect(cleaned(file(segment(marker, 'SECRET')))).toEqual(join(SOI, frame(3, 2), scan(), EOI));
+  });
+});
