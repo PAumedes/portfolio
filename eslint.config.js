@@ -52,7 +52,7 @@ export default defineConfig(
   // Layer rules (docs/ARCHITECTURE.md): dependencies point inwards.
   {
     // A dynamic import or an `import()` type would slip past the import rules below.
-    files: ['src/{domain,data,web}/**'],
+    files: ['src/{domain,data,web,admin}/**'],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -80,7 +80,7 @@ export default defineConfig(
     { regex: ENTRY_POINT, message: 'Nothing imports the entry point.' },
   ]),
   {
-    files: ['src/web/**'],
+    files: ['src/{web,admin}/**'],
     rules: {
       '@typescript-eslint/no-restricted-types': [
         'error',
@@ -95,6 +95,16 @@ export default defineConfig(
     },
   },
 
+  layer('admin', [
+    {
+      regex: folders('data|media'),
+      allowTypeImports: true,
+      message: 'admin/ may import types from data/ and media/, not code: index.ts wires it in.',
+    },
+    { regex: folders('client'), message: 'admin/ does not reach into client/.' },
+    { regex: '^cloudflare:', message: 'admin/ does not reach Cloudflare directly.' },
+    { regex: ENTRY_POINT, message: 'Nothing imports the entry point.' },
+  ]),
   layer('client', [
     { regex: '^(?!\\./)', message: 'client/ is bundled for the browser and stands alone.' },
   ]),

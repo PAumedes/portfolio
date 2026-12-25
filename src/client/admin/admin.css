@@ -1,0 +1,11 @@
+@import '../font.css';
+
+body {
+  margin: 0;
+  background: #ffffff;
+  color: #14110f;
+  font:
+    400 1rem/1.4 'Host Grotesk',
+    system-ui,
+    sans-serif;
+}

@@ -1,0 +1,27 @@
+import type { AdminServices } from '../../src/admin/app';
+
+/** The admin with nothing behind it, open to the token `let me in`, unless told otherwise. */
+export function adminServices(overrides: Partial<AdminServices> = {}): AdminServices {
+  return {
+    verify: (token) => Promise.resolve(token === OPEN),
+    assets: { adminCss: '/admin.css', font: '/a.woff2', favicon: '/a.svg' },
+    ...overrides,
+  };
+}
+
+export const OPEN = 'let me in';
+export const ORIGIN = 'https://example.com';
+/** What a browser on the admin sends with a change. */
+export const SIGNED = { 'Cf-Access-Jwt-Assertion': OPEN, Origin: ORIGIN };
+
+/** An address for each route of the admin, with something in place of each parameter. */
+export const routesOf = (admin: { routes: readonly { method: string; path: string }[] }) =>
+  admin.routes
+    .filter(({ method }) => method !== 'ALL')
+    .map(({ method, path }) => ({
+      method,
+      path: path
+        .replace(/:\w+\{\[0-9\]\+\}/g, '1')
+        .replace(/:\w+/g, 'x')
+        .replace('*', 'x'),
+    }));

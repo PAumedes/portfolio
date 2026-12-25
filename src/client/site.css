@@ -1,11 +1,4 @@
-@font-face {
-  font-family: 'Host Grotesk';
-  font-style: normal;
-  font-weight: 300 800;
-  font-display: swap;
-  src: url('@fontsource-variable/host-grotesk/files/host-grotesk-latin-wght-normal.woff2')
-    format('woff2');
-}
+@import './font.css';
 
 *,
 *::before,

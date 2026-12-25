@@ -1,5 +1,8 @@
 import { env } from 'cloudflare:workers';
+import { getPath } from 'hono/utils/url';
 import assets from '../build/assets.json';
+import { accessVerifier } from './admin/access';
+import { createAdmin } from './admin/app';
 import { databaseAnswers } from './data/health';
 import { peopleRepository } from './data/people';
 import { photoRepository } from './data/photos';
@@ -25,4 +28,15 @@ site.get(
   }),
 );
 
-export default site;
+const admin = createAdmin({
+  verify: accessVerifier(() => ({ ...env })),
+  assets,
+});
+
+/** Judged by the path the router sees, so no encoding of it slips between the two. */
+const isAdmin = (request: Request): boolean => /^\/admin(\/|$)/.test(getPath(request));
+
+export default {
+  fetch: (request: Request, bindings: Env, context: ExecutionContext) =>
+    (isAdmin(request) ? admin : site).fetch(request, bindings, context),
+} satisfies ExportedHandler<Env>;
