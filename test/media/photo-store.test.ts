@@ -180,3 +180,35 @@ describe('delete', () => {
     expect(await keys()).toEqual([`masters/${kept.key}.jpg`, `sizes/${kept.key}/480.webp`]);
   });
 });
+
+describe('delete while a size is being made', () => {
+  it('leaves no size behind, and makeSize fails', async () => {
+    let answer = () => {};
+    let asked = () => {};
+    const reached = new Promise<void>((resolve) => (asked = resolve));
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    const images = {
+      input: () => {
+        const transformer = {
+          transform: () => transformer,
+          output: async () => {
+            asked();
+            await held;
+            return { response: () => new Response('a size') };
+          },
+        };
+        return transformer;
+      },
+    } as unknown as ImagesBinding;
+    const slow = photoStore({ bucket: env.PHOTOS, images });
+    const { key } = valueOf(await slow.receive(jpeg()));
+
+    const making = slow.makeSize(key, 480);
+    await reached;
+    await slow.delete(key);
+    answer();
+
+    expect(errorOf(await making)).toBe(`There is no photo "${key}"`);
+    expect(await keys()).toEqual([]);
+  });
+});

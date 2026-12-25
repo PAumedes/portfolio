@@ -81,6 +81,11 @@ export function photoStore(bindings: { bucket: R2Bucket; images: ImagesBinding }
         if (reason === null) throw error;
         return fail(reason);
       }
+      // A delete while the size was being made did not see it.
+      if (!(await bucket.head(masterKey(key)))) {
+        await bucket.delete(sizeKey(key, width));
+        return fail(`There is no photo "${key}"`);
+      }
       return ok(null);
     },
 
