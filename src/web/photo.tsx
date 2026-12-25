@@ -16,14 +16,23 @@ interface Props {
 /** The width for what does not choose by itself. */
 const PLAIN_WIDTH = 1200;
 
-export function Picture({ photo, language, sizes, className, priority }: Props) {
+/** The files of a photo: what `srcset` offers, and the one for what does not choose. */
+export function sourcesOf(photo: Photo) {
   const widths = widthsFor(photo.width);
   const plain = widths.findLast((width) => width <= PLAIN_WIDTH) ?? Math.min(...widths);
+  return {
+    src: photoUrl(photo, plain),
+    srcset: widths.map((width) => `${photoUrl(photo, width)} ${width}w`).join(', '),
+  };
+}
+
+export function Picture({ photo, language, sizes, className, priority }: Props) {
+  const { src, srcset } = sourcesOf(photo);
   return (
     <img
       class={className}
-      src={photoUrl(photo, plain)}
-      srcset={widths.map((width) => `${photoUrl(photo, width)} ${width}w`).join(', ')}
+      src={src}
+      srcset={srcset}
       sizes={sizes}
       width={photo.width}
       height={photo.height}

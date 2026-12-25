@@ -514,6 +514,47 @@ describe('a site with nothing published', () => {
   );
 });
 
+describe('the preloads of the home page', () => {
+  const wide = { width: 3000, height: 2000 };
+  const preloads = (body: string) =>
+    tags(body, 'link').filter((tag) => attribute(tag, 'as') === 'image');
+  const home = async (layout: 'cover' | 'pair', photos: Partial<PhotoInput>[]) => {
+    await addSeries('Lilac', { homePosition: 0, layout }, photos);
+    await addSeries('Mint', { homePosition: 1, layout: 'cover' }, [wide, {}]);
+    return page('/');
+  };
+  /** Each preload as the screens it is for and the photo, with the same choice as its img. */
+  const asImages = (body: string) =>
+    preloads(body).map((link) => {
+      const image = tags(body, 'img').find(
+        (tag) => attribute(tag, 'srcset') === attribute(link, 'imagesrcset'),
+      );
+      expect(attribute(link, 'imagesizes')).toBe(attribute(image ?? '', 'sizes'));
+      expect(attribute(link, 'type')).toBe('image/webp');
+      expect(attribute(link, 'fetchpriority')).toBe('high');
+      expect(attribute(link, 'href')).toBeUndefined();
+      const key = attribute(link, 'imagesrcset')?.split('/')[2];
+      return [key, attribute(link, 'media')];
+    });
+  const WIDE_QUERY = '(width &gt; 600px) and (aspect-ratio &gt; 1/1)';
+  const UPRIGHT_QUERY = '(width &lt;= 600px), (width &gt; 600px) and (aspect-ratio &lt;= 1/1)';
+
+  it('ask for the photo of each screen of the first paper, where they differ', async () => {
+    expect(asImages(await home('cover', [wide, {}]))).toEqual([
+      ['lilac-0', WIDE_QUERY],
+      ['lilac-1', UPRIGHT_QUERY],
+    ]);
+  });
+
+  it('leave out a photo that every screen shows, which its img asks for at once', async () => {
+    expect(asImages(await home('pair', [{}, {}]))).toEqual([['lilac-1', WIDE_QUERY]]);
+  });
+
+  it('are none where one photo serves every screen', async () => {
+    expect(preloads(await home('cover', [{}]))).toEqual([]);
+  });
+});
+
 describe('the size each photo is said to have', () => {
   const sizes = async (path: string) =>
     tags(await page(path), 'img').map((tag) => attribute(tag, 'sizes') ?? '');

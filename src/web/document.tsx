@@ -3,6 +3,13 @@ import { LANGUAGES, localisedPath } from '../domain/language';
 import type { View } from './view';
 import { LOCALES, NAME } from './words';
 
+/** A photo to fetch before the page is laid out, on the screens `media` names. */
+export interface ImagePreload {
+  readonly srcset: string;
+  readonly sizes: string;
+  readonly media: string;
+}
+
 interface Head {
   readonly title: string;
   readonly description?: string;
@@ -10,6 +17,7 @@ interface Head {
   readonly className: string;
   /** `early` runs before the page is painted; a `deferred` one once it is parsed. */
   readonly script?: { readonly src: string; readonly run: 'early' | 'deferred' };
+  readonly preloads?: readonly ImagePreload[];
 }
 
 /** A whole HTML document around `body`. */
@@ -31,6 +39,18 @@ export function htmlDocument(view: View, head: Head, body: { toString(): string 
             type="font/woff2"
             crossorigin="anonymous"
           />
+          {/* No `href`: a browser that cannot choose from the set would fetch a second file. */}
+          {head.preloads?.map(({ srcset, sizes, media }) => (
+            <link
+              rel="preload"
+              as="image"
+              type="image/webp"
+              fetchpriority="high"
+              imagesrcset={srcset}
+              imagesizes={sizes}
+              media={media}
+            />
+          ))}
           <link rel="stylesheet" href={assets.css} />
           <style nonce={nonce}>{raw(theme.css())}</style>
           <link rel="icon" href={assets.favicon} type="image/svg+xml" />

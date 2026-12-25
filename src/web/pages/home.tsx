@@ -4,11 +4,12 @@ import { isGraded, isLight } from '../../domain/paper';
 import { openingOf, uprightPhoto, type Opening } from '../../domain/opening';
 import type { Layout } from '../../domain/series';
 import { CreditSummary } from '../credits';
-import { htmlDocument } from '../document';
+import { htmlDocument, type ImagePreload } from '../document';
 import { photoLook } from '../looks';
 import { Nav, NAME_PARTS } from '../nav';
-import { Picture } from '../photo';
+import { Picture, sourcesOf } from '../photo';
 import { homeSizes } from '../photo-sizes';
+import { UPRIGHT, WIDE } from '../screens';
 import { seriesUrl } from '../urls';
 import type { SiteView } from '../view';
 import { NAME, WORDS } from '../words';
@@ -35,6 +36,7 @@ export function homePage(view: SiteView, rack: readonly StoredSeries[]) {
       description: words.tagline,
       className: first ? `home ${view.theme.look(first.series)}` : 'home bare',
       script: { src: view.assets.rack, run: 'deferred' },
+      preloads: first ? preloadsOf(first) : [],
     },
     <>
       {first && <Rack view={view} scenes={scenes} />}
@@ -110,14 +112,14 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
         </p>
       </div>
       <div class="photos">
-        {shotsOf(scene).map(({ photo, wide, narrow }) => (
+        {shotsOf(scene, first).map(({ photo, sizes, wide, narrow }) => (
           // One element for each screen a photo is for. The other is not displayed, so it is
           // neither fetched nor read out.
           <picture class={[wide && 'for-wide', narrow && 'for-upright'].filter(Boolean).join(' ')}>
             <Picture
               photo={photo}
               language={language}
-              sizes={homeSizes({ photo, layout, opening: photos, first })}
+              sizes={sizes}
               className={theme.photo(photo)}
               // Only a photo that every screen shows can be asked for before the styles say.
               priority={
@@ -132,12 +134,34 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
   );
 }
 
-/** The photos of a scene, and whether each is for wide screens, upright ones or both. */
-function shotsOf({ photos, upright }: Scene) {
-  const shots = photos.map((photo) => ({ photo, wide: true, narrow: photo === upright }));
-  return photos.includes(upright)
-    ? shots
-    : [...shots, { photo: upright, wide: false, narrow: true }];
+/**
+ * The photos of a scene: how large each is drawn, and whether it is for wide screens, upright
+ * ones or both.
+ */
+function shotsOf({ photos, upright, layout }: Scene, first: boolean) {
+  const shot = (photo: StoredPhoto, wide: boolean, narrow: boolean) => ({
+    photo,
+    sizes: homeSizes({ photo, layout, opening: photos, first }),
+    wide,
+    narrow,
+  });
+  const shots = photos.map((photo) => shot(photo, true, photo === upright));
+  return photos.includes(upright) ? shots : [...shots, shot(upright, false, true)];
+}
+
+/**
+ * The photos of the first paper that only some screens show. Their `img` is lazy, as the
+ * styles decide which is displayed, so the head asks for each on its own screens. One that every
+ * screen shows is eager already.
+ */
+function preloadsOf(scene: Scene): ImagePreload[] {
+  return shotsOf(scene, true)
+    .filter(({ wide, narrow }) => !(wide && narrow))
+    .map(({ photo, sizes, wide }) => ({
+      srcset: sourcesOf(photo).srcset,
+      sizes,
+      media: wide ? WIDE : UPRIGHT,
+    }));
 }
 
 /**
