@@ -35,6 +35,19 @@ This is the one memorable thing. Everything around it stays quiet.
 
 Large title in ink on paper, the full credit list, then the photos large, edge to edge, in the order set in the admin. It ends with a link to the next series in that series' colours.
 
+## Admin
+
+A quiet tool for one person, on a laptop and a phone, to get a series looking right without touching code. The papers and photos of the series are its only colour: they appear as large flat areas (the strips of the list, the head of the editor), so it feels like the site.
+
+- White page, near-black text, Host Grotesk. No cards, shadows or grey boxes: space and thin rules separate things.
+- One column on phones, two at most on wide screens. The section menu of the editor stays in sight on wide screens and is a plain list of links on phones.
+- Targets of 44 px, inputs of 16 px, visible focus, labels always in sight, errors in words. What destroys is set apart and says so, not only in red.
+- Warnings never block, except that a series without photos cannot be published. Deleting the last photo of a published series makes it a draft.
+- The photos of a series are a contact sheet: five columns on wide screens, three on phones and two on the narrowest, each photo whole, with its number and, in words, whether it opens the home page or lacks a description. Its fields are on a page of their own, beside it at full size.
+- A draft says so in words, outlined. Facts about a series are set apart by space, not by dots.
+- Colours suggested from a photo are swatches to tap, beside a live sample. Nothing is saved until Save.
+- Whatever dragging does, a button does too.
+
 ## Credits
 
 Full team credits are a first-class feature: model, agency, makeup, hair, styling, retouch, publication. Every name links to a page listing the series that person worked on. An outside retouch studio is credited as retoucher only where the admin says so. Never invent or guess a credit; an empty role is not shown.

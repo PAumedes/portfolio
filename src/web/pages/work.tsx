@@ -83,7 +83,7 @@ function Tile(props: {
       <span class="tile-category">{WORDS[language].categories[series.category]}</span>
       <Picture
         photo={photo}
-        language={language}
+        view={view}
         sizes={tileSizes(photo)}
         className={theme.photo(photo)}
         priority={eager ? 'eager' : undefined}

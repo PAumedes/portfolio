@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { flatPaper } from '../../src/domain/paper';
+import { publishWarnings, type Candidate } from '../../src/domain/publish-warnings';
+import { colour, photo } from '../support/builders';
+
+const tall = (name: string, overrides = {}) => photo(name, { width: 2, height: 3, ...overrides });
+const wide = (name: string) => photo(name, { width: 3, height: 2 });
+
+const ready: Candidate = {
+  layout: 'single',
+  paper: flatPaper(colour('#ffffff')),
+  ink: colour('#14110f'),
+  homePosition: 0,
+  photos: [tall('a')],
+  credits: [{}],
+};
+
+const warnings = (changes: Partial<Candidate>) => publishWarnings({ ...ready, ...changes });
+
+describe('publishWarnings', () => {
+  it('has nothing to say of a series that is ready', () => {
+    expect(warnings({})).toEqual([]);
+  });
+
+  it('says there are no photos, and nothing of what they lack', () => {
+    expect(warnings({ photos: [] })).toEqual(['noPhotos']);
+  });
+
+  it.each([
+    ['cover', [tall('a')], 'coverNeedsLandscape'],
+    ['pair', [tall('a')], 'pairNeedsTwo'],
+    ['pair', [wide('a'), wide('b')], 'pairNeedsVerticals'],
+    ['framed', [tall('a')], 'framedNeedsTwo'],
+    ['single', [wide('a'), tall('b')], 'singleShowsCover'],
+  ] as const)('says what a %s lacks', (layout, photos, warning) => {
+    expect(warnings({ layout, photos })).toContain(warning);
+  });
+
+  it('says that phones will show a landscape when there is no vertical', () => {
+    expect(warnings({ layout: 'cover', photos: [wide('a')] })).toEqual(['noVertical']);
+  });
+
+  it('says the ink is hard to read, on the series or on the paper of a photo', () => {
+    expect(warnings({ ink: colour('#eeeeee') })).toEqual(['lowContrast']);
+
+    const own = tall('a', { paper: flatPaper(colour('#000000')) });
+
+    expect(warnings({ photos: [own] })).toEqual(['lowContrastPhoto']);
+  });
+
+  it('says a description is missing in either language', () => {
+    expect(warnings({ photos: [tall('a', { alt: { es: 'Uno', en: ' ' } })] })).toEqual(['noAlt']);
+  });
+
+  it('says there are no credits, and that the home page does not show it', () => {
+    expect(warnings({ credits: [], homePosition: null })).toEqual(['noCredits', 'notOnHome']);
+  });
+});

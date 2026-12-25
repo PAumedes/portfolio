@@ -57,3 +57,17 @@ describe('followingSeries', () => {
     expect(followingSeries([{ slug: 'a' }], 'a')).toBeNull();
   });
 });
+
+describe('the feather of a series', () => {
+  it('is 8 percent unless chosen', () => {
+    expect(valueOf(createSeries(seriesInput())).feather).toBe(8);
+  });
+
+  it.each([0, 17, 30])('can be %i percent', (feather) => {
+    expect(valueOf(createSeries(seriesInput({ feather }))).feather).toBe(feather);
+  });
+
+  it.each([-1, 31, 2.5, Number.NaN])('cannot be %s', (feather) => {
+    expect(errorOf(createSeries(seriesInput({ feather })))).toContain('feather');
+  });
+});

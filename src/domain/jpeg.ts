@@ -23,7 +23,7 @@ export interface Jpeg {
   readonly pieces: readonly Uint8Array[];
 }
 
-const MAXIMUM_BYTES = 20_000_000;
+export const MAXIMUM_BYTES = 20_000_000;
 const MAXIMUM_SIDE = 12_000;
 const MAXIMUM_PIXELS = 100_000_000;
 /** A camera writes some dozens. Without a limit, a made-up file could use up the time. */

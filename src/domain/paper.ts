@@ -103,6 +103,11 @@ export function legibility(ink: Colour, paper: Paper): Legibility {
   return { worstContrast, warning: worstContrast < MINIMUM_CONTRAST };
 }
 
+/** A contrast ratio to one place, rounded down, so that 4.49 is not shown as 4.5. */
+export function shownContrast(ratio: number): string {
+  return (Math.floor(ratio * 10) / 10).toFixed(1);
+}
+
 /** A blend passes every luminance between its two stops, so an ink inside that range disappears. */
 function vanishesInABlend(ink: Colour, stops: readonly Stop[]): boolean {
   const target = relativeLuminance(ink);

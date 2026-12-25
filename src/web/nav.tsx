@@ -8,7 +8,7 @@ import { LANGUAGE_NAMES, WORDS } from './words';
  * a popover, so it needs no script.
  */
 export function Nav({ view, extra }: { view: SiteView; extra?: Child }) {
-  const { language, path, contact } = view;
+  const { language, path, contact, addresses } = view;
   const words = WORDS[language];
   const to = (target: string) => localisedPath(language, target);
   return (
@@ -26,7 +26,7 @@ export function Nav({ view, extra }: { view: SiteView; extra?: Child }) {
         </a>
         {hasContact(contact) && <a href={`${to('/about')}#contact`}>{words.contact}</a>}
         {LANGUAGES.filter((other) => other !== language).map((other) => (
-          <a href={localisedPath(other, path)} lang={other} hreflang={other}>
+          <a href={addresses.page(localisedPath(other, path))} lang={other} hreflang={other}>
             {LANGUAGE_NAMES[other]}
           </a>
         ))}
@@ -39,7 +39,7 @@ export function Nav({ view, extra }: { view: SiteView; extra?: Child }) {
 export function SiteHeader({ view }: { view: SiteView }) {
   return (
     <header class="site-header">
-      <a class="site-name" href={localisedPath(view.language, '/')}>
+      <a class="site-name" href={view.addresses.page(localisedPath(view.language, '/'))}>
         {NAME_PARTS.join(' ')}
       </a>
       <Nav view={view} />

@@ -10,7 +10,14 @@ export default defineConfig(async () => {
           plugins: [
             cloudflareTest({
               wrangler: { configPath: './wrangler.jsonc' },
-              miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+              miniflare: {
+                bindings: {
+                  TEST_MIGRATIONS: migrations,
+                  // Invented. test/support/access.ts signs for them.
+                  ACCESS_TEAM_DOMAIN: 'https://invented-team.cloudflareaccess.com',
+                  ACCESS_AUD: 'a1'.repeat(32),
+                },
+              },
             }),
           ],
           // test/browser belongs to Playwright.

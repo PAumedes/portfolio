@@ -188,3 +188,17 @@ describe('schema', () => {
     );
   });
 });
+
+describe('the feather of a series', () => {
+  const stored = () => db.prepare('SELECT feather FROM series').first<number>('feather');
+
+  it('is 8 for a series that says nothing', async () => {
+    await insertSeries();
+
+    expect(await stored()).toBe(8);
+  });
+
+  it.each(['-1', '31', "'wide'"])('refuses %s', async (feather) => {
+    await expect(insertSeries({ feather })).rejects.toThrow();
+  });
+});

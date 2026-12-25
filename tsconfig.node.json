@@ -5,5 +5,5 @@
     // Node runs the scripts as they are, so their imports name the file.
     "allowImportingTsExtensions": true
   },
-  "include": ["vitest.config.ts", "scripts/build-client.ts"]
+  "include": ["vitest.config.ts", "scripts/build-client.ts", "scripts/dev-admin.ts"]
 }

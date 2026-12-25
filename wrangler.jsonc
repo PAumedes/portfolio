@@ -18,4 +18,6 @@
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "portfolio-photos" }],
   // Makes the sizes of each photo (src/media/photo-store.ts).
   "images": { "binding": "IMAGES" },
+  // Removes the files of uploads that were given up (src/media/sweep.ts).
+  "triggers": { "crons": ["23 6 * * *"] },
 }

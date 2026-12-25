@@ -1,6 +1,6 @@
 import { fail, ok, type Result } from './result';
 import { givenSlugOr, type Slug } from './slug';
-import { optionalText } from './text';
+import { parseWebAddress } from './web-address';
 
 export interface Person {
   readonly name: string;
@@ -15,14 +15,22 @@ export interface PersonInput {
   readonly url?: string | null;
 }
 
+/** A name with one plain space wherever it has white space, of any kind and length, inside. */
+export function cleanName(name: string): string {
+  return name.replace(/\s+/g, ' ').trim();
+}
+
+/** Two names that differ only in case, or in their white space, are one name. */
+export function personKey(name: string): string {
+  return cleanName(name).normalize('NFC').toLocaleLowerCase('es');
+}
+
 export function createPerson(input: PersonInput): Result<Person> {
-  const name = input.name.trim();
+  const name = cleanName(input.name);
   if (!name) return fail('A person needs a name');
   const slug = givenSlugOr(input.slug, name);
   if (!slug.ok) return slug;
-  const url = optionalText(input.url);
-  if (url !== null && !/^https?:\/\/[^\s/?#]+[^\s]*$/i.test(url)) {
-    return fail('A web address starts with http:// or https://');
-  }
-  return ok({ name, slug: slug.value, url });
+  const url = parseWebAddress(input.url);
+  if (!url.ok) return url;
+  return ok({ name, slug: slug.value, url: url.value });
 }

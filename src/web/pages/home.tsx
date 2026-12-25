@@ -36,7 +36,7 @@ export function homePage(view: SiteView, rack: readonly StoredSeries[]) {
       description: words.tagline,
       className: first ? `home ${view.theme.look(first.series)}` : 'home bare',
       script: { src: view.assets.rack, run: 'deferred' },
-      preloads: first ? preloadsOf(first) : [],
+      preloads: first ? preloadsOf(view, first) : [],
     },
     <>
       {first && <Rack view={view} scenes={scenes} />}
@@ -62,7 +62,7 @@ function Rack({ view, scenes }: { view: SiteView; scenes: readonly Scene[] }) {
       {scenes.map(({ series }, index) => (
         <a
           class={`roll ${theme.look(series)}`}
-          href={seriesUrl(language, series.slug)}
+          href={view.addresses.page(seriesUrl(language, series.slug))}
           data-roll={series.slug}
           aria-current={index === 0 ? 'true' : undefined}
         >
@@ -88,6 +88,7 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
     // The paper beside the photos, which the title must stay on, depends on their shape.
     ...photos.slice(0, 1).map((photo) => theme.photo(photo, upright)),
     theme.row(photos),
+    theme.feather(series.feather),
     isGraded(series.paper) ? 'graded' : '',
     isGraded(uprightLook.paper) ? 'graded-upright' : '',
   ];
@@ -118,7 +119,7 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
           <picture class={[wide && 'for-wide', narrow && 'for-upright'].filter(Boolean).join(' ')}>
             <Picture
               photo={photo}
-              language={language}
+              view={view}
               sizes={sizes}
               className={theme.photo(photo)}
               // Only a photo that every screen shows can be asked for before the styles say.
@@ -154,11 +155,11 @@ function shotsOf({ photos, upright, layout }: Scene, first: boolean) {
  * styles decide which is displayed, so the head asks for each on its own screens. One that every
  * screen shows is eager already.
  */
-function preloadsOf(scene: Scene): ImagePreload[] {
+function preloadsOf(view: SiteView, scene: Scene): ImagePreload[] {
   return shotsOf(scene, true)
     .filter(({ wide, narrow }) => !(wide && narrow))
     .map(({ photo, sizes, wide }) => ({
-      srcset: sourcesOf(photo).srcset,
+      srcset: sourcesOf(photo, view.addresses).srcset,
       sizes,
       media: wide ? WIDE : UPRIGHT,
     }));
@@ -193,7 +194,7 @@ function HomeBar({ view, scenes }: { view: SiteView; scenes: readonly Scene[] })
   return (
     <header class={`bar ${ink}`}>
       <h1>
-        <a href={localisedPath(language, '/')}>{NAME}</a>
+        <a href={view.addresses.page(localisedPath(language, '/'))}>{NAME}</a>
       </h1>
       <div class="bar-credits">
         {scenes.map(({ series, layout }, index) => (
@@ -212,7 +213,7 @@ function HomeBar({ view, scenes }: { view: SiteView; scenes: readonly Scene[] })
         view={view}
         extra={
           first && (
-            <a href={seriesUrl(language, first.series.slug)} data-this-series>
+            <a href={view.addresses.page(seriesUrl(language, first.series.slug))} data-this-series>
               {WORDS[language].thisSeries}
             </a>
           )

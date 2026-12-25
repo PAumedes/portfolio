@@ -30,6 +30,13 @@ export function slugFromName(name: string): Result<Slug> {
   return slug ? ok(slug as Slug) : fail(`"${name}" has no letters or numbers to make a slug from`);
 }
 
+/** A second or later slug for the same name. */
+export function withNumber(slug: Slug, number: number): Slug {
+  const suffix = `-${number}`;
+  const base = slug.slice(0, MAXIMUM_LENGTH - suffix.length).replace(/-$/, '');
+  return `${base}${suffix}` as Slug;
+}
+
 /** The slug already chosen, or else one made from the name. */
 export function givenSlugOr(given: string | undefined, name: string): Result<Slug> {
   return given === undefined ? slugFromName(name) : parseSlug(given);

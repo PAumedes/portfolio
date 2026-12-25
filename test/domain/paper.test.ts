@@ -9,6 +9,7 @@ import {
   paperToCss,
   parsePaper,
   serialisePaper,
+  shownContrast,
 } from '../../src/domain/paper';
 import { errorOf, valueOf } from '../support/result';
 
@@ -166,5 +167,15 @@ describe('isGraded', () => {
   it('is false for a flat paper and for one that changes across', () => {
     expect(isGraded(flatPaper(colour('#ffffff')))).toBe(false);
     expect(isGraded(valueOf(createPaper('horizontal', stops)))).toBe(false);
+  });
+});
+
+describe('a contrast as it is shown', () => {
+  it.each([
+    [4.499, '4.4'],
+    [4.5, '4.5'],
+    [21, '21.0'],
+  ])('rounds %d down, to %s', (ratio, shown) => {
+    expect(shownContrast(ratio)).toBe(shown);
   });
 });

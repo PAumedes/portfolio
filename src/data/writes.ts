@@ -1,7 +1,7 @@
 import { fail, ok, type Result } from '../domain/result';
 
 /** The start of a SQLite message; a UNIQUE one may go on to name the columns. */
-type Violation = `${'UNIQUE' | 'FOREIGN KEY'} constraint failed${string}`;
+type Violation = `${'UNIQUE' | 'FOREIGN KEY' | 'NOT NULL'} constraint failed${string}`;
 
 /**
  * Runs a write, turning the constraint violations a caller can expect into failed results.

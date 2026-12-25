@@ -11,9 +11,9 @@ These record the owner's decisions. Ask before changing one.
 
 ## Where the plan stands
 
-Phases 1 (foundation) and 2 (public site) are merged. Phase 3 (photos) is built on
-`phase-3-photos`; the owner has to merge it. Phase 4 (admin) is next and starts only after
-that. Update this section in each PR.
+Phases 1 (foundation), 2 (public site) and 3 (photos) are merged. Phase 4 (admin) is built on
+`phase-4-admin`; the owner has to merge it. Phase 5 (launch) is next and starts only after that.
+Update this section in each PR.
 
 ## Commands
 
@@ -28,9 +28,11 @@ that. Update this section in each PR.
 | `npm run build:client`     | Bundle `src/client/` into `build/`                          |
 | `npm run db:migrate:local` | Apply migrations to the local database                      |
 | `npm run sample`           | Replace the local data with the sample (local only)         |
-| `npm run dev`              | Local server on port 8787                                   |
+| `npm run dev`              | Local server on port 8787, its admin closed                 |
+| `npm run dev:admin`        | The same with the admin open, at `/admin` (local data)      |
 
-The browser tests need ports 8788 to 8792 free. Where Playwright cannot download Chromium,
+The browser tests need ports 8788 to 8793, 8893 and 8993 free. `dev:admin` also uses the
+ports 100 and 200 above its own. Where Playwright cannot download Chromium,
 point `PLAYWRIGHT_CHROMIUM_PATH` at one. `npm run dev` does not rebuild `src/client/` on
 change: run `npm run build:client` again.
 
@@ -41,10 +43,12 @@ requires it. Library versions here are recent: check the installed types, not me
 ## Layers
 
 `domain/` imports only `domain/`, with no I/O and no Cloudflare or platform types.
-`data/` turns rows into domain objects, and nothing else does. `media/` keeps and serves photos in R2
-and `client/` runs in the browser, standing alone. `web/` never touches D1, R2
-or bindings and imports only types from `data/`; `src/index.ts` wires them in. ESLint and
-`tsconfig.domain.json` enforce this. Lint also forbids skipped and focused tests.
+`data/` turns rows into domain objects, and nothing else does. `media/` keeps and serves photos
+in R2 and `client/` runs in the browser, standing alone; only `client/admin/` also imports `domain/` and
+`admin/words.ts`. `web/` (the public site) and `admin/`
+never touch D1, R2 or bindings: `web/` imports only types from `data/`, `admin/` only types from
+`data/` and `media/`, and `src/index.ts` wires them in. `admin/` may use `web/`, never the other
+way. ESLint and `tsconfig.domain.json` enforce this. Lint also forbids skipped and focused tests.
 
 Expected failures (bad input, a taken slug) return `Result` from `src/domain/result.ts`.
 Exceptions are for bugs and broken infrastructure, including corrupt stored rows.

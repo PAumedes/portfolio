@@ -18,6 +18,7 @@ import { workPage } from './pages/work';
 import { filePolicy, securityHeaders } from './security-headers';
 import { withoutTrailingSlash } from './trailing-slash';
 import { Theme } from './theme';
+import { PUBLIC } from './urls';
 import type { Assets, SiteView, View } from './view';
 import { WORDS, type Message, type Words } from './words';
 
@@ -121,6 +122,7 @@ function viewOf(c: Request, { origin, assets }: SiteServices): View {
     assets,
     nonce: c.get('secureHeadersNonce') ?? '',
     theme: new Theme(),
+    addresses: PUBLIC,
   };
 }
 

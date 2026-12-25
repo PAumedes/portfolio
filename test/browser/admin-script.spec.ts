@@ -1,0 +1,550 @@
+/** What the script of the admin adds: it makes the plain forms pleasant. */
+import AxeBuilder from '@axe-core/playwright';
+import type { Locator, Page } from '@playwright/test';
+
+import { ADMIN } from './admin-server';
+import { newSeries, picture, seriesWithPhoto } from './admin-pages';
+import sharp from 'sharp';
+import { expect, PHONE, test } from './fixtures';
+
+test.use({ baseURL: ADMIN });
+
+/** The questions a page asked before letting itself be left, each answered with no. */
+function leaving(page: Page): string[] {
+  const asked: string[] = [];
+  page.on('dialog', (dialog) => {
+    asked.push(dialog.type());
+    void dialog.dismiss();
+  });
+  return asked;
+}
+
+test.describe('unsaved changes', () => {
+  test.use({ viewport: PHONE });
+
+  test('are asked about before leaving, and not after saving them', async ({ page }) => {
+    await newSeries(page, 'Unsaved');
+    const asked = leaving(page);
+    const address = page.locator('#details').getByLabel('Publication');
+
+    await address.fill('Invented Magazine');
+    await page.getByRole('link', { name: 'People', exact: true }).click();
+    await expect.poll(() => asked).toEqual(['beforeunload']);
+    await expect(address).toHaveValue('Invented Magazine');
+
+    await page.getByRole('button', { name: 'Save details' }).click();
+    await expect(page.locator('#details').getByRole('status')).toHaveText('Saved');
+    await page.getByRole('link', { name: 'People', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
+    expect(asked).toHaveLength(1);
+  });
+
+  test('of one section are asked about when another is saved', async ({ page }) => {
+    await newSeries(page, 'Two sections');
+    const asked = leaving(page);
+    await page.locator('#details').getByLabel('Publication').fill('Invented Magazine');
+
+    await page.getByRole('button', { name: 'Save look' }).click();
+
+    await expect.poll(() => asked).toEqual(['beforeunload']);
+  });
+
+  test('include what a refused save sent back', async ({ page, problems }) => {
+    await newSeries(page, 'Refused and kept');
+    await page.locator('#details').getByLabel('Address').fill('Not an address');
+    await page.getByRole('button', { name: 'Save details' }).click();
+    await expect(page.locator('#details')).toContainText('small letters');
+    // The browser reports the 422 itself.
+    problems.splice(0);
+    const asked = leaving(page);
+
+    await page.getByRole('link', { name: 'People', exact: true }).click();
+
+    await expect.poll(() => asked).toEqual(['beforeunload']);
+  });
+});
+
+/** The channels of a colour field, to compare colours that JPEG has shifted a little. */
+async function channels(field: Locator): Promise<number[]> {
+  const hex = await field.inputValue();
+  return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+}
+
+async function expectColour(field: Locator, hex: string): Promise<void> {
+  const wanted = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  for (const [at, channel] of (await channels(field)).entries()) {
+    expect(Math.abs(channel - (wanted[at] ?? 0))).toBeLessThanOrEqual(6);
+  }
+}
+
+test.describe('the look', () => {
+  test('says as the colours change whether the ink can be read, and shows them', async ({
+    page,
+  }) => {
+    await seriesWithPhoto(page, 'Live');
+    const look = page.locator('#look');
+    const sample = look.locator('[data-sample]');
+    await expect(sample).toBeVisible();
+
+    await look.getByLabel(/^Ink \(/).fill('#eeeeee');
+    await expect(look.locator('[data-contrast]')).toContainText('Hard to read');
+    await expect(sample).toHaveCSS('color', 'rgb(238, 238, 238)');
+
+    await look.getByLabel('Colour 1', { exact: true }).fill('#101010');
+    await expect(look.locator('[data-contrast]')).toContainText('Easy to read');
+    await expect(sample).toHaveCSS('background-color', 'rgb(16, 16, 16)');
+
+    await look.getByRole('radio', { name: /^Single/ }).check();
+    await expect(sample.locator('img')).toHaveCSS('mask-image', /gradient/);
+    await look.getByRole('radio', { name: /^Cover/ }).check();
+    await expect(sample.locator('img')).toHaveCSS('mask-image', 'none');
+  });
+
+  test('suggests colours from a photo, and saves none until told', async ({ page }) => {
+    await seriesWithPhoto(page, 'Suggested');
+    const look = page.locator('#look');
+    const paper = look.getByLabel('Colour 1', { exact: true });
+
+    await look.getByRole('button', { name: 'Suggest colours' }).click();
+    await look.getByRole('button', { name: 'Use this paper' }).click();
+    await expectColour(paper, '#f4d9e8');
+    const ink = look.getByRole('button', { name: /^Use ink/ }).first();
+    const name = (await ink.getAttribute('aria-label')) ?? '';
+    await ink.click();
+    await expect(look.getByLabel(/^Ink \(/)).toHaveValue(name.replace('Use ink ', ''));
+    await expect(look.locator('[data-contrast]')).toContainText('Easy to read');
+    await expect(look).not.toContainText('too busy');
+    const stored = await (await page.request.get(page.url())).text();
+    expect(stored).toContain('value="#ffffff"');
+
+    await look.getByRole('button', { name: 'Save look' }).click();
+    await expect(look.getByRole('status')).toHaveText('Saved');
+    await expectColour(paper, '#f4d9e8');
+  });
+
+  test('takes every colour of a graded paper into use', async ({ page }) => {
+    const graded = Buffer.from(
+      '<svg width="600" height="900"><linearGradient id="g" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#e0e8f0"/><stop offset="1" stop-color="#506880"/>' +
+        '</linearGradient><rect width="600" height="900" fill="url(#g)"/></svg>',
+    );
+    await seriesWithPhoto(page, 'Graded', await sharp(graded).jpeg().toBuffer());
+    const look = page.locator('#look');
+
+    await look.getByRole('button', { name: 'Suggest colours' }).click();
+    await look.getByRole('button', { name: 'Use this paper' }).click();
+
+    await expect(look.getByLabel('Use colour 2')).toBeChecked();
+    await expect(look.getByLabel('Colour 2', { exact: true })).toBeVisible();
+    await look.getByRole('button', { name: 'Save look' }).click();
+    await expect(look.getByRole('status')).toHaveText('Saved');
+    await expect(look.getByLabel('Use colour 2')).toBeChecked();
+  });
+});
+
+test.describe('a row added and left empty', () => {
+  test.use({ viewport: PHONE });
+
+  test('is nothing to lose', async ({ page }) => {
+    await newSeries(page, 'Empty row');
+    const asked = leaving(page);
+    const credits = page.locator('#credits');
+
+    await credits.getByRole('button', { name: 'Add a person' }).click();
+    await credits.getByRole('combobox', { name: 'Role of person 2' }).selectOption('Hair');
+    await page.getByRole('link', { name: 'People', exact: true }).click();
+
+    await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
+    expect(asked).toEqual([]);
+  });
+
+  test('is, once it has a name', async ({ page }) => {
+    await newSeries(page, 'Named row');
+    const asked = leaving(page);
+    const credits = page.locator('#credits');
+
+    await credits.getByRole('button', { name: 'Add a person' }).click();
+    await credits.getByRole('combobox', { name: 'Name of person 2' }).fill('Ada Typed');
+    await page.getByRole('link', { name: 'People', exact: true }).click();
+
+    await expect.poll(() => asked).toEqual(['beforeunload']);
+  });
+});
+
+test.describe('uploading', () => {
+  test.use({ viewport: PHONE });
+
+  const jpeg = async (name: string, width = 600, height = 900) => ({
+    name,
+    mimeType: 'image/jpeg',
+    buffer: await picture(width, height, '#f4d9e8'),
+  });
+  const chooser = (page: Page) => page.getByLabel('Add photos');
+  const queued = (page: Page, name: string) => page.locator('.queue li').filter({ hasText: name });
+  const onSheet = (page: Page) => page.locator('#sheet li');
+  const widths = (page: Page) =>
+    page.locator('#sheet img').evaluateAll((all) => all.map((one) => one.getAttribute('width')));
+
+  test('adds many files, shows them without a reload and keeps what was typed', async ({
+    page,
+  }) => {
+    await newSeries(page, 'Uploaded');
+    const publication = page.locator('#details').getByLabel('Publication');
+    await publication.fill('Typed before');
+    // The first is held back, to show that they join in the order chosen.
+    await page.route('**/sizes/*', async (route) => {
+      if (route.request().url().includes('/sizes/480'))
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      await route.continue();
+    });
+
+    await chooser(page).setInputFiles([
+      await jpeg('first.jpg', 900, 1350),
+      await jpeg('second.jpg', 300, 450),
+      await jpeg('third.jpg', 450, 300),
+    ]);
+
+    await expect(queued(page, 'third.jpg')).toContainText('Done');
+    await expect(page.getByText('3 of 3 added')).toBeVisible();
+    await expect(onSheet(page)).toHaveCount(3);
+    expect(await widths(page)).toEqual(['900', '300', '450']);
+    await expect(publication).toHaveValue('Typed before');
+    await expect(page.locator('#publish')).not.toContainText('There are no photos yet');
+    await expect(
+      page.locator('#look').getByRole('button', { name: 'Suggest colours' }),
+    ).toBeVisible();
+    await expect(page.locator('#look [data-sample] img')).toBeVisible();
+    // Saved by the upload itself, not by leaving.
+    const asked = leaving(page);
+    await publication.fill('');
+    await page.getByRole('link', { name: 'People', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
+    expect(asked).toEqual([]);
+  });
+
+  test('says each step, and asks before leaving in the middle', async ({ page }) => {
+    await newSeries(page, 'Steps');
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/sizes/800', async (route) => {
+      await held;
+      await route.continue();
+    });
+    const asked = leaving(page);
+
+    await chooser(page).setInputFiles(await jpeg('slow.jpg', 900, 1350));
+    await expect(queued(page, 'slow.jpg')).toContainText('Making sizes 2 of 3');
+    await page.getByRole('link', { name: 'People', exact: true }).click();
+    await expect.poll(() => asked).toEqual(['beforeunload']);
+
+    release();
+    await expect(queued(page, 'slow.jpg')).toContainText('Done');
+  });
+
+  test('says why a file failed, and tries it again from there', async ({ page, problems }) => {
+    await newSeries(page, 'Again');
+    await page.route(
+      '**/sizes/480',
+      (route) => route.fulfill({ status: 422, json: { error: 'Invented failure' } }),
+      { times: 1 },
+    );
+
+    await chooser(page).setInputFiles(await jpeg('again.jpg'));
+    await expect(queued(page, 'again.jpg')).toContainText('Invented failure');
+    await page.getByRole('button', { name: 'Retry again.jpg' }).click();
+
+    await expect(queued(page, 'again.jpg')).toContainText('Done');
+    await expect(onSheet(page)).toHaveCount(1);
+    // The browser reports the 422 itself.
+    problems.splice(0);
+  });
+
+  test('says when the server failed, and when there is no connection', async ({
+    page,
+    problems,
+  }) => {
+    await newSeries(page, 'Failures');
+    await page.route('**/photos', (route) => route.fulfill({ status: 503, body: 'Error 1102' }), {
+      times: 1,
+    });
+    await chooser(page).setInputFiles(await jpeg('server.jpg'));
+    await expect(queued(page, 'server.jpg')).toContainText('The server failed');
+
+    await page.route('**/photos', (route) => route.abort('internetdisconnected'), { times: 1 });
+    await chooser(page).setInputFiles(await jpeg('offline.jpg'));
+    await expect(queued(page, 'offline.jpg')).toContainText('No connection');
+    problems.splice(0);
+  });
+
+  test('does not take away a photo that was added, though the answer got lost', async ({
+    page,
+    problems,
+  }) => {
+    await newSeries(page, 'Lost answer');
+    // The photo is added, and the answer never arrives.
+    await page.route('**/photos/*', async (route) => {
+      await route.fetch();
+      await route.abort('connectionreset');
+    });
+    await chooser(page).setInputFiles(await jpeg('lost.jpg'));
+    await expect(queued(page, 'lost.jpg')).toContainText('No connection');
+
+    await page.getByRole('button', { name: 'Remove lost.jpg' }).click();
+
+    await expect(queued(page, 'lost.jpg')).toContainText('had been added after all');
+    await expect(onSheet(page)).toHaveCount(1);
+    problems.splice(0);
+  });
+
+  test('says to sign in again when Access stops answering', async ({ page, problems }) => {
+    await newSeries(page, 'Signed out');
+    await page.route('**/photos', (route) => route.fulfill({ status: 403, body: 'Forbidden' }));
+
+    await chooser(page).setInputFiles(await jpeg('late.jpg'));
+
+    await expect(queued(page, 'late.jpg')).toContainText('sign-in may have ended');
+    problems.splice(0);
+  });
+
+  test('discards a file that is given up', async ({ page, problems }) => {
+    await newSeries(page, 'Given up');
+    await page.route('**/sizes/480', (route) =>
+      route.fulfill({ status: 422, json: { error: 'Invented failure' } }),
+    );
+    await chooser(page).setInputFiles(await jpeg('given-up.jpg'));
+    await expect(queued(page, 'given-up.jpg')).toContainText('Invented failure');
+
+    const discarded = page.waitForResponse(/\/discard$/);
+    await page.getByRole('button', { name: 'Remove given-up.jpg' }).click();
+
+    expect((await discarded).status()).toBe(200);
+    await expect(queued(page, 'given-up.jpg')).toHaveCount(0);
+    problems.splice(0);
+  });
+
+  test('refuses before sending what is not a JPEG or too large, with what to do', async ({
+    page,
+  }) => {
+    await newSeries(page, 'Refused files');
+    const sent: string[] = [];
+    page.on('request', (request) => {
+      if (request.method() === 'POST') sent.push(request.url());
+    });
+
+    await chooser(page).setInputFiles([
+      { name: 'drawing.png', mimeType: 'image/png', buffer: Buffer.from('png') },
+      { name: 'phone.heic', mimeType: 'image/heic', buffer: Buffer.from('heic') },
+      { name: 'huge.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(20_000_001) },
+    ]);
+
+    await expect(queued(page, 'drawing.png')).toContainText('Only JPEG');
+    await expect(queued(page, 'phone.heic')).toContainText('HEIC');
+    await expect(queued(page, 'huge.jpg')).toContainText('above 20 MB');
+    expect(sent).toEqual([]);
+  });
+
+  test('keeps the focus in the queue when a row is taken out of it', async ({ page }) => {
+    await newSeries(page, 'Focus kept');
+    await chooser(page).setInputFiles(
+      ['one', 'two', 'three'].map((name) => ({
+        name: `${name}.png`,
+        mimeType: 'image/png',
+        buffer: Buffer.from('png'),
+      })),
+    );
+    const remove = (name: string) => page.getByRole('button', { name: `Remove ${name}.png` });
+
+    await remove('two').click();
+    await expect(remove('three')).toBeFocused();
+    await remove('three').click();
+    await expect(remove('one')).toBeFocused();
+    await remove('one').click();
+    await expect(chooser(page)).toBeFocused();
+  });
+
+  test('fits the narrowest phone with large text and long names, and passes axe', async ({
+    page,
+    problems,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await seriesWithPhoto(page, 'Narrow');
+    const long = `${'A_very_long_name_of_a_file_from_a_camera'.repeat(3)}.jpg`;
+    await page.route('**/sizes/480', (route) =>
+      route.fulfill({ status: 422, json: { error: 'Invented failure' } }),
+    );
+    await chooser(page).setInputFiles([
+      await jpeg(long),
+      { name: `${long}.png`, mimeType: 'image/png', buffer: Buffer.from('png') },
+    ]);
+    await expect(queued(page, 'Invented failure')).toBeVisible();
+    const look = page.locator('#look');
+    await look.getByRole('button', { name: 'Suggest colours' }).click();
+    await expect(look.getByRole('button', { name: 'Use this paper' })).toBeVisible();
+
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.target.join(' ')}`)).toEqual([]);
+
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    problems.splice(0);
+  });
+
+  test('takes files dropped on it', async ({ page }) => {
+    await newSeries(page, 'Dropped');
+    const bytes = [...(await picture(300, 450, '#dddddd'))];
+    const data = await page.evaluateHandle((content) => {
+      const transfer = new DataTransfer();
+      const file = new File([new Uint8Array(content)], 'dropped.jpg', { type: 'image/jpeg' });
+      transfer.items.add(file);
+      return transfer;
+    }, bytes);
+
+    await page.locator('.drop').dispatchEvent('drop', { dataTransfer: data });
+
+    await expect(queued(page, 'dropped.jpg')).toContainText('Done');
+    await expect(onSheet(page)).toHaveCount(1);
+  });
+});
+
+test.describe('the focus point', () => {
+  const open = async (page: Page, title: string) => {
+    await seriesWithPhoto(page, title);
+    await page.locator('#sheet a').first().click();
+    await expect(page.locator('.picker img')).toBeVisible();
+  };
+  const place = async (page: Page, across: number, down: number) => {
+    const box = await page.locator('.picker img').boundingBox();
+    if (!box) throw new Error('No photo');
+    return { x: box.x + (box.width * across) / 100, y: box.y + (box.height * down) / 100 };
+  };
+  const expectFocus = async (page: Page, x: number, y: number) => {
+    for (const [name, value] of [
+      ['Across', x],
+      ['Down', y],
+    ] as const) {
+      const field = Number(await page.getByLabel(name).inputValue());
+      expect(Math.abs(field - value), name).toBeLessThanOrEqual(1);
+    }
+  };
+
+  for (const [device, viewport] of [
+    ['a phone', PHONE],
+    ['a desktop', { width: 1440, height: 900 }],
+  ] as const) {
+    test(`is set by tapping and dragging on ${device}, and shown cropped`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await open(page, `Focus on ${device}`);
+
+      const tapped = await place(page, 25, 75);
+      await page.mouse.click(tapped.x, tapped.y);
+      await expectFocus(page, 25, 75);
+      for (const name of ['On a phone', 'As a tile']) {
+        const preview = page.getByRole('figure', { name }).locator('img');
+        await expect(preview).toHaveCSS('object-position', /^2[456]% 7[456]%$/);
+      }
+
+      const from = await place(page, 25, 75);
+      const to = await place(page, 60, 40);
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(to.x, to.y, { steps: 5 });
+      await page.mouse.up();
+      await expectFocus(page, 60, 40);
+
+      await page.getByRole('button', { name: 'Save photo' }).click();
+      await expect(page.getByRole('status').first()).toHaveText('Saved');
+      await expectFocus(page, 60, 40);
+    });
+  }
+
+  test('follows the range inputs, and lets a finger scroll over the photo', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await open(page, 'Focus by keys');
+
+    await page.getByLabel('Across').focus();
+    await page.keyboard.press('End');
+
+    await expect(page.getByRole('figure', { name: 'As a tile' }).locator('img')).toHaveCSS(
+      'object-position',
+      '100% 50%',
+    );
+    // Only the mark itself keeps a finger from scrolling.
+    await expect(page.locator('.picker img')).toHaveCSS('touch-action', 'auto');
+    await expect(page.locator('.picker .mark-point')).toHaveCSS('touch-action', 'none');
+    const mark = await page.locator('.picker .mark-point').boundingBox();
+    expect(mark?.width).toBeGreaterThanOrEqual(44);
+  });
+});
+
+test.describe('credits', () => {
+  test('take another person without being saved first', async ({ page }) => {
+    await newSeries(page, 'People added');
+    const credits = page.locator('#credits');
+    await credits.getByRole('combobox', { name: 'Name of person 1' }).fill('Ada Added');
+    const address = page.url();
+
+    await credits.getByRole('button', { name: 'Add a person' }).click();
+    const second = credits.getByRole('combobox', { name: 'Name of person 2' });
+    await expect(second).toBeFocused();
+    await second.fill('Bo Added');
+    await credits.getByRole('combobox', { name: 'Role of person 2' }).selectOption('Makeup');
+    await credits.getByRole('button', { name: 'Add a person' }).click();
+    await credits.getByRole('button', { name: 'Remove: person 3' }).click();
+    await expect(credits.locator('[data-row]')).toHaveCount(2);
+    expect(page.url()).toBe(address);
+
+    await credits.getByRole('button', { name: 'Save credits' }).click();
+
+    await expect(credits.getByRole('status')).toHaveText('Saved');
+    await expect(credits.locator('[data-row]')).toHaveCount(3);
+    await expect(credits.locator('[name="name"]').nth(0)).toHaveValue('Ada Added');
+    await expect(credits.locator('[name="name"]').nth(1)).toHaveValue('Bo Added');
+    await expect(credits.locator('[name="role"]').nth(1)).toHaveValue('makeup');
+  });
+});
+
+test.describe('creating a series', () => {
+  test.use({ viewport: PHONE });
+
+  test('takes one tap, and can be tried again after coming back', async ({ page }) => {
+    await page.goto('/admin/series/new');
+    await page.getByLabel('Title in Spanish').fill('Twice tapped');
+    await page.getByLabel('Title in English').fill('Twice tapped');
+    const create = page.getByRole('button', { name: 'Create the series' });
+    // Kept on the page, to see it as it is while the form is on its way.
+    const sent = await page.evaluateHandle(() => {
+      const submits = { count: 0 };
+      window.addEventListener('submit', (event) => {
+        event.preventDefault();
+        submits.count++;
+      });
+      return submits;
+    });
+
+    await create.click();
+    await expect(create).toBeDisabled();
+    await create.click({ force: true });
+    expect(await sent.evaluate(({ count }) => count)).toBe(1);
+
+    // As a browser shows it again from its memory, after the back button.
+    await page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+    await expect(create).toBeEnabled();
+  });
+
+  test('still works, and leaves a button that does after going back', async ({ page }) => {
+    await newSeries(page, 'Once');
+
+    await page.goBack();
+
+    await expect(page.getByRole('button', { name: 'Create the series' })).toBeEnabled();
+  });
+});

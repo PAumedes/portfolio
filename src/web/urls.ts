@@ -11,3 +11,15 @@ export const seriesUrl = (language: Language, slug: Slug): string =>
 
 export const personUrl = (language: Language, slug: Slug): string =>
   localisedPath(language, `/people/${slug}`);
+
+/**
+ * Where the pages of one response send a browser. The public site goes to the addresses above;
+ * the preview of the admin goes to its own.
+ */
+export interface Addresses {
+  photo(photo: Photo, width: number): string;
+  /** The address of a page of the site, or what stands for it. */
+  page(address: string): string;
+}
+
+export const PUBLIC: Addresses = { photo: photoUrl, page: (address) => address };

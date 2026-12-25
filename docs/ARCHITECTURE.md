@@ -29,30 +29,81 @@ src/
   media/       Photos in R2: receiving, making sizes, serving.
   web/         Routes and JSX views for the public site.
   admin/       Routes and JSX views for the admin, behind Access.
-  client/      Browser code.
-  index.ts     Wires the app together.
+  client/      Browser code and stylesheets; client/admin/ is the script of the admin.
+  index.ts     Wires the app together, and runs the daily sweep.
 migrations/    D1 schema, numbered, never edited once merged.
 test/          Mirrors src/. Shared builders in test/support/.
 ```
 
-Dependencies point inwards: `web`, `admin`, `data` and `media` may use `domain`; `domain` uses nothing. `web` may also import types, never code, from `data`; `index.ts` hands it what it needs. Lint rules enforce this, including a ban on dynamic imports in `domain`, `data` and `web`.
+Dependencies point inwards: `web`, `admin`, `data` and `media` may use `domain`; `domain` uses nothing. `web` may also import types, never code, from `data`, and `admin` from `data` and `media`; `index.ts` hands them what they need. `admin` may use `web`, whose pages its preview shows; `web` never uses `admin`. `client` stands alone, but for `client/admin`, which may use `domain`, so that the same rules run in the browser and in the Worker, and `admin/words.ts`, so that every text of the admin is in one place. Lint rules enforce this, including a ban on dynamic imports in `domain`, `data`, `web` and `admin`.
 
 ## Media
 
-A photo goes in as a camera JPEG. There is no upload over HTTP yet: the admin (phase 4) will call `media/photo-store.ts`, and `npm run sample` already does.
+A photo goes in as a camera JPEG, through `media/photo-store.ts`: from the admin, or from `npm run sample`.
 
 - `receive(bytes)` checks the file and stores it, cleaned, as the master: `masters/<key>.jpg`. Its orientation and upright size are in its custom metadata. It returns warnings, such as a colour profile that is not sRGB.
 - `domain/jpeg.ts` cleans by walking the segments, without decoding. It keeps the JFIF header, the colour profile, the Adobe marker and what a decoder needs. It drops EXIF, XMP, IPTC, comments, thumbnails and everything after the end of the image. To find that end it searches each scan for the byte `0xFF` with `indexOf`. A file may make it stop at 500,000 of them at most, and at 1,024 fill bytes in a row; a real 20 MB photo has under 200,000. At the limit, 20 MB takes about 25 ms on a desktop, above the 10 ms of CPU a free Worker is given; an ordinary 20 MB file takes about 7 ms.
 - `makeSize(key, width)` makes `sizes/<key>/<width>.webp` at quality 88, turned upright by an explicit flip and rotation. It does nothing if the file is there. One call makes one size, to stay inside the 10 ms of CPU and 50 subrequests of a free Worker.
+- `inspect(key)` gives the upright size of a stored master and the widths still to make.
 - `delete(key)` removes the master and the sizes.
 - The widths are 480, 800, 1200, 1800 and 2560 px, and the photo's own width if that is smaller than 2560 (`domain/sizes.ts`). Nothing is enlarged.
 - **Free allowance:** 5,000 transformations a month, about 5 per photo, so about 1,000 new photos a month. Past that Images answers error 9422, which `makeSize` reports.
 - **Pages** give each photo a `srcset` of its widths and a `sizes` for the place it appears (`web/photo-sizes.ts`). `sizes` follows the stylesheet by hand: change them together. On upright screens the height of the photo depends on the length of the title, so `sizes` there is an estimate on the generous side.
 - **Local tools differ from Cloudflare.** The offline Images binding ignores `flip` and `quality`. Tests of the mirrored orientations use a stand-in (`test/node/`).
 
+### Uploading
+
+Each step is a request of its own, because a free Worker gives each 10 ms of CPU. Any step can be tried again, and nothing is in a series until every file of it exists.
+
+| Request | Body | Answer |
+|---|---|---|
+| `POST /admin/series/:id/photos` | the JPEG, as `image/jpeg` | 201 `{key, width, height, widths, warnings}`; 404, 413, 415 or 422 `{error}` |
+| `POST /admin/photos/:key/sizes/:width` | none | 200 `{ok}`; 422 `{error}` |
+| `POST /admin/series/:id/photos/:key` | none | 201 `{id}`, or 200 when it was there already; 404 `{error}`; 409 `{error, missing?}` |
+| `POST /admin/photos/:key/discard` | none | 200 `{ok}`; 409 `{error}` for a photo that a series has |
+
+Width and height come from the stored master, never from the browser. A step that breaks answers 500 `{error}`.
+
+The script sends two files at a time (`client/admin/queue.ts`, `upload.ts`), adds photos to the series in the order they were chosen, and on Retry goes on from the step that failed. An answer that is not JSON means Access did not let the request through, and says to sign in again. After each photo it takes the parts of the page marked `data-refresh` anew, so that nothing typed elsewhere is lost.
+
+### Deleting and the daily sweep
+
+A delete writes to the database first and then removes the files. Once a day (`triggers` in `wrangler.jsonc`), `media/sweep.ts` removes the files older than 24 hours whose key no photo has: uploads given up, and files a delete could not remove. Losing a photo is the worst it could do, so it holds back in doubt. It deletes nothing it cannot ask the database about, nothing at all while the database has no photo, and nothing when a run would delete the files of more than 50 photos; the last two are logged with `console.error`, with the counts. Just before deleting the files of a photo it asks about that photo again. A run looks at most at 5,000 files and the next goes on from there (`sweep/cursor` in the bucket, saved after each page so that a run that is cut off does not repeat for ever).
+
+## Admin
+
+`admin/app.tsx` is a Hono app of its own. `index.ts` gives it every request whose path, as the router reads it, is `/admin` or under it, so no public route leads there and no spelling of the address goes around its guard. In front of all of it:
+
+1. `Cache-Control: no-store`, `X-Robots-Tag: noindex` and the security headers of the site.
+2. The Access token.
+3. For anything but `GET` and `HEAD`, an `Origin` header of this same origin. A `GET` changes nothing.
+
+Every page works with plain forms and no script, except uploading. A save answers 303 back to its section; a refused form answers 422 with what was typed and the reason beside the field. The editor shows the photos of a series as a contact sheet, and each photo has a page of its own (`/admin/photos/:id`) with its fields. A new order (`/admin/series/order`, `/admin/series/:id/order`, `/admin/home/order`, each with a repeated `ids`) is answered with JSON to a request that accepts it. Forms are read up to 256 KB, counted as they arrive. An uploaded photo must say its length (`Content-Length`, 411 without it), is refused from that above 20 MB, and is read by the runtime in one piece (`arrayBuffer()`), as gathering it in JavaScript would use up the CPU of the request. Its texts are in `admin/words.ts`, in English alone.
+
+The preview (`/admin/preview/…`, the address of the public page after that) renders the pages of `web/` with the series included, draft or not. A view says where its pages and photos are (`web/urls.ts`, `Addresses`); the preview's lead to previews and to `/admin/files/<key>/<width>.webp`, which serves the sizes of any photo, `private, no-store`.
+
+### The script of the admin
+
+`client/admin/admin.ts`, a bundle of its own that only the admin's pages load. Besides uploading it shows the colours as they are chosen, suggests them, sets the focus point by touch, puts lists in order by dragging, adds rows of credits, and asks before unsaved changes are left. What decides something is in modules with tests (`domain/suggest-*.ts`, `client/admin/queue.ts`, `upload.ts`, `focus-point.ts`, `drag-gesture.ts`); the rest only moves it to and from the page. The server sends no style attributes: the script sets them through the CSSOM, which the policy allows.
+
+`domain/suggest-look.ts` is given the pixels of the smallest size of a photo. The paper comes from the outer 4% at each side, in 24 bands from top to bottom, leaving out what reaches one edge or both, such as hair or a shoulder: flat where the bands agree, else a vertical gradient of up to four stops. A backdrop lit from one side is halfway between its sides. Where the edges are busy it says so and offers a flat paper, as Framed takes. The inks are colours from inside the photo, made darker or lighter only as far as it takes to read 4.5:1 on that paper, and near black or white. On a gradient that goes from dark to light there may be none. It is a suggestion: nothing is saved by it.
+
+A finger drags an item of a list only after resting on it, so that a swipe still scrolls.
+
+### Access
+
+Cloudflare Access stands in front of `/admin`, and the Worker checks the `Cf-Access-Jwt-Assertion` header itself on every request there, never the cookie: RS256, the team domain as issuer, the AUD tag as audience, expiry and start. The keys come from `<team domain>/cdn-cgi/access/certs`, are kept by `jose`, and are fetched again for an unknown key id. Two settings, neither committed:
+
+| Setting | Value |
+|---|---|
+| `ACCESS_TEAM_DOMAIN` | `https://<team>.cloudflareaccess.com` |
+| `ACCESS_AUD` | the Application Audience (AUD) tag of the Access application |
+
+Set them as secrets (`npx wrangler secret put ACCESS_TEAM_DOMAIN`), which a deploy leaves alone. While either is missing or malformed the admin answers 403. There is no switch that turns the check off. `npm run dev:admin` stands in for Access on this machine instead: it makes a key, serves its certs on `127.0.0.1`, hands the Worker that address with `--var`, and signs each request in a proxy in front of it. The only other issuer the Worker accepts is such a one, on `127.0.0.1`.
+
 ## Data model
 
-- **series**: slug, title_es, title_en, category (`beauty`, `test`, `editorial`), publication (optional), paper, ink, layout (`cover`, `single`, `pair`, `framed`), home_position (null = not in the rack), position, published, timestamps.
+- **series**: slug, title_es, title_en, category (`beauty`, `test`, `editorial`), publication (optional), paper, ink, layout (`cover`, `single`, `pair`, `framed`), feather (0 to 30, default 8: the percent of a `single` photo's width that fades into the paper at each side), home_position (null = not in the rack), position, published, timestamps.
   - `paper` is one or more colour stops. One stop is a flat colour. It is stored as JSON, validated by the domain, and only the domain turns it into CSS. Raw CSS is never stored.
 - **photo**: series, storage key, width, height (upright), alt_es, alt_en, position (order on the series page), starts_developed (for the wall), optional title_es and title_en for its tile, optional paper and ink overriding the series, focus_x and focus_y, home_position.
   - `focus_x`, `focus_y` (0 to 100, default 50) are the point that must stay visible when the photo is cropped.
@@ -74,6 +125,7 @@ Deleting a series removes its photos and credits, and their files in R2. Deletin
 - The CSP stays strict when pages take series colours (phase 2): paper and ink reach the page through one generated `<style>` element per response, carrying a per-response nonce, with class names and never `style` attributes. Only domain values get into that CSS: `domain` writes the papers (`paperToCss`), and `web/theme.ts` writes the rules around them.
 - Static assets (`build/public`, made by `scripts/build-client.ts` with hashed names) are served without running the Worker, so their headers come from `src/client/_headers`.
 - HTML carries the nonce, so it is sent `private, no-cache`. A photo is sent with `default-src 'none'` instead of the policy of pages.
+- Unpublished photos are seen under `/admin` alone.
 - Sizes are served at `/photos/<storage key>/<width>.webp`, for the widths of the photo alone, while its series is published. They are cached for a day (`public, max-age=86400`) and then revalidated by ETag, so unpublishing or deleting a photo takes effect within a day.
 - The repository is public: no secrets, no photos, no real credits in it. Tests use generated images and invented names.
 

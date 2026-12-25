@@ -1,0 +1,20 @@
+/**
+ * The script of the admin. Every page works without it but for uploading; this makes them
+ * pleasant. Each part looks for its own hooks and does nothing on a page without them.
+ */
+import { addPeople } from './credits';
+import { focusPicker } from './focus';
+import { liveLooks } from './look';
+import { sendOnce } from './once';
+import { dragToOrder } from './reorder';
+import { guardUnsaved } from './unsaved';
+import { uploads } from './uploader';
+
+const uploading = uploads();
+// Before the rest, so that nothing they do to the page as it loads counts as unsaved.
+guardUnsaved(uploading);
+liveLooks();
+focusPicker();
+dragToOrder();
+addPeople();
+sendOnce();

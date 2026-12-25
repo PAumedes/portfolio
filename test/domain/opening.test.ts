@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { openingOf, openingPhotos, uprightPhoto } from '../../src/domain/opening';
+import { openingOf, openingPhotos, placeInOpening, uprightPhoto } from '../../src/domain/opening';
 import { LAYOUTS } from '../../src/domain/series';
 
 const tall = (name: string, homePosition: number | null = null) => ({
@@ -88,5 +88,25 @@ describe('uprightPhoto', () => {
 
   it('is nothing without photos', () => {
     expect(uprightPhoto<ReturnType<typeof tall>>([], [])).toBeUndefined();
+  });
+});
+
+describe('placeInOpening', () => {
+  const at = (id: number, homePosition: number | null) => ({ id, homePosition });
+
+  it('takes the place from the photo that had it', () => {
+    expect(placeInOpening([at(1, 0), at(2, null)], 2, 0)).toEqual([at(1, null)]);
+  });
+
+  it('gives that one the place the photo leaves', () => {
+    expect(placeInOpening([at(1, 0), at(2, 1)], 2, 0)).toEqual([at(1, 1)]);
+  });
+
+  it.each([
+    ['nobody had it', 1],
+    ['it keeps its own', 0],
+    ['it leaves the opening', null],
+  ])('changes no other photo when %s', (_name, place) => {
+    expect(placeInOpening([at(1, 0), at(2, null)], 1, place)).toEqual([]);
   });
 });

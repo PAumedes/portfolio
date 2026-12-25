@@ -12,6 +12,9 @@ export const LAYOUTS = ['cover', 'single', 'pair', 'framed'] as const;
 export type Category = (typeof CATEGORIES)[number];
 export type Layout = (typeof LAYOUTS)[number];
 
+const DEFAULT_FEATHER = 8;
+export const MAXIMUM_FEATHER = 30;
+
 export interface Series {
   readonly slug: Slug;
   readonly title: LocalisedText;
@@ -20,6 +23,8 @@ export interface Series {
   readonly paper: Paper;
   readonly ink: Colour;
   readonly layout: Layout;
+  /** How much of a `single` photo's width fades into the paper at each side, in percent. */
+  readonly feather: number;
   /** Place in the home page rack; null keeps the series out of it. */
   readonly homePosition: number | null;
   readonly published: boolean;
@@ -34,6 +39,7 @@ export interface SeriesInput {
   readonly paper: Paper;
   readonly ink: Colour;
   readonly layout: string;
+  readonly feather?: number;
   readonly homePosition?: number | null;
   readonly published?: boolean;
 }
@@ -54,6 +60,11 @@ export function createSeries(input: SeriesInput): Result<Series> {
     return fail('A home position is a whole number from 0');
   }
 
+  const feather = input.feather ?? DEFAULT_FEATHER;
+  if (!isCount(feather) || feather > MAXIMUM_FEATHER) {
+    return fail(`A feather is a whole percentage from 0 to ${MAXIMUM_FEATHER}`);
+  }
+
   return ok({
     slug: slug.value,
     title,
@@ -62,6 +73,7 @@ export function createSeries(input: SeriesInput): Result<Series> {
     paper: input.paper,
     ink: input.ink,
     layout: layout.value,
+    feather,
     homePosition,
     published: input.published ?? false,
   });

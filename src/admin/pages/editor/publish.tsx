@@ -1,0 +1,65 @@
+import { publishWarnings } from '../../../domain/publish-warnings';
+import { LANGUAGES } from '../../../domain/language';
+import { Problem } from '../../fields';
+import { previewUrl } from '../../preview-urls';
+import { Saved } from '../../respond';
+import { WORDS } from '../../words';
+import { formOfSection, type SectionProps } from './editor';
+
+export function PublishSection({ state }: SectionProps) {
+  const { series } = state;
+  const form = formOfSection(state, 'publish');
+  const words = WORDS.publishing;
+  const warnings = publishWarnings(series);
+  const action = series.published ? 'unpublish' : 'publish';
+  return (
+    <section id="publish" aria-labelledby="publish-heading">
+      <h2 id="publish-heading">{WORDS.editor.publish}</h2>
+      <Saved when={state.saved === 'publish'} />
+      <div data-refresh="warnings">
+        {warnings.length > 0 ? (
+          <>
+            <h3>{words.warnings}</h3>
+            <ul class="warnings">
+              {warnings.map((warning) => (
+                <li>
+                  {words.warning[warning]}
+                  {warning === 'notOnHome' && (
+                    <>
+                      {' '}
+                      <a href="/admin/home">{words.homeLink}</a>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p>{words.none}</p>
+        )}
+      </div>
+      <h3>{words.preview}</h3>
+      <ul class="previews">
+        {LANGUAGES.map((language) => (
+          <>
+            <li>
+              <a href={previewUrl(language, 'home', series.slug)}>
+                {language === 'es' ? words.previews.home : words.previews.homeEn}
+              </a>
+            </li>
+            <li>
+              <a href={previewUrl(language, 'series', series.slug)}>
+                {language === 'es' ? words.previews.series : words.previews.seriesEn}
+              </a>
+            </li>
+          </>
+        ))}
+      </ul>
+      {series.published && <p class="hint">{words.unpublishHint}</p>}
+      <form method="post" action={`/admin/series/${series.id}/${action}#publish`}>
+        <button class="primary">{words[action]}</button>
+        <Problem form={form} name="publish" />
+      </form>
+    </section>
+  );
+}

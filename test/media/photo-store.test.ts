@@ -181,6 +181,23 @@ describe('delete', () => {
   });
 });
 
+describe('delete with more sizes than one listing gives', () => {
+  it('goes on until none are left', async () => {
+    const faked = fakeImages().store;
+    const { key } = valueOf(await faked.receive(jpeg()));
+    for (const width of [480, 800, 1200]) valueOf(await faked.makeSize(key, width));
+    // R2 may give fewer than it could, and say that there are more.
+    const bucket = {
+      list: (options: R2ListOptions) => env.PHOTOS.list({ ...options, limit: 1 }),
+      delete: (which: string | string[]) => env.PHOTOS.delete(which),
+    } as unknown as R2Bucket;
+
+    await photoStore({ bucket, images: env.IMAGES }).delete(key);
+
+    expect(await keys()).toEqual([]);
+  });
+});
+
 describe('delete while a size is being made', () => {
   it('leaves no size behind, and makeSize fails', async () => {
     let answer = () => {};
@@ -210,5 +227,24 @@ describe('delete while a size is being made', () => {
 
     expect(errorOf(await making)).toBe(`There is no photo "${key}"`);
     expect(await keys()).toEqual([]);
+  });
+});
+
+describe('inspect', () => {
+  it('tells the upright size of a stored master and which sizes are missing', async () => {
+    const real = photoStore({ bucket: env.PHOTOS, images: env.IMAGES });
+    const { key } = valueOf(await real.receive(await picture(900, 1200)));
+
+    expect(await real.inspect(key)).toEqual({ width: 900, height: 1200, missing: [480, 800, 900] });
+
+    valueOf(await real.makeSize(key, 800));
+
+    expect((await real.inspect(key))?.missing).toEqual([480, 900]);
+  });
+
+  it('knows nothing of a key without a master', async () => {
+    await env.PHOTOS.put('sizes/gone/480.webp', 'bytes');
+
+    expect(await photoStore({ bucket: env.PHOTOS, images: env.IMAGES }).inspect('gone')).toBeNull();
   });
 });

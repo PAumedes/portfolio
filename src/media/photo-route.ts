@@ -4,8 +4,11 @@ import { sizeKey } from './keys';
 
 export interface PhotoFiles {
   readonly bucket: () => R2Bucket;
-  /** The width of the photo under this key; null unless the public may see it. */
-  readonly publishedWidth: (key: string) => Promise<number | null>;
+  /** The width of the photo under this key; null unless it may be seen here. */
+  readonly widthOf: (key: string) => Promise<number | null>;
+  /** What the addresses start with, before `<storage key>/<width>.webp`. */
+  readonly prefix: string;
+  readonly cache: string;
 }
 
 /** A storage key and a width, as `<key>/<width>.webp`. */
@@ -13,21 +16,21 @@ const SIZE = /^([\w-]+)\/([1-9]\d{0,4})\.webp$/;
 const MAXIMUM_KEY_LENGTH = 200;
 
 /**
- * A day, then checked again by ETag: a photo that is unpublished or deleted, as a model may
- * ask, is gone from every cache within that.
+ * For the public: a day, then checked again by ETag. A photo that is unpublished or deleted, as
+ * a model may ask, is gone from every cache within that.
  */
-const CACHE = 'public, max-age=86400';
+export const PUBLIC_CACHE = 'public, max-age=86400';
 
 /**
- * Serves `/photos/<storage key>/<width>.webp`, for the widths of the photo alone. The address
+ * Serves `<prefix><storage key>/<width>.webp`, for the widths of the photo alone. The address
  * can only name a size, so the master is out of reach.
  */
-export function photoRoute({ bucket, publishedWidth }: PhotoFiles) {
+export function photoRoute({ bucket, widthOf, prefix, cache }: PhotoFiles) {
   return async (c: Context): Promise<Response> => {
-    const [, key, wanted] = SIZE.exec(c.req.path.slice('/photos/'.length)) ?? [];
+    const [, key, wanted] = SIZE.exec(c.req.path.slice(prefix.length)) ?? [];
     if (key === undefined || key.length > MAXIMUM_KEY_LENGTH) return c.notFound();
     const width = Number(wanted);
-    const whole = await publishedWidth(key);
+    const whole = await widthOf(key);
     if (whole === null || !widthsFor(whole).includes(width)) return c.notFound();
 
     const path = sizeKey(key, width);
@@ -41,7 +44,7 @@ export function photoRoute({ bucket, publishedWidth }: PhotoFiles) {
     if (!bodiless && !stored) return c.notFound();
 
     c.header('ETag', file.httpEtag);
-    c.header('Cache-Control', CACHE);
+    c.header('Cache-Control', cache);
     if (unchanged) return c.body(null, 304);
 
     c.header('Content-Type', file.httpMetadata?.contentType ?? 'image/webp');

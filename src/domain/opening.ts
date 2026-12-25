@@ -57,3 +57,25 @@ export function uprightPhoto<T extends Shot>(
   if (first && !isLandscape(first)) return first;
   return photos.find((photo) => !isLandscape(photo)) ?? first;
 }
+
+export interface Place {
+  readonly id: number;
+  readonly homePosition: number | null;
+}
+
+/**
+ * What else changes when photo `id` takes `place` in the opening: the one that had it gets the
+ * place left behind, or leaves the opening.
+ */
+export function placeInOpening(
+  photos: readonly Place[],
+  id: number,
+  place: number | null,
+): Place[] {
+  const left = photos.find((photo) => photo.id === id)?.homePosition ?? null;
+  return place === null
+    ? []
+    : photos
+        .filter((photo) => photo.id !== id && photo.homePosition === place)
+        .map((photo) => ({ id: photo.id, homePosition: left }));
+}
