@@ -131,18 +131,18 @@ describe('photo repository', () => {
   });
 });
 
-describe('isPublished', () => {
-  it('is true for a photo of a published series', async () => {
+describe('publishedWidth', () => {
+  it('is the width of a photo of a published series', async () => {
     await add('photos/shown');
 
-    expect(await photos.isPublished('photos/shown')).toBe(true);
+    expect(await photos.publishedWidth('photos/shown')).toBe(2000);
   });
 
-  it('is false for a draft and for a key nobody has', async () => {
+  it('is null for a draft and for a key nobody has', async () => {
     const draft = valueOf(await allSeries.create(series('Draft')));
     valueOf(await photos.add(draft, photo('photos/hidden')));
 
-    expect(await photos.isPublished('photos/hidden')).toBe(false);
-    expect(await photos.isPublished('photos/unknown')).toBe(false);
+    expect(await photos.publishedWidth('photos/hidden')).toBeNull();
+    expect(await photos.publishedWidth('photos/unknown')).toBeNull();
   });
 });

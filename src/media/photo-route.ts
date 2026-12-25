@@ -1,13 +1,15 @@
 import type { Context } from 'hono';
+import { widthsFor } from '../domain/sizes';
+import { sizeKey } from './keys';
 
 export interface PhotoFiles {
   readonly bucket: () => R2Bucket;
-  /** Whether the public may see the file under this key. */
-  readonly isPublished: (key: string) => Promise<boolean>;
+  /** The width of the photo under this key; null unless the public may see it. */
+  readonly publishedWidth: (key: string) => Promise<number | null>;
 }
 
-/** Words of letters, digits, `_` and `-`, joined by single slashes, with an optional `.jpg`. */
-const STORAGE_KEY = /^[\w-]+(?:\/[\w-]+)*(?:\.jpg)?$/;
+/** A storage key and a width, as `<key>/<width>.webp`. */
+const SIZE = /^([\w-]+)\/([1-9]\d{0,4})\.webp$/;
 const MAXIMUM_KEY_LENGTH = 200;
 
 /**
@@ -16,26 +18,32 @@ const MAXIMUM_KEY_LENGTH = 200;
  */
 const CACHE = 'public, max-age=86400';
 
-/** Serves `/photos/<storage key>` from the bucket. */
-export function photoRoute({ bucket, isPublished }: PhotoFiles) {
+/**
+ * Serves `/photos/<storage key>/<width>.webp`, for the widths of the photo alone. The address
+ * can only name a size, so the master is out of reach.
+ */
+export function photoRoute({ bucket, publishedWidth }: PhotoFiles) {
   return async (c: Context): Promise<Response> => {
-    const key = c.req.path.slice('/photos/'.length);
-    if (key.length > MAXIMUM_KEY_LENGTH || !STORAGE_KEY.test(key)) return c.notFound();
-    if (!(await isPublished(key))) return c.notFound();
+    const [, key, wanted] = SIZE.exec(c.req.path.slice('/photos/'.length)) ?? [];
+    if (key === undefined || key.length > MAXIMUM_KEY_LENGTH) return c.notFound();
+    const width = Number(wanted);
+    const whole = await publishedWidth(key);
+    if (whole === null || !widthsFor(whole).includes(width)) return c.notFound();
 
-    const file = await bucket().head(key);
+    const path = sizeKey(key, width);
+    const file = await bucket().head(path);
     if (!file) return c.notFound();
 
     c.header('ETag', file.httpEtag);
     c.header('Cache-Control', CACHE);
     if (isCurrent(c.req.header('If-None-Match'), file.httpEtag)) return c.body(null, 304);
 
-    c.header('Content-Type', file.httpMetadata?.contentType ?? 'image/jpeg');
+    c.header('Content-Type', file.httpMetadata?.contentType ?? 'image/webp');
     c.header('Content-Length', String(file.size));
     if (c.req.method === 'HEAD') return c.body(null);
 
-    const stored = await bucket().get(key);
-    if (!stored) throw new Error(`The file "${key}" vanished while being served`);
+    const stored = await bucket().get(path);
+    if (!stored) throw new Error(`The file "${path}" vanished while being served`);
     return c.body(stored.body);
   };
 }

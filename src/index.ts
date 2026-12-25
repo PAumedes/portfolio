@@ -21,7 +21,7 @@ site.get(
   '/photos/*',
   photoRoute({
     bucket: () => env.PHOTOS,
-    isPublished: (key) => photoRepository(env.DB).isPublished(key),
+    publishedWidth: (key) => photoRepository(env.DB).publishedWidth(key),
   }),
 );
 

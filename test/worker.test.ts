@@ -21,20 +21,20 @@ describe('the Worker', () => {
     const series = valueOf(
       await seriesRepository(env.DB).create(builtSeries('Lilac', { published: true })),
     );
-    valueOf(await photoRepository(env.DB).add(series, photo('a/one.jpg')));
-    await env.PHOTOS.put('a/one.jpg', 'bytes');
+    valueOf(await photoRepository(env.DB).add(series, photo('one')));
+    await env.PHOTOS.put('sizes/one/480.webp', 'bytes');
     const at = (path: string, headers?: HeadersInit) =>
       exports.default.fetch(`https://example.com${path}`, { ...(headers && { headers }) });
     const policy = (response: Response) => response.headers.get('Content-Security-Policy');
 
-    const file = await at('/photos/a/one.jpg');
+    const file = await at('/photos/one/480.webp');
     expect(policy(file)).toBe("default-src 'none'");
-    const again = await at('/photos/a/one.jpg', {
+    const again = await at('/photos/one/480.webp', {
       'If-None-Match': file.headers.get('ETag') ?? '',
     });
     expect(again.status).toBe(304);
     expect(policy(again)).toBe("default-src 'none'");
-    expect(policy(await at('/photos/none'))).toContain("style-src 'self' 'nonce-");
+    expect(policy(await at('/photos/none/480.webp'))).toContain("style-src 'self' 'nonce-");
     expect(policy(await at('/about'))).toContain("style-src 'self' 'nonce-");
     await file.arrayBuffer();
   });
