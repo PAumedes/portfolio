@@ -1,7 +1,8 @@
 /**
  * The structure of a JPEG: a list of segments, each with its length, and after each scan header
  * the compressed data up to the next marker. Segments are jumped over and the data is searched
- * for the byte 0xFF alone, which keeps the work far below a byte at a time.
+ * for the byte 0xFF alone. Each one found is a step, and their number is limited, which bounds
+ * the work a made-up file can ask for.
  */
 import { colourWarning, profileName } from './colour-profile';
 import { readExif, type Exif } from './exif';
@@ -27,6 +28,13 @@ const MAXIMUM_SIDE = 12_000;
 const MAXIMUM_PIXELS = 100_000_000;
 /** A camera writes some dozens. Without a limit, a made-up file could use up the time. */
 const MAXIMUM_SEGMENTS = 10_000;
+/**
+ * The bytes of 0xFF in scans, and those that fill. A scan has one about every 100 to 700 bytes,
+ * and restarts add some, so a real file of 20 MB stays under half of this.
+ */
+const MAXIMUM_STEPS = 500_000;
+/** Fill bytes in a row. Encoders write a few at most. */
+const MAXIMUM_FILL = 1024;
 
 const MARKER = {
   start: 0xd8,
@@ -59,6 +67,28 @@ interface Found {
   readonly pieces: Uint8Array[];
 }
 
+/** Counts the bytes of 0xFF gone through, and how many of them fill in a row. */
+class Steps {
+  private total = 0;
+  private filled = 0;
+
+  /** A byte that fills the space before another 0xFF. False once there are too many. */
+  fill(): boolean {
+    this.filled++;
+    return ++this.total <= MAXIMUM_STEPS && this.filled <= MAXIMUM_FILL;
+  }
+
+  /** A byte of 0xFF among the compressed data. False once there are too many. */
+  data(): boolean {
+    this.filled = 0;
+    return ++this.total <= MAXIMUM_STEPS;
+  }
+
+  marker(): void {
+    this.filled = 0;
+  }
+}
+
 export function readJpeg(bytes: Uint8Array): Result<Jpeg> {
   if (bytes.length > MAXIMUM_BYTES) return fail('The file is above 20 MB');
   if (bytes[0] !== 0xff || bytes[1] !== MARKER.start) return fail('Not a JPEG file');
@@ -71,11 +101,13 @@ export function readJpeg(bytes: Uint8Array): Result<Jpeg> {
     pieces: [bytes.subarray(0, 2)],
   };
   let at = 2;
+  const steps = new Steps();
   for (let segments = 0; segments < MAXIMUM_SEGMENTS; segments++) {
     if (at >= bytes.length) return fail(CUT_SHORT);
     if (bytes[at] !== 0xff) return fail(DAMAGED);
-    // Any number of 0xFF bytes may fill the space before a marker.
-    while (bytes[at + 1] === 0xff) at++;
+    // 0xFF bytes may fill the space before a marker.
+    for (; bytes[at + 1] === 0xff; at++) if (!steps.fill()) return fail(DAMAGED);
+    steps.marker();
     const marker = bytes[at + 1];
     if (marker === undefined) return fail(CUT_SHORT);
     if (marker === MARKER.end) {
@@ -97,11 +129,11 @@ export function readJpeg(bytes: Uint8Array): Result<Jpeg> {
     if (!read.ok) return read;
     at = end;
     if (marker === MARKER.scan) {
-      const next = endOfData(bytes, end);
-      if (next === null) return fail(CUT_SHORT);
-      found.pieces.push(bytes.subarray(end, next));
+      const next = endOfData(bytes, end, steps);
+      if (!next.ok) return next;
+      found.pieces.push(bytes.subarray(end, next.value));
       found.scanned = true;
-      at = next;
+      at = next.value;
     }
   }
   return fail(DAMAGED);
@@ -160,16 +192,23 @@ function readFrame(payload: Uint8Array): Result<Frame> {
 }
 
 /** Where the compressed data that starts at `from` ends: at the next marker. */
-function endOfData(bytes: Uint8Array, from: number): number | null {
+function endOfData(bytes: Uint8Array, from: number, steps: Steps): Result<number> {
   for (let at = bytes.indexOf(0xff, from); at >= 0; at = bytes.indexOf(0xff, at)) {
     const next = bytes[at + 1];
-    if (next === undefined) return null;
+    if (next === undefined) break;
     // 0xFF 0x00 is a byte of data, 0xD0 to 0xD7 restart it, and 0xFF 0xFF fills.
-    if (next === 0x00 || (next >= 0xd0 && next <= 0xd7)) at += 2;
-    else if (next === 0xff) at += 1;
-    else return at;
+    if (next === 0x00 || (next >= 0xd0 && next <= 0xd7)) {
+      if (!steps.data()) return fail(DAMAGED);
+      at += 2;
+    } else if (next === 0xff) {
+      if (!steps.fill()) return fail(DAMAGED);
+      at += 1;
+    } else {
+      steps.marker();
+      return ok(at);
+    }
   }
-  return null;
+  return fail(CUT_SHORT);
 }
 
 function startsWith(payload: Uint8Array, text: string): boolean {

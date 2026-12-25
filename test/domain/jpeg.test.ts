@@ -231,3 +231,31 @@ describe('hostile bytes', () => {
     }
   });
 });
+
+describe('a file made to take long', () => {
+  // A real 20 MB photo has a stuffed 0xFF about every 100 to 700 bytes, so under 200,000.
+  const stuffed = (times: number) =>
+    scan(Array.from({ length: times * 2 }, (_, index) => (index % 2 ? 0x00 : 0xff)));
+  const withScan = (data: Uint8Array) => join(SOI, frame(3, 2), data, EOI);
+  const filled = (length: number) => Array.from({ length }, () => 0xff);
+
+  it('may have 500,000 bytes of 0xFF in its scans, and no more', () => {
+    expect(readJpeg(withScan(stuffed(500_000))).ok).toBe(true);
+    expect(errorOf(readJpeg(withScan(stuffed(500_001))))).toContain('damaged');
+  });
+
+  it('counts them over all its scans', () => {
+    const twice = join(stuffed(250_001), stuffed(250_000));
+
+    expect(errorOf(readJpeg(withScan(twice)))).toContain('damaged');
+  });
+
+  it.each([
+    ['before a marker', (fill: number[]) => join(SOI, fill, frame(3, 2), scan(), EOI)],
+    ['inside a scan', (fill: number[]) => withScan(scan([0x12, ...fill, 0x00]))],
+  ])('may fill with 1,024 bytes %s, and no more', (_name, file) => {
+    // Before a stuffed zero or a marker, the last 0xFF belongs to it and is not fill.
+    expect(readJpeg(file(filled(1024))).ok).toBe(true);
+    expect(errorOf(readJpeg(file(filled(1026))))).toContain('damaged');
+  });
+});
