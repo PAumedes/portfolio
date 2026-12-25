@@ -9,15 +9,21 @@ import { securityHeaders } from '../web/security-headers';
 import { withoutTrailingSlash } from '../web/trailing-slash';
 import { sameOrigin, signedIn, unlisted, type Verify } from './guard';
 import { show } from './respond';
+import { addPhotoPages, type PhotoServices } from './routes/photos';
 import { addSeriesPages, type SeriesServices } from './routes/series';
 import { addUploads, type UploadServices } from './routes/uploads';
 import type { AdminContext } from './view';
 import { WORDS } from './words';
 
 /** What the admin needs from the outside world. */
-export interface AdminServices extends Omit<SeriesServices, 'series' | 'store'>, UploadServices {
+export interface AdminServices
+  extends
+    Omit<SeriesServices, 'series' | 'store'>,
+    Omit<PhotoServices, 'series' | 'store' | 'photos'>,
+    Omit<UploadServices, 'photos'> {
   readonly verify: Verify;
   readonly series: SeriesServices['series'] & UploadServices['series'];
+  readonly photos: PhotoServices['photos'] & UploadServices['photos'];
   readonly store: SeriesServices['store'] & UploadServices['store'];
 }
 
@@ -32,6 +38,7 @@ export function createAdmin(services: AdminServices): Admin {
   admin.use(withoutTrailingSlash);
 
   addSeriesPages(admin, services);
+  addPhotoPages(admin, services);
   addUploads(admin, services);
 
   const message = (c: AdminContext, text: string, status: 404 | 500) =>
