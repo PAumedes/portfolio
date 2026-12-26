@@ -2,6 +2,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import {
   attachedDomains,
+  bucketNamed,
   queryDatabase,
   records,
   withSecretsFile,
@@ -102,6 +103,36 @@ describe('a question to the database', () => {
 
     await expect(failed).rejects.toThrow('Nothing was changed');
     await expect(failed).rejects.not.toThrow('its-database');
+  });
+});
+
+describe('the photo store', () => {
+  it('is asked for by its name, as a list has one page', async () => {
+    const { asked, get } = fetching(() => ({ success: true, result: { name: 'invented' } }));
+
+    expect(await bucketNamed(CREDENTIALS, 'invented', get)).toBe('present');
+    expect(asked[0]?.url).toBe(
+      'https://api.cloudflare.com/client/v4/accounts/invented-account/r2/buckets/invented',
+    );
+  });
+
+  it.each([
+    ['missing', 10006, 404],
+    ['unavailable', 10042, 403],
+  ])('is %s when the API says so', async (found, code, status) => {
+    const { get } = fetching(() => ({ success: false, errors: [{ code }] }), status);
+
+    expect(await bucketNamed(CREDENTIALS, 'invented', get)).toBe(found);
+  });
+
+  it.each([
+    [{ success: false, errors: [{ code: 10000 }] }, 403],
+    [{ success: false }, 404],
+    [{}, 200],
+  ])('is not taken for missing when the answer is %o', async (body, status) => {
+    const { get } = fetching(() => body, status);
+
+    await expect(bucketNamed(CREDENTIALS, 'invented', get)).rejects.toThrow('photo store');
   });
 });
 

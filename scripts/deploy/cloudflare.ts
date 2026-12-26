@@ -1,6 +1,4 @@
 /** What the answers about the account mean. No calls. An unreadable answer is never "missing". */
-import { stripVTControlCharacters } from 'node:util';
-import type { Found } from './plan.ts';
 
 export interface Answer {
   readonly ok: boolean;
@@ -13,8 +11,6 @@ export interface AttachedDomain {
   /** The Worker that answers on it. */
   readonly service: string;
 }
-
-const R2_OFF = 'code: 10042';
 
 function listed(text: string): unknown {
   try {
@@ -32,18 +28,6 @@ export function readDatabaseId({ ok, stdout, stderr }: Answer, name: string): st
   }
   const found = (list as { uuid: string; name: string }[]).find((one) => one.name === name);
   return found?.uuid ?? null;
-}
-
-/** Whether the bucket of this name is there, from `wrangler r2 bucket list`, which has no JSON. */
-export function readBucket({ ok, stdout, stderr }: Answer, name: string): Found['bucket'] {
-  if (!ok && `${stdout}${stderr}`.includes(R2_OFF)) return 'unavailable';
-  if (!ok || !stdout.includes('Listing buckets')) {
-    throw new Error(`Could not tell whether the photo store is there. ${stderr}`);
-  }
-  // Colours, where the output has them.
-  const plain = stripVTControlCharacters(stdout);
-  const names = [...plain.matchAll(/^name:\s+(\S+)\s*$/gm)].map(([, found]) => found);
-  return names.includes(name) ? 'present' : 'missing';
 }
 
 /**

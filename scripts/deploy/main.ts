@@ -4,6 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { launch } from './launch.ts';
 import {
   attachedDomains,
+  bucketNamed,
   queryDatabase,
   records,
   runNode,
@@ -34,6 +35,7 @@ try {
     wrangler: (args) => node(['node_modules/wrangler/bin/wrangler.js', ...args]),
     attachedDomains: () => attachedDomains(credentials()),
     worker: (name) => workerAt(credentials(), name),
+    bucket: (name) => bucketNamed(credentials(), name),
     query: (id, sql) => queryDatabase(credentials(), id, sql),
     records: (host) => records(host),
     build: async () => {

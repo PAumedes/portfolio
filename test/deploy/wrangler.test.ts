@@ -5,7 +5,13 @@
 import { rm, writeFile } from 'node:fs/promises';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { launch, type Outside } from '../../scripts/deploy/launch.ts';
-import { queryDatabase, runNode, withSecretsFile, workerAt } from '../../scripts/deploy/outside.ts';
+import {
+  bucketNamed,
+  queryDatabase,
+  runNode,
+  withSecretsFile,
+  workerAt,
+} from '../../scripts/deploy/outside.ts';
 import { fakeCloudflare } from './fake-cloudflare.ts';
 
 const CONFIG = 'wrangler.deploy.test.json';
@@ -49,6 +55,7 @@ function outside(said: string[]): Outside {
     wrangler: (args) => runNode(['node_modules/wrangler/bin/wrangler.js', ...args], env),
     attachedDomains: () => Promise.resolve([]),
     worker: (name) => workerAt(CREDENTIALS, name, atTheFake),
+    bucket: (name) => bucketNamed(CREDENTIALS, name, atTheFake),
     query: (id, sql) => queryDatabase(CREDENTIALS, id, sql, atTheFake),
     records: () => Promise.resolve([]),
     // `npm test` has built already.

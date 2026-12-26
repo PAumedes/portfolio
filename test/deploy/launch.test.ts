@@ -47,11 +47,6 @@ function world(start: World = {}) {
           ),
         );
       }
-      if (command.startsWith('r2 bucket list')) {
-        return answer(
-          `Listing buckets...\n${state.bucket ? 'name:  patricioaumedes-portfolio-photos\n' : ''}`,
-        );
-      }
       if (command.startsWith('d1 create')) state.database = true;
       if (command.startsWith('r2 bucket create')) state.bucket = true;
       const at = args.indexOf('--secrets-file');
@@ -59,6 +54,10 @@ function world(start: World = {}) {
       return answer('done');
     },
     attachedDomains: () => Promise.resolve([]),
+    bucket: (name) => {
+      expect(name).toBe('patricioaumedes-portfolio-photos');
+      return Promise.resolve(state.bucket ? 'present' : 'missing');
+    },
     query: (id, sql) => {
       expect(id).toBe('id-1');
       const names = sql.includes('sqlite_master') ? (state.tables ?? []) : (state.applied ?? []);

@@ -51,6 +51,9 @@ export async function fakeCloudflare({
     if (path.startsWith('/r2/')) {
       if (!r2) return { code: 10042 };
       if (method === 'POST') made.bucket = true;
+      if (path === '/r2/buckets/patricioaumedes-portfolio-photos') {
+        return made.bucket ? ok({ name: 'patricioaumedes-portfolio-photos' }) : { code: 10006 };
+      }
       const buckets = made.bucket
         ? [{ name: 'patricioaumedes-portfolio-photos', creation_date: 'today' }]
         : [];

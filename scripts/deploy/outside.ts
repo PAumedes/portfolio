@@ -93,6 +93,24 @@ export async function workerAt(
   return { databaseId: database?.id ?? null };
 }
 
+const NO_BUCKET = 10006;
+const R2_OFF = 10042;
+
+/** Asked by name: a list of buckets has one page. */
+export async function bucketNamed(
+  credentials: NonNullable<Run['credentials']>,
+  name: string,
+  get: typeof fetch = fetch,
+): Promise<Found['bucket']> {
+  const answer = await ask(credentials, `/r2/buckets/${name}`, get);
+  if (answer.ok) return 'present';
+  if (answer.codes.includes(R2_OFF)) return 'unavailable';
+  if (answer.codes.includes(NO_BUCKET)) return 'missing';
+  throw new Error(
+    `Could not tell whether the photo store is there (${answer.status}). Nothing was changed.`,
+  );
+}
+
 /** The rows that a statement finds in a database. */
 export async function queryDatabase(
   credentials: NonNullable<Run['credentials']>,

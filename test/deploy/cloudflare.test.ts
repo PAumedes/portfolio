@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readBucket, readDatabaseId, takenDomains } from '../../scripts/deploy/cloudflare.ts';
+import { readDatabaseId, takenDomains } from '../../scripts/deploy/cloudflare.ts';
 
 const answer = (stdout: string, stderr = '', ok = true) => ({ ok, stdout, stderr });
 
@@ -21,39 +21,6 @@ describe('the database, as `wrangler d1 list --json` tells it', () => {
   ])('is not taken for missing when the list cannot be read (%o)', (failed) => {
     expect(() => readDatabaseId(failed, 'portfolio')).toThrow(/database/);
   });
-});
-
-describe('the photo store, as `wrangler r2 bucket list` tells it', () => {
-  const list = `Listing buckets...
-name:           portfolio-photos-test
-creation_date:  2026-01-01T00:00:00.000Z
-
-name:           \u001b[90mportfolio-photos\u001b[39m
-creation_date:  2026-01-01T00:00:00.000Z
-`;
-
-  it('is found by its whole name', () => {
-    expect(readBucket(answer(list), 'portfolio-photos')).toBe('present');
-    expect(readBucket(answer('Listing buckets...\n'), 'portfolio-photos')).toBe('missing');
-    expect(readBucket(answer(list), 'portfolio')).toBe('missing');
-  });
-
-  it('is unavailable while R2 is off', () => {
-    const off = answer(
-      '',
-      'Please enable R2 through the Cloudflare Dashboard. [code: 10042]',
-      false,
-    );
-
-    expect(readBucket(off, 'portfolio-photos')).toBe('unavailable');
-  });
-
-  it.each([answer('', 'Authentication error [code: 10000]', false), answer('something else')])(
-    'is not taken for missing when the list cannot be read (%o)',
-    (failed) => {
-      expect(() => readBucket(failed, 'portfolio-photos')).toThrow(/photo store/);
-    },
-  );
 });
 
 describe('the domains that something else already answers on', () => {

@@ -1,12 +1,6 @@
 /** The deploy from end to end. What is outside it is handed in, so that tests can stand there. */
 import { SITE_HOSTS } from '../../src/web/canonical-address.ts';
-import {
-  readBucket,
-  readDatabaseId,
-  takenDomains,
-  type Answer,
-  type AttachedDomain,
-} from './cloudflare.ts';
+import { readDatabaseId, takenDomains, type Answer, type AttachedDomain } from './cloudflare.ts';
 import { deployConfig, readBaseConfig } from './config.ts';
 import { isOurDatabase, readContents, readMigrations } from './database.ts';
 import { decide, readRun, type Found, type Run } from './plan.ts';
@@ -17,6 +11,7 @@ export interface Outside {
   readonly attachedDomains: () => Promise<readonly AttachedDomain[]>;
   /** The Worker of this name, if there is one, and the database it uses. */
   readonly worker: (name: string) => Promise<Found['worker']>;
+  readonly bucket: (name: string) => Promise<Found['bucket']>;
   /** The rows that a statement finds in a database. */
   readonly query: (databaseId: string, sql: string) => Promise<readonly unknown[]>;
   /** The address records that public DNS has for a name. */
@@ -76,7 +71,7 @@ export async function launch(
 
   const found: Found = {
     databaseId: await databaseId(),
-    bucket: readBucket(await outside.wrangler(['r2', 'bucket', 'list']), bucket),
+    bucket: await outside.bucket(bucket),
     worker: await outside.worker(worker),
   };
   const decision = decide(found, run);
