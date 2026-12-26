@@ -106,7 +106,7 @@ photo store: if one is gone, the run stops and says so.
 
 ## Going back
 
-- **Fast:** dashboard, Workers & Pages, `portfolio`, Deployments, choose the version that worked,
+- **Fast:** dashboard, Workers & Pages, `patricioaumedes-portfolio`, Deployments, choose the version that worked,
   Rollback. The next merge deploys again, so also undo the change on GitHub.
 - **Undo the change:** open the merged pull request, press Revert, and merge the pull request it
   opens. It deploys like any other.

@@ -35,10 +35,16 @@ function world(start: World = {}) {
         return Promise.resolve({ ok: false, stdout: '', stderr: 'broke' });
       }
       if (command.startsWith('d1 list')) {
-        return answer(JSON.stringify(state.database ? [{ uuid: 'id-1', name: 'portfolio' }] : []));
+        return answer(
+          JSON.stringify(
+            state.database ? [{ uuid: 'id-1', name: 'patricioaumedes-portfolio' }] : [],
+          ),
+        );
       }
       if (command.startsWith('r2 bucket list')) {
-        return answer(`Listing buckets...\n${state.bucket ? 'name:  portfolio-photos\n' : ''}`);
+        return answer(
+          `Listing buckets...\n${state.bucket ? 'name:  patricioaumedes-portfolio-photos\n' : ''}`,
+        );
       }
       if (command.startsWith('d1 create')) state.database = true;
       if (command.startsWith('r2 bucket create')) state.bucket = true;
@@ -84,8 +90,8 @@ describe('a launch', () => {
 
     expect(await launch(FIRST, outside)).toBe(0);
     expect(changes(done)).toEqual([
-      'd1 create portfolio --location enam --update-config=false',
-      'r2 bucket create portfolio-photos --location enam --update-config=false',
+      'd1 create patricioaumedes-portfolio --location enam --update-config=false',
+      'r2 bucket create patricioaumedes-portfolio-photos --location enam --update-config=false',
       'build',
       'd1 migrations apply DB --remote --config wrangler.deploy.json',
       `${DEPLOY} --secrets-file access.json`,

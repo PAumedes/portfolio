@@ -66,10 +66,10 @@ describe('a launch with wrangler', () => {
     expect(await launch(FIRST, outside(said)), said.join('\n')).toBe(0);
 
     expect(created().map(({ body }) => JSON.parse(body) as unknown)).toEqual([
-      { name: 'portfolio', primary_location_hint: 'enam' },
-      { name: 'portfolio-photos', locationHint: 'enam' },
+      { name: 'patricioaumedes-portfolio', primary_location_hint: 'enam' },
+      { name: 'patricioaumedes-portfolio-photos', locationHint: 'enam' },
     ]);
-    const upload = sent('PUT', '/workers/scripts/portfolio')[0]?.body ?? '';
+    const upload = sent('PUT', '/workers/scripts/patricioaumedes-portfolio')[0]?.body ?? '';
     expect(upload).toContain(`{"name":"ACCESS_AUD","type":"secret_text","text":"${AUD}"}`);
     expect(upload).toContain('"observability":{"enabled":true}');
     expect(sent('POST', '/subdomain').map(({ body }) => JSON.parse(body) as unknown)).toEqual([

@@ -12,7 +12,10 @@ export interface Asked {
   readonly body: string;
 }
 
-const DATABASE = { uuid: '11111111-2222-3333-4444-555555555555', name: 'portfolio' };
+const DATABASE = {
+  uuid: '11111111-2222-3333-4444-555555555555',
+  name: 'patricioaumedes-portfolio',
+};
 
 export async function fakeCloudflare({ r2 = true } = {}) {
   const asked: Asked[] = [];
@@ -35,16 +38,18 @@ export async function fakeCloudflare({ r2 = true } = {}) {
     if (path.startsWith('/r2/')) {
       if (!r2) return { code: 10042 };
       if (method === 'POST') made.bucket = true;
-      const buckets = made.bucket ? [{ name: 'portfolio-photos', creation_date: 'today' }] : [];
+      const buckets = made.bucket
+        ? [{ name: 'patricioaumedes-portfolio-photos', creation_date: 'today' }]
+        : [];
       return ok({ buckets });
     }
-    const worker = '/workers/scripts/portfolio';
+    const worker = '/workers/scripts/patricioaumedes-portfolio';
     if (path === `${worker}/assets-upload-session`) return ok({ jwt: 'invented', buckets: [] });
     if (path === worker && method === 'PUT') {
       made.worker = true;
-      return ok({ id: 'portfolio', etag: 'e', startup_time_ms: 1 });
+      return ok({ id: 'patricioaumedes-portfolio', etag: 'e', startup_time_ms: 1 });
     }
-    if (path === '/workers/services/portfolio') {
+    if (path === '/workers/services/patricioaumedes-portfolio') {
       return made.worker ? ok({ default_environment: { script: {} } }) : { code: 10090 };
     }
     if (path === `${worker}/versions` && method === 'POST') {
@@ -55,9 +60,15 @@ export async function fakeCloudflare({ r2 = true } = {}) {
     if (path === `${worker}/domains/changeset`) {
       return ok({ added: [], removed: [], updated: [], conflicting: [] });
     }
-    if (path === '/workers/workers/portfolio') {
+    if (path === '/workers/workers/patricioaumedes-portfolio') {
       const subdomain = { enabled: false, previews_enabled: false };
-      return ok({ id: 'w', name: 'portfolio', subdomain, observability: {}, references: {} });
+      return ok({
+        id: 'w',
+        name: 'patricioaumedes-portfolio',
+        subdomain,
+        observability: {},
+        references: {},
+      });
     }
     return ok({ enabled: false, previews_enabled: false, schedules: [] });
   };

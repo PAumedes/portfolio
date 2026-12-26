@@ -1,13 +1,13 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "portfolio",
+  "name": "patricioaumedes-portfolio",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-17",
   "send_metrics": false,
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "portfolio",
+      "database_name": "patricioaumedes-portfolio",
       // Local placeholder. The deploy looks the real id up by name (scripts/deploy/).
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations",
@@ -15,7 +15,7 @@
   ],
   // Built by scripts/build-client.ts. Served without running the Worker; see its _headers.
   "assets": { "directory": "./build/public" },
-  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "portfolio-photos" }],
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "patricioaumedes-portfolio-photos" }],
   // Makes the sizes of each photo (src/media/photo-store.ts).
   "images": { "binding": "IMAGES" },
   // The site answers on its own domains alone, which the deploy adds (scripts/deploy/), so that
