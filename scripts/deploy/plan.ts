@@ -29,6 +29,8 @@ export interface Found {
   readonly databaseId: string | null;
   /** `unavailable` while R2 is not turned on for the account. */
   readonly bucket: 'present' | 'missing' | 'unavailable';
+  /** The Worker that already has our name, with the database it uses; null if there is none. */
+  readonly worker: { readonly databaseId: string | null } | null;
 }
 
 export type Decision =
@@ -48,10 +50,20 @@ const TICK = 'Run the Deploy workflow by hand with "First launch" ticked (docs/L
  * database is lost: nothing is made beside it, as the daily sweep would take its photos for
  * files that no one uses.
  */
-export function decide({ databaseId, bucket }: Found, run: Pick<Run, 'firstLaunch'>): Decision {
+export function decide(
+  { databaseId, bucket, worker }: Found,
+  run: Pick<Run, 'firstLaunch'>,
+): Decision {
   const database = databaseId !== null;
   const stop = (reason: string): Decision => ({ kind: 'stop', reason });
 
+  // wrangler replaces a Worker of the same name without asking, whosever it is.
+  if (worker && (!database || worker.databaseId !== databaseId)) {
+    return stop(
+      "A Worker with this site's name is in the account and it does not use the site's " +
+        'database. Nothing was changed. If the site was launched before, restore its database.',
+    );
+  }
   if (bucket === 'unavailable') {
     const reason = `R2 is not turned on for this account (docs/LAUNCH.md, step 1). ${TICK}`;
     return database || run.firstLaunch ? stop(reason) : { kind: 'not-launched', reason };

@@ -5,7 +5,7 @@
 import { rm, writeFile } from 'node:fs/promises';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { launch, type Outside } from '../../scripts/deploy/launch.ts';
-import { runNode, withSecretsFile } from '../../scripts/deploy/outside.ts';
+import { runNode, withSecretsFile, workerAt } from '../../scripts/deploy/outside.ts';
 import { fakeCloudflare } from './fake-cloudflare.ts';
 
 const CONFIG = 'wrangler.deploy.test.json';
@@ -29,6 +29,14 @@ afterAll(async () => {
   await rm(CONFIG, { force: true });
 });
 
+const CREDENTIALS = { token: RUN.CLOUDFLARE_API_TOKEN, accountId: RUN.CLOUDFLARE_ACCOUNT_ID };
+
+/** The calls of the scripts themselves go to the stand-in too. */
+const atTheFake = (address: string | URL | Request, init?: RequestInit) => {
+  const url = address instanceof Request ? address.url : String(address);
+  return fetch(url.replace('https://api.cloudflare.com/client/v4', cloudflare.url), init);
+};
+
 function outside(said: string[]): Outside {
   const env = {
     PATH: process.env.PATH,
@@ -40,6 +48,7 @@ function outside(said: string[]): Outside {
   return {
     wrangler: (args) => runNode(['node_modules/wrangler/bin/wrangler.js', ...args], env),
     attachedDomains: () => Promise.resolve([]),
+    worker: (name) => workerAt(CREDENTIALS, name, atTheFake),
     records: () => Promise.resolve([]),
     // `npm test` has built already.
     build: () => Promise.resolve(),
@@ -94,6 +103,15 @@ describe('a launch with wrangler', () => {
     expect(created()).toEqual([]);
     expect(sent('POST', '/versions')).toHaveLength(1);
   }, 120_000);
+
+  it('leaves alone a Worker of our name that is not ours', async () => {
+    cloudflare = await fakeCloudflare({ worker: 'of-another-project' });
+    const said: string[] = [];
+
+    expect(await launch(FIRST, outside(said))).toBe(1);
+    expect(said.join('\n')).toContain('Nothing was changed');
+    expect(cloudflare.asked.filter(({ method }) => method !== 'GET')).toEqual([]);
+  }, 60_000);
 
   it('knows when R2 is off, and makes nothing', async () => {
     cloudflare = await fakeCloudflare({ r2: false });

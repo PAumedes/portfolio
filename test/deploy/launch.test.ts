@@ -17,12 +17,15 @@ interface World {
   records?: string[];
   smoke?: string[];
   failing?: string;
+  /** The Worker of our name, when there is one. */
+  worker?: { databaseId: string | null };
 }
 
 /** A Cloudflare account and a runner that keep what was done to them. */
 function world(start: World = {}) {
   const state = { database: false, bucket: false, ...start };
   const done: string[] = [];
+  const asked: string[] = [];
   const said: string[] = [];
   const files = new Map<string, string>();
   const secrets: unknown[] = [];
@@ -53,6 +56,10 @@ function world(start: World = {}) {
       return answer('done');
     },
     attachedDomains: () => Promise.resolve([]),
+    worker: (name) => {
+      asked.push(name);
+      return Promise.resolve(state.worker ?? null);
+    },
     records: () => Promise.resolve(state.records ?? []),
     build: () => {
       done.push('build');
@@ -77,7 +84,7 @@ function world(start: World = {}) {
     },
     say: (line) => said.push(line),
   };
-  return { outside, done, said, files, secrets };
+  return { outside, done, asked, said, files, secrets };
 }
 
 const changes = (done: string[]) => done.filter((one) => !one.includes('list'));
@@ -148,6 +155,28 @@ describe('a launch', () => {
     expect(await launch({ ...FIRST, FIRST_LAUNCH: 'false' }, outside)).toBe(1);
     expect(changes(done)).toEqual([]);
     expect(said.join('\n')).toContain('::error');
+  });
+
+  it.each([
+    ['before the first launch', {}],
+    ['beside our database and store', { database: true, bucket: true }],
+  ])('changes nothing where a Worker of our name is not ours, %s', async (_, there) => {
+    for (const env of [FIRST, PUSH]) {
+      const { outside, done, asked, said } = world({ ...there, worker: { databaseId: 'x' } });
+
+      expect(await launch(env, outside)).toBe(1);
+      expect(asked).toEqual(['patricioaumedes-portfolio']);
+      expect(changes(done)).toEqual([]);
+      expect(said.join('\n')).toMatch(/::error.*Nothing was changed/);
+    }
+  });
+
+  it('deploys over the Worker that uses our database', async () => {
+    const worker = { databaseId: 'id-1' };
+    const { outside, done } = world({ database: true, bucket: true, worker });
+
+    expect(await launch(PUSH, outside)).toBe(0);
+    expect(changes(done)).toContain(`${DEPLOY} --secrets-file access.json`);
   });
 
   it('stops where the database is gone and the photos are not', async () => {

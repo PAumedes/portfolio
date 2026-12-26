@@ -8,12 +8,14 @@ import {
   type AttachedDomain,
 } from './cloudflare.ts';
 import { deployConfig, readBaseConfig } from './config.ts';
-import { decide, readRun, type Run } from './plan.ts';
+import { decide, readRun, type Found, type Run } from './plan.ts';
 
 export interface Outside {
   readonly wrangler: (args: readonly string[]) => Promise<Answer>;
   /** The custom domains of every Worker of the account. */
   readonly attachedDomains: () => Promise<readonly AttachedDomain[]>;
+  /** The Worker of this name, if there is one, and the database it uses. */
+  readonly worker: (name: string) => Promise<Found['worker']>;
   /** The address records that public DNS has for a name. */
   readonly records: (host: string) => Promise<readonly string[]>;
   readonly build: () => Promise<void>;
@@ -73,6 +75,7 @@ export async function launch(
     {
       databaseId: await databaseId(),
       bucket: readBucket(await outside.wrangler(['r2', 'bucket', 'list']), bucket),
+      worker: await outside.worker(worker),
     },
     run,
   );

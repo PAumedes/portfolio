@@ -2,7 +2,7 @@
 import { writeFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { launch } from './launch.ts';
-import { attachedDomains, records, runNode, withSecretsFile } from './outside.ts';
+import { attachedDomains, records, runNode, withSecretsFile, workerAt } from './outside.ts';
 import { readRun } from './plan.ts';
 import { smokeTest } from './smoke.ts';
 
@@ -15,15 +15,18 @@ const say = (line: string) => {
   console.log(line.trimEnd());
 };
 
+/** launch asks about the account only once it has them. */
+function credentials() {
+  const found = readRun(process.env).credentials;
+  if (!found) throw new Error('No credentials');
+  return found;
+}
+
 try {
   process.exitCode = await launch(process.env, {
     wrangler: (args) => node(['node_modules/wrangler/bin/wrangler.js', ...args]),
-    attachedDomains: () => {
-      const { credentials } = readRun(process.env);
-      // launch asks only once it has them.
-      if (!credentials) throw new Error('No credentials');
-      return attachedDomains(credentials);
-    },
+    attachedDomains: () => attachedDomains(credentials()),
+    worker: (name) => workerAt(credentials(), name),
     records: (host) => records(host),
     build: async () => {
       const built = await node(['scripts/build-client.ts']);

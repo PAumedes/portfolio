@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Answer, AttachedDomain } from './cloudflare.ts';
-import type { Run } from './plan.ts';
+import type { Found, Run } from './plan.ts';
 
 /** Runs a script with Node and gives back what it said, whether it failed or not. */
 export const runNode = (args: readonly string[], env: NodeJS.ProcessEnv): Promise<Answer> =>
@@ -37,6 +37,60 @@ export async function attachedDomains(
     throw new Error(`Could not list the domains of the Workers: ${response.status}`);
   }
   return ((await response.json()) as { result: AttachedDomain[] }).result;
+}
+
+/** The codes of the API for a Worker that is not there. */
+const NO_WORKER: readonly number[] = [10007, 10090];
+
+/** What of an answer of the API these scripts read. */
+interface Envelope {
+  readonly success?: boolean;
+  readonly errors?: readonly { readonly code?: number }[];
+  readonly result?: unknown;
+}
+
+async function ask(
+  { token, accountId }: NonNullable<Run['credentials']>,
+  path: string,
+  get: typeof fetch,
+  init: RequestInit = {},
+) {
+  const headers = new Headers(init.headers);
+  headers.set('Authorization', `Bearer ${token}`);
+  const response = await get(`${API}/accounts/${accountId}${path}`, { ...init, headers });
+  const body = (await response.json().catch(() => ({}))) as Envelope;
+  return {
+    status: response.status,
+    ok: response.ok && body.success === true,
+    codes: (body.errors ?? []).map((error) => error.code),
+    result: body.result,
+  };
+}
+
+interface Binding {
+  readonly type: string;
+  readonly name: string;
+  readonly id?: string;
+}
+
+/** The Worker of this name: null if there is none, or else the database it has as `DB`. */
+export async function workerAt(
+  credentials: NonNullable<Run['credentials']>,
+  name: string,
+  get: typeof fetch = fetch,
+): Promise<Found['worker']> {
+  const answer = await ask(credentials, `/workers/scripts/${name}/settings`, get);
+  if (answer.status === 404 && answer.codes.some((code) => NO_WORKER.includes(code ?? 0))) {
+    return null;
+  }
+  const { bindings } = (answer.ok ? answer.result : {}) as { bindings?: readonly Binding[] };
+  if (!bindings) {
+    throw new Error(
+      `Could not read the settings of the Worker "${name}" (${answer.status}). Nothing was changed.`,
+    );
+  }
+  const database = bindings.find((one) => one.type === 'd1' && one.name === 'DB');
+  return { databaseId: database?.id ?? null };
 }
 
 export async function records(host: string, get: typeof fetch = fetch): Promise<string[]> {

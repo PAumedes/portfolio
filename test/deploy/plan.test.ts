@@ -53,6 +53,7 @@ describe('what is done with what is found', () => {
   const found = (database: boolean, bucket: Found['bucket']): Found => ({
     databaseId: database ? 'invented-id' : null,
     bucket,
+    worker: null,
   });
   const PUSH = { manual: false, firstLaunch: false };
   const RUN = { manual: true, firstLaunch: false };
@@ -91,6 +92,26 @@ describe('what is done with what is found', () => {
       });
     },
   );
+
+  it.each([
+    ['another database', true, { databaseId: 'not-ours' }],
+    ['no database', true, { databaseId: null }],
+    ['a database, where ours is not there', false, { databaseId: 'not-ours' }],
+    ['no database, where ours is not there', false, { databaseId: null }],
+  ])('leaves alone a Worker of our name that uses %s', (_, database, worker) => {
+    for (const run of [PUSH, RUN, FIRST]) {
+      expect(decide({ ...found(database, 'missing'), worker }, run)).toMatchObject({
+        kind: 'stop',
+        reason: expect.stringContaining('Nothing was changed') as string,
+      });
+    }
+  });
+
+  it('deploys over the Worker that uses our database', () => {
+    const ours = { ...found(true, 'present'), worker: { databaseId: 'invented-id' } };
+
+    expect(decide(ours, PUSH)).toMatchObject({ kind: 'deploy' });
+  });
 
   it('asks for R2 to be turned on before it makes anything', () => {
     expect(decide(found(false, 'unavailable'), FIRST)).toMatchObject({

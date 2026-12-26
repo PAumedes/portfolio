@@ -1,6 +1,11 @@
 import { readFile, stat } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
-import { attachedDomains, records, withSecretsFile } from '../../scripts/deploy/outside.ts';
+import {
+  attachedDomains,
+  records,
+  withSecretsFile,
+  workerAt,
+} from '../../scripts/deploy/outside.ts';
 
 const CREDENTIALS = { token: 'invented-token', accountId: 'invented-account' };
 
@@ -31,6 +36,48 @@ describe('the domains that Workers answer on', () => {
     const { get } = fetching(() => ({ success: false, errors: [] }), 403);
 
     await expect(attachedDomains(CREDENTIALS, get)).rejects.toThrow('403');
+  });
+});
+
+describe('the Worker of our name', () => {
+  const settings = (bindings: unknown[]) => () => ({ success: true, result: { bindings } });
+
+  it('is asked for by name, and tells which database it uses', async () => {
+    const d1 = { type: 'd1', name: 'DB', id: 'its-database' };
+    const { asked, get } = fetching(settings([{ type: 'r2_bucket', name: 'PHOTOS' }, d1]));
+
+    expect(await workerAt(CREDENTIALS, 'invented-worker', get)).toEqual({
+      databaseId: 'its-database',
+    });
+    expect(asked[0]?.url).toBe(
+      'https://api.cloudflare.com/client/v4/accounts/invented-account/workers/scripts/invented-worker/settings',
+    );
+    expect(asked[0]?.headers.get('Authorization')).toBe('Bearer invented-token');
+  });
+
+  it('may use no database at all', async () => {
+    const { get } = fetching(settings([{ type: 'd1', name: 'OTHER', id: 'x' }]));
+
+    expect(await workerAt(CREDENTIALS, 'invented-worker', get)).toEqual({ databaseId: null });
+  });
+
+  it.each([10007, 10090])('is not there when the API says so (%i)', async (code) => {
+    const { get } = fetching(() => ({ success: false, errors: [{ code }] }), 404);
+
+    expect(await workerAt(CREDENTIALS, 'invented-worker', get)).toBeNull();
+  });
+
+  it.each([
+    ['refused', () => ({ success: false, errors: [{ code: 10000 }] }), 403],
+    ['another 404', () => ({ success: false, errors: [{ code: 7003 }] }), 404],
+    ['broken', () => ({ success: false }), 500],
+    ['without bindings', () => ({ success: true, result: {} }), 200],
+  ])('stops the deploy when its settings cannot be read: %s', async (_, body, status) => {
+    const { get } = fetching(body, status);
+
+    await expect(workerAt(CREDENTIALS, 'invented-worker', get)).rejects.toThrow(
+      'Nothing was changed',
+    );
   });
 });
 

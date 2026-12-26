@@ -17,7 +17,7 @@ const DATABASE = {
   name: 'patricioaumedes-portfolio',
 };
 
-export async function fakeCloudflare({ r2 = true } = {}) {
+export async function fakeCloudflare({ r2 = true, worker: stranger = '' } = {}) {
   const asked: Asked[] = [];
   const made = { database: false, bucket: false, worker: false };
 
@@ -44,6 +44,10 @@ export async function fakeCloudflare({ r2 = true } = {}) {
       return ok({ buckets });
     }
     const worker = '/workers/scripts/patricioaumedes-portfolio';
+    if (path === `${worker}/settings`) {
+      const uses = stranger || (made.worker ? DATABASE.uuid : '');
+      return uses ? ok({ bindings: [{ type: 'd1', name: 'DB', id: uses }] }) : { code: 10007 };
+    }
     if (path === `${worker}/assets-upload-session`) return ok({ jwt: 'invented', buckets: [] });
     if (path === worker && method === 'PUT') {
       made.worker = true;
