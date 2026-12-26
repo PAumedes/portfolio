@@ -1,0 +1,197 @@
+import { describe, expect, it } from 'vitest';
+import { launch, type Outside } from '../../scripts/deploy/launch.ts';
+
+const SECRETS = {
+  CLOUDFLARE_API_TOKEN: 'invented-token',
+  CLOUDFLARE_ACCOUNT_ID: 'invented-account',
+  ACCESS_TEAM_DOMAIN: 'https://invented-team.cloudflareaccess.com',
+  ACCESS_AUD: 'ab'.repeat(32),
+};
+const PUSH = { ...SECRETS, GITHUB_EVENT_NAME: 'push' };
+const FIRST = { ...SECRETS, GITHUB_EVENT_NAME: 'workflow_dispatch', FIRST_LAUNCH: 'true' };
+
+interface World {
+  database?: boolean;
+  bucket?: boolean;
+  /** What answers a DNS question for any of the names. */
+  records?: string[];
+  smoke?: string[];
+  failing?: string;
+}
+
+/** A Cloudflare account and a runner that keep what was done to them. */
+function world(start: World = {}) {
+  const state = { database: false, bucket: false, ...start };
+  const done: string[] = [];
+  const said: string[] = [];
+  const files = new Map<string, string>();
+  const secrets: unknown[] = [];
+  const outside: Outside = {
+    wrangler: (args) => {
+      const command = args.join(' ');
+      done.push(command);
+      const answer = (stdout: string) => Promise.resolve({ ok: true, stdout, stderr: '' });
+      if (state.failing && command.startsWith(state.failing)) {
+        return Promise.resolve({ ok: false, stdout: '', stderr: 'broke' });
+      }
+      if (command.startsWith('d1 list')) {
+        return answer(JSON.stringify(state.database ? [{ uuid: 'id-1', name: 'portfolio' }] : []));
+      }
+      if (command.startsWith('r2 bucket list')) {
+        return answer(`Listing buckets...\n${state.bucket ? 'name:  portfolio-photos\n' : ''}`);
+      }
+      if (command.startsWith('d1 create')) state.database = true;
+      if (command.startsWith('r2 bucket create')) state.bucket = true;
+      const at = args.indexOf('--secrets-file');
+      if (at >= 0) secrets.push(JSON.parse(files.get(args[at + 1] ?? '') ?? 'null'));
+      return answer('done');
+    },
+    attachedDomains: () => Promise.resolve([]),
+    records: () => Promise.resolve(state.records ?? []),
+    build: () => {
+      done.push('build');
+      return Promise.resolve();
+    },
+    writeConfig: (content) => {
+      files.set('wrangler.deploy.json', content);
+      return Promise.resolve('wrangler.deploy.json');
+    },
+    withSecretsFile: async (content, use) => {
+      files.set('access.json', content);
+      try {
+        return await use('access.json');
+      } finally {
+        files.delete('access.json');
+      }
+    },
+    sleep: () => Promise.resolve(),
+    smoke: (patience) => {
+      done.push(`smoke ${patience}`);
+      return Promise.resolve(state.smoke ?? []);
+    },
+    say: (line) => said.push(line),
+  };
+  return { outside, done, said, files, secrets };
+}
+
+const changes = (done: string[]) => done.filter((one) => !one.includes('list'));
+const DEPLOY =
+  'deploy --config wrangler.deploy.json --experimental-provision=false --experimental-auto-create=false';
+
+describe('a launch', () => {
+  it('on the first run makes the database and the store, then deploys and looks', async () => {
+    const { outside, done, secrets, files } = world();
+
+    expect(await launch(FIRST, outside)).toBe(0);
+    expect(changes(done)).toEqual([
+      'd1 create portfolio --location enam --update-config=false',
+      'r2 bucket create portfolio-photos --location enam --update-config=false',
+      'build',
+      'd1 migrations apply DB --remote --config wrangler.deploy.json',
+      `${DEPLOY} --secrets-file access.json`,
+      'smoke 600000',
+    ]);
+    expect(secrets).toEqual([
+      { ACCESS_TEAM_DOMAIN: SECRETS.ACCESS_TEAM_DOMAIN, ACCESS_AUD: SECRETS.ACCESS_AUD },
+    ]);
+    expect(files.has('access.json')).toBe(false);
+    expect(JSON.parse(files.get('wrangler.deploy.json') ?? '')).toMatchObject({
+      d1_databases: [{ database_id: 'id-1' }],
+    });
+  });
+
+  it('on a push deploys what is there and makes nothing', async () => {
+    const { outside, done } = world({ database: true, bucket: true });
+
+    expect(await launch(PUSH, outside)).toBe(0);
+    expect(changes(done)).toEqual([
+      'build',
+      'd1 migrations apply DB --remote --config wrangler.deploy.json',
+      `${DEPLOY} --secrets-file access.json`,
+      'smoke 180000',
+    ]);
+  });
+
+  it.each(['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID'])(
+    'without %s does nothing: a notice on a push, a failure by hand',
+    async (name) => {
+      for (const [env, code, mark] of [
+        [PUSH, 0, '::notice title=Not launched yet::'],
+        [FIRST, 1, '::error title=Not launched yet::'],
+      ] as const) {
+        const { outside, done, said } = world();
+
+        expect(await launch({ ...env, [name]: '' }, outside)).toBe(code);
+        expect(done).toEqual([]);
+        expect(said.join('\n')).toContain(mark);
+      }
+    },
+  );
+
+  it('before the first launch is green on a push, and says how to launch', async () => {
+    const { outside, done, said } = world();
+
+    expect(await launch(PUSH, outside)).toBe(0);
+    expect(changes(done)).toEqual([]);
+    expect(said.join('\n')).toMatch(/::notice title=Not launched yet::.*First launch/);
+  });
+
+  it('by hand without the box fails where nothing was made yet', async () => {
+    const { outside, done, said } = world();
+
+    expect(await launch({ ...FIRST, FIRST_LAUNCH: 'false' }, outside)).toBe(1);
+    expect(changes(done)).toEqual([]);
+    expect(said.join('\n')).toContain('::error');
+  });
+
+  it('stops where the database is gone and the photos are not', async () => {
+    const { outside, done } = world({ bucket: true });
+
+    expect(await launch(FIRST, outside)).toBe(1);
+    expect(changes(done)).toEqual([]);
+  });
+
+  it('goes on with the admin closed when the login is missing, and warns', async () => {
+    const { outside, done, said } = world({ database: true, bucket: true });
+
+    expect(await launch({ ...PUSH, ACCESS_AUD: 'wrong' }, outside)).toBe(0);
+    expect(changes(done)).toContain(DEPLOY);
+    expect(said.join('\n')).toContain('::warning');
+  });
+
+  it('stops before making anything when a name has a DNS record of its own', async () => {
+    const { outside, done, said } = world({ records: ['192.0.2.1'] });
+
+    expect(await launch(FIRST, outside)).toBe(1);
+    expect(changes(done)).toEqual([]);
+    expect(said.join('\n')).toContain('www.patricioaumedes.com.ar has a DNS record already');
+  });
+
+  it.each(['d1 create', 'r2 bucket create', 'd1 migrations', 'deploy'])(
+    'stops at the step that failed (%s)',
+    async (failing) => {
+      const { outside, done, files } = world({ failing });
+
+      await expect(launch(FIRST, outside)).rejects.toThrow(failing);
+      expect(done.at(-1)).toMatch(new RegExp(`^${failing}`));
+      expect(files.has('access.json')).toBe(false);
+    },
+  );
+
+  it('fails when the site does not answer as it should, and says how to go back', async () => {
+    const { outside, said } = world({ database: true, bucket: true, smoke: ['/health: got 503'] });
+
+    expect(await launch(PUSH, outside)).toBe(1);
+    expect(said.join('\n')).toMatch(/::error.*\/health: got 503/);
+    expect(said.join('\n')).toContain('roll back');
+  });
+
+  it('never says a secret', async () => {
+    for (const start of [{}, { database: true, bucket: true, smoke: ['/admin: got 200'] }]) {
+      const { outside, said } = world(start);
+      await launch(FIRST, outside);
+
+      for (const value of Object.values(SECRETS)) expect(said.join('\n')).not.toContain(value);
+    }
+  });
+});

@@ -5,6 +5,7 @@ test-results/
 playwright-report/
 .wrangler/
 worker-configuration.d.ts
+wrangler.deploy*.json
 .dev.vars*
 .env*
 *.log

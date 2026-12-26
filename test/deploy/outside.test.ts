@@ -1,0 +1,80 @@
+import { readFile, stat } from 'node:fs/promises';
+import { describe, expect, it } from 'vitest';
+import { attachedDomains, records, withSecretsFile } from '../../scripts/deploy/outside.ts';
+
+const CREDENTIALS = { token: 'invented-token', accountId: 'invented-account' };
+
+/** Answers each request with what `body` makes of its address, and keeps what was asked. */
+function fetching(body: (url: URL) => unknown, status = 200) {
+  const asked: { url: string; headers: Headers }[] = [];
+  const get = (address: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(address instanceof Request ? address.url : address);
+    asked.push({ url: url.href, headers: new Headers(init?.headers) });
+    return Promise.resolve(Response.json(body(url), { status }));
+  };
+  return { asked, get };
+}
+
+describe('the domains that Workers answer on', () => {
+  it('are asked of the account with the token', async () => {
+    const domains = [{ hostname: 'a.invented.ar', service: 'portfolio' }];
+    const { asked, get } = fetching(() => ({ success: true, result: domains }));
+
+    expect(await attachedDomains(CREDENTIALS, get)).toEqual(domains);
+    expect(asked[0]?.url).toBe(
+      'https://api.cloudflare.com/client/v4/accounts/invented-account/workers/domains',
+    );
+    expect(asked[0]?.headers.get('Authorization')).toBe('Bearer invented-token');
+  });
+
+  it('stop the deploy when they cannot be read', async () => {
+    const { get } = fetching(() => ({ success: false, errors: [] }), 403);
+
+    await expect(attachedDomains(CREDENTIALS, get)).rejects.toThrow('403');
+  });
+});
+
+describe('the records of a name in public DNS', () => {
+  const answering = (type: string, data: string, code: number) =>
+    fetching((url) =>
+      url.searchParams.get('type') === type
+        ? { Status: 0, Answer: [{ type: code, data }] }
+        : // What a name with only mail has.
+          { Status: 0, Authority: [{ type: 6, data: 'soa' }] },
+    );
+
+  it.each([
+    ['A', 1, '192.0.2.1'],
+    ['AAAA', 28, '2001:db8::1'],
+    ['CNAME', 5, 'elsewhere.invented.ar.'],
+  ])('include an %s record', async (type, code, data) => {
+    expect(await records('a.invented.ar', answering(type, data, code).get)).toEqual([data]);
+  });
+
+  it('are none for a name that is not there', async () => {
+    const { get } = fetching(() => ({ Status: 3 }));
+
+    expect(await records('a.invented.ar', get)).toEqual([]);
+  });
+
+  it('are not taken for none when DNS fails', async () => {
+    const { get } = fetching(() => ({ Status: 2 }));
+
+    await expect(records('a.invented.ar', get)).rejects.toThrow('a.invented.ar');
+  });
+});
+
+describe('the file of secrets', () => {
+  it('can be read by its owner alone, and is gone afterwards, even on a failure', async () => {
+    let kept = '';
+    const failed = withSecretsFile('{"a":"b"}', async (path) => {
+      kept = path;
+      expect(await readFile(path, 'utf8')).toBe('{"a":"b"}');
+      expect((await stat(path)).mode & 0o777).toBe(0o600);
+      throw new Error('deploy broke');
+    });
+
+    await expect(failed).rejects.toThrow('deploy broke');
+    await expect(stat(kept)).rejects.toThrow('ENOENT');
+  });
+});

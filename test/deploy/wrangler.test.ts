@@ -1,0 +1,103 @@
+/**
+ * A launch with the installed wrangler, against a stand-in for Cloudflare. It pins what the
+ * scripts take for granted of wrangler: its flags, what it prints and what it sends.
+ */
+import { rm, writeFile } from 'node:fs/promises';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { launch, type Outside } from '../../scripts/deploy/launch.ts';
+import { runNode, withSecretsFile } from '../../scripts/deploy/outside.ts';
+import { fakeCloudflare } from './fake-cloudflare.ts';
+
+const CONFIG = 'wrangler.deploy.test.json';
+const AUD = 'ab'.repeat(32);
+const RUN = {
+  CLOUDFLARE_API_TOKEN: 'invented-token',
+  CLOUDFLARE_ACCOUNT_ID: 'invented-account',
+  ACCESS_TEAM_DOMAIN: 'https://invented-team.cloudflareaccess.com',
+  ACCESS_AUD: AUD,
+};
+const FIRST = { ...RUN, GITHUB_EVENT_NAME: 'workflow_dispatch', FIRST_LAUNCH: 'true' };
+const PUSH = { ...RUN, GITHUB_EVENT_NAME: 'push' };
+
+let cloudflare: Awaited<ReturnType<typeof fakeCloudflare>>;
+
+afterEach(async () => {
+  await cloudflare.close();
+});
+
+afterAll(async () => {
+  await rm(CONFIG, { force: true });
+});
+
+function outside(said: string[]): Outside {
+  const env = {
+    PATH: process.env.PATH,
+    HOME: process.env.HOME,
+    CLOUDFLARE_API_BASE_URL: cloudflare.url,
+    CLOUDFLARE_API_TOKEN: RUN.CLOUDFLARE_API_TOKEN,
+    CLOUDFLARE_ACCOUNT_ID: RUN.CLOUDFLARE_ACCOUNT_ID,
+  };
+  return {
+    wrangler: (args) => runNode(['node_modules/wrangler/bin/wrangler.js', ...args], env),
+    attachedDomains: () => Promise.resolve([]),
+    records: () => Promise.resolve([]),
+    // `npm test` has built already.
+    build: () => Promise.resolve(),
+    writeConfig: async (content) => {
+      await writeFile(CONFIG, content);
+      return CONFIG;
+    },
+    withSecretsFile,
+    sleep: () => Promise.resolve(),
+    smoke: () => Promise.resolve([]),
+    say: (line) => said.push(line),
+  };
+}
+
+const sent = (method: string, end: string) =>
+  cloudflare.asked.filter((one) => one.method === method && one.path.endsWith(end));
+const created = () => [...sent('POST', '/d1/database'), ...sent('POST', '/r2/buckets')];
+
+describe('a launch with wrangler', () => {
+  it('makes what is missing, then deploys to the four names alone, and again on a push', async () => {
+    cloudflare = await fakeCloudflare();
+    const said: string[] = [];
+
+    expect(await launch(FIRST, outside(said)), said.join('\n')).toBe(0);
+
+    expect(created().map(({ body }) => JSON.parse(body) as unknown)).toEqual([
+      { name: 'portfolio', primary_location_hint: 'enam' },
+      { name: 'portfolio-photos', locationHint: 'enam' },
+    ]);
+    const upload = sent('PUT', '/workers/scripts/portfolio')[0]?.body ?? '';
+    expect(upload).toContain(`{"name":"ACCESS_AUD","type":"secret_text","text":"${AUD}"}`);
+    expect(upload).toContain('"observability":{"enabled":true}');
+    expect(sent('POST', '/subdomain').map(({ body }) => JSON.parse(body) as unknown)).toEqual([
+      { enabled: false, previews_enabled: false },
+    ]);
+    const domains = JSON.parse(sent('PUT', '/domains/records')[0]?.body ?? '{}') as {
+      origins: { hostname: string }[];
+    };
+    expect(domains.origins.map(({ hostname }) => hostname)).toEqual([
+      'patricioaumedes.ar',
+      'www.patricioaumedes.ar',
+      'patricioaumedes.com.ar',
+      'www.patricioaumedes.com.ar',
+    ]);
+    expect(sent('PUT', '/schedules')).toHaveLength(1);
+
+    cloudflare.asked.length = 0;
+    expect(await launch(PUSH, outside(said)), said.join('\n')).toBe(0);
+    expect(created()).toEqual([]);
+    expect(sent('POST', '/versions')).toHaveLength(1);
+  }, 120_000);
+
+  it('knows when R2 is off, and makes nothing', async () => {
+    cloudflare = await fakeCloudflare({ r2: false });
+    const said: string[] = [];
+
+    expect(await launch(FIRST, outside(said))).toBe(1);
+    expect(said.join('\n')).toContain('R2 is not turned on');
+    expect(created()).toEqual([]);
+  }, 60_000);
+});

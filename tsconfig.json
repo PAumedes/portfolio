@@ -7,5 +7,5 @@
     "resolveJsonModule": true
   },
   "include": ["worker-configuration.d.ts", "src", "test"],
-  "exclude": ["src/client", "test/browser", "test/node"]
+  "exclude": ["src/client", "test/browser", "test/node", "test/deploy"]
 }

@@ -1,0 +1,150 @@
+/** The deploy from end to end. What is outside it is handed in, so that tests can stand there. */
+import { SITE_HOSTS } from '../../src/web/canonical-address.ts';
+import {
+  readBucket,
+  readDatabaseId,
+  takenDomains,
+  type Answer,
+  type AttachedDomain,
+} from './cloudflare.ts';
+import { deployConfig, readBaseConfig } from './config.ts';
+import { decide, readRun, type Run } from './plan.ts';
+
+export interface Outside {
+  readonly wrangler: (args: readonly string[]) => Promise<Answer>;
+  /** The custom domains of every Worker of the account. */
+  readonly attachedDomains: () => Promise<readonly AttachedDomain[]>;
+  /** The address records that public DNS has for a name. */
+  readonly records: (host: string) => Promise<readonly string[]>;
+  readonly build: () => Promise<void>;
+  /** Writes the configuration of the deploy and returns its path. */
+  readonly writeConfig: (content: string) => Promise<string>;
+  /** Lends a private file with `content`, which is gone afterwards. */
+  readonly withSecretsFile: <T>(content: string, use: (path: string) => Promise<T>) => Promise<T>;
+  readonly sleep: (ms: number) => Promise<void>;
+  /** What is still wrong with the site after `patience`. */
+  readonly smoke: (patience: number) => Promise<string[]>;
+  readonly say: (line: string) => void;
+}
+
+/** Near where the visitors are, of the places Cloudflare offers as a hint. */
+const LOCATION = 'enam';
+const FIRST_PATIENCE = 600_000;
+const PATIENCE = 180_000;
+/** So that no name is asked for before it is there, and its absence remembered. */
+const HEAD_START = 30_000;
+
+/** A line that GitHub shows at the top of the run. */
+const annotation = (kind: 'notice' | 'warning' | 'error', title: string, text: string) =>
+  `::${kind} title=${title}::${text}`;
+
+/** Runs a command that has to work, and shows what it said unless that names an id. */
+async function must(outside: Outside, args: readonly string[], quiet = false): Promise<void> {
+  const { ok, stdout, stderr } = await outside.wrangler(args);
+  if (!ok || !quiet) outside.say(`${stdout}${stderr}`);
+  if (!ok) throw new Error(`"wrangler ${args.slice(0, 3).join(' ')}" failed`);
+}
+
+/** The exit code: 0 when the site was deployed, or a push found it not launched. */
+export async function launch(
+  env: Readonly<Record<string, string | undefined>>,
+  outside: Outside,
+): Promise<number> {
+  const run = readRun(env);
+  const notLaunched = (reason: string) => {
+    const kind = run.manual ? 'error' : 'notice';
+    outside.say(annotation(kind, 'Not launched yet', reason));
+    return run.manual ? 1 : 0;
+  };
+  if (!run.credentials) {
+    return notLaunched(
+      'GitHub has no CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID secret (docs/LAUNCH.md).',
+    );
+  }
+
+  const base = readBaseConfig('wrangler.jsonc');
+  const worker = base.name ?? '';
+  const database = base.d1_databases?.[0]?.database_name ?? '';
+  const bucket = base.r2_buckets?.[0]?.bucket_name ?? '';
+  const databaseId = async () =>
+    readDatabaseId(await outside.wrangler(['d1', 'list', '--json']), database);
+
+  const decision = decide(
+    {
+      databaseId: await databaseId(),
+      bucket: readBucket(await outside.wrangler(['r2', 'bucket', 'list']), bucket),
+    },
+    run,
+  );
+  if (decision.kind === 'not-launched') return notLaunched(decision.reason);
+  if (decision.kind === 'stop') {
+    outside.say(annotation('error', 'Not deployed', decision.reason));
+    return 1;
+  }
+
+  const taken = await domainsInTheWay(outside, worker);
+  if (taken.length > 0) {
+    outside.say(annotation('error', 'Not deployed', `${taken.join('; ')}. Nothing was changed.`));
+    return 1;
+  }
+
+  const create = async (kind: string[], name: string) => {
+    const args = [...kind, 'create', name, '--location', LOCATION, '--update-config=false'];
+    await must(outside, args, true);
+  };
+  if (decision.create.database) await create(['d1'], database);
+  if (decision.create.bucket) await create(['r2', 'bucket'], bucket);
+
+  await outside.build();
+  const id = await databaseId();
+  if (id === null) throw new Error('The database that was just made is not in the list');
+  outside.say(`::add-mask::${id}`);
+  const config = await outside.writeConfig(JSON.stringify(deployConfig(base, id), null, 2));
+
+  await must(outside, ['d1', 'migrations', 'apply', 'DB', '--remote', '--config', config]);
+  await deploy(outside, config, run);
+  return look(outside, run);
+}
+
+async function domainsInTheWay(outside: Outside, worker: string): Promise<string[]> {
+  const attached = await outside.attachedDomains();
+  const records = new Map(
+    await Promise.all(SITE_HOSTS.map(async (host) => [host, await outside.records(host)] as const)),
+  );
+  return takenDomains(SITE_HOSTS, attached, worker, (host) => records.get(host) ?? []);
+}
+
+async function deploy(outside: Outside, config: string, { access }: Run): Promise<void> {
+  // Provisioning off: wrangler would otherwise make what it finds missing.
+  const args = [
+    ...['deploy', '--config', config],
+    ...['--experimental-provision=false', '--experimental-auto-create=false'],
+  ];
+  if (!access) {
+    outside.say(
+      annotation(
+        'warning',
+        'No login for the admin',
+        'ACCESS_TEAM_DOMAIN or ACCESS_AUD is missing or malformed. The Worker keeps what it ' +
+          'had: on a first launch the admin is closed to everyone.',
+      ),
+    );
+    return must(outside, args);
+  }
+  const secrets = { ACCESS_TEAM_DOMAIN: access.teamDomain, ACCESS_AUD: access.audience };
+  await outside.withSecretsFile(JSON.stringify(secrets), (file) =>
+    must(outside, [...args, '--secrets-file', file]),
+  );
+}
+
+async function look(outside: Outside, { firstLaunch }: Run): Promise<number> {
+  if (firstLaunch) await outside.sleep(HEAD_START);
+  const failures = await outside.smoke(firstLaunch ? FIRST_PATIENCE : PATIENCE);
+  if (failures.length === 0) {
+    outside.say('The site answers as it should.');
+    return 0;
+  }
+  for (const failed of failures) outside.say(annotation('error', 'Smoke test', failed));
+  outside.say('The new version is live all the same. To roll back, see docs/LAUNCH.md.');
+  return 1;
+}
