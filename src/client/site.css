@@ -303,6 +303,15 @@ img.failed {
   -webkit-line-clamp: 2;
 }
 
+/*
+ * Safari draws what follows the ellipsis of a clamped paragraph, past its edge, when a link is
+ * among it, unless each link is isolated (test/browser/fit.spec.ts, with large text).
+ */
+.bar-credits p a,
+.caption p a {
+  unicode-bidi: isolate;
+}
+
 .bare .bar {
   justify-content: space-between;
 }
