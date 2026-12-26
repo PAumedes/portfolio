@@ -8,6 +8,7 @@ import {
   queryDatabase,
   records,
   runNode,
+  tipOfMain,
   withSecretsFile,
   workerAt,
 } from './outside.ts';
@@ -38,6 +39,7 @@ try {
     bucket: (name) => bucketNamed(credentials(), name),
     query: (id, sql) => queryDatabase(credentials(), id, sql),
     records: (host) => records(host),
+    tip: () => tipOfMain(),
     build: async () => {
       const built = await node(['scripts/build-client.ts']);
       if (!built.ok) throw new Error(`The build failed. ${built.stderr}`);

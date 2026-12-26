@@ -16,7 +16,17 @@ permissions:
   contents: read
 
 jobs:
+  # A run started by hand on another branch must not look as if it had deployed.
+  other-branch:
+    if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo '::error title=Not deployed::Only main is deployed. Run it again on main.'
+          exit 1
+
   ci:
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/ci.yml
     with:
       deploying: true
@@ -25,10 +35,12 @@ jobs:
     needs: ci
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # One at a time, and never cancelled halfway.
+    # One at a time, and never cancelled halfway. All that wait are kept, in order, so that a
+    # push does not take the place of a run started by hand.
     concurrency:
       group: deploy
       cancel-in-progress: false
+      queue: max
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

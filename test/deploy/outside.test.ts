@@ -1,10 +1,14 @@
-import { readFile, stat } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   attachedDomains,
   bucketNamed,
   queryDatabase,
   records,
+  tipOfMain,
   withSecretsFile,
   workerAt,
 } from '../../scripts/deploy/outside.ts';
@@ -163,6 +167,32 @@ describe('the records of a name in public DNS', () => {
     const { get } = fetching(() => ({ Status: 2 }));
 
     await expect(records('a.invented.ar', get)).rejects.toThrow('a.invented.ar');
+  });
+});
+
+describe('the tip of main', () => {
+  it('is what the remote has, not what is checked out', async () => {
+    const folder = await mkdtemp(join(tmpdir(), 'tip-'));
+    const git = (at: string, ...args: string[]) =>
+      execFileSync('git', ['-C', at, ...args], { encoding: 'utf8' }).trim();
+    const commit = (at: string, message: string) => {
+      const who = ['-c', 'user.name=Invented', '-c', 'user.email=invented'];
+      git(at, ...who, 'commit', '-q', '--allow-empty', '-m', message);
+    };
+    const remote = join(folder, 'remote');
+    const clone = join(folder, 'clone');
+    execFileSync('git', ['init', '-q', '-b', 'main', remote]);
+    commit(remote, 'one');
+    execFileSync('git', ['clone', '-q', remote, clone]);
+    commit(remote, 'two');
+
+    try {
+      expect(await tipOfMain(clone)).toBe(git(remote, 'rev-parse', 'HEAD'));
+      git(clone, 'remote', 'set-url', 'origin', join(folder, 'gone'));
+      await expect(tipOfMain(clone)).rejects.toThrow('tip of main');
+    } finally {
+      await rm(folder, { recursive: true, force: true });
+    }
   });
 });
 

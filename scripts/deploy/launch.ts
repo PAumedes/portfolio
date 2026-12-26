@@ -15,6 +15,8 @@ export interface Outside {
   readonly bucket: (name: string) => Promise<Found['bucket']>;
   /** The rows that a statement finds in a database. */
   readonly query: (databaseId: string, sql: string) => Promise<readonly unknown[]>;
+  /** The commit that `main` is at now. */
+  readonly tip: () => Promise<string>;
   /** The address records that public DNS has for a name. */
   readonly records: (host: string) => Promise<readonly string[]>;
   readonly build: () => Promise<void>;
@@ -73,6 +75,14 @@ export async function launch(env: Env, outside: Outside): Promise<number> {
 
 async function deployAsAsked(env: Env, outside: Outside): Promise<number> {
   const run = readRun(env);
+  // A run that waited, or one that is run again, must not undo a newer one.
+  if (env.GITHUB_SHA !== (await outside.tip())) {
+    const kind = run.manual ? 'warning' : 'notice';
+    const reason = 'main has moved on, and only its latest commit is deployed.';
+    const again = run.manual ? ' Run the workflow again.' : '';
+    outside.say(annotation(kind, 'Not deployed', `${reason}${again}`));
+    return 0;
+  }
   const notLaunched = (reason: string) => {
     const kind = run.manual ? 'error' : 'notice';
     outside.say(annotation(kind, 'Not launched yet', reason));

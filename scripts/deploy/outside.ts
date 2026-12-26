@@ -152,6 +152,17 @@ export async function records(host: string, get: typeof fetch = fetch): Promise<
   return [...new Set(found.flat())];
 }
 
+/** The commit that `main` is at now, asked of the remote of the checkout in `folder`. */
+export const tipOfMain = (folder = '.'): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const args = ['-C', folder, 'ls-remote', 'origin', 'refs/heads/main'];
+    execFile('git', args, (error, stdout) => {
+      const [tip] = stdout.split(/\s/);
+      if (!error && tip) resolve(tip);
+      else reject(new Error('Could not ask for the tip of main. Nothing was changed.'));
+    });
+  });
+
 export async function withSecretsFile<T>(
   content: string,
   use: (path: string) => Promise<T>,

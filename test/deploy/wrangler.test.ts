@@ -21,6 +21,7 @@ const RUN = {
   CLOUDFLARE_ACCOUNT_ID: 'invented-account',
   ACCESS_TEAM_DOMAIN: 'https://invented-team.cloudflareaccess.com',
   ACCESS_AUD: AUD,
+  GITHUB_SHA: 'the-tip',
 };
 const FIRST = { ...RUN, GITHUB_EVENT_NAME: 'workflow_dispatch', FIRST_LAUNCH: 'true' };
 const PUSH = { ...RUN, GITHUB_EVENT_NAME: 'push' };
@@ -56,6 +57,7 @@ function outside(said: string[]): Outside {
     attachedDomains: () => Promise.resolve([]),
     worker: (name) => workerAt(CREDENTIALS, name, atTheFake),
     bucket: (name) => bucketNamed(CREDENTIALS, name, atTheFake),
+    tip: () => Promise.resolve('the-tip'),
     query: (id, sql) => queryDatabase(CREDENTIALS, id, sql, atTheFake),
     records: () => Promise.resolve([]),
     // `npm test` has built already.

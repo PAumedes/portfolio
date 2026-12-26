@@ -7,8 +7,9 @@ const SECRETS = {
   ACCESS_TEAM_DOMAIN: 'https://invented-team.cloudflareaccess.com',
   ACCESS_AUD: 'ab'.repeat(32),
 };
-const PUSH = { ...SECRETS, GITHUB_EVENT_NAME: 'push' };
-const FIRST = { ...SECRETS, GITHUB_EVENT_NAME: 'workflow_dispatch', FIRST_LAUNCH: 'true' };
+const AT = { ...SECRETS, GITHUB_SHA: 'the-tip' };
+const PUSH = { ...AT, GITHUB_EVENT_NAME: 'push' };
+const FIRST = { ...AT, GITHUB_EVENT_NAME: 'workflow_dispatch', FIRST_LAUNCH: 'true' };
 
 interface World {
   database?: boolean;
@@ -58,6 +59,7 @@ function world(start: World = {}) {
       expect(name).toBe('patricioaumedes-portfolio-photos');
       return Promise.resolve(state.bucket ? 'present' : 'missing');
     },
+    tip: () => Promise.resolve('the-tip'),
     query: (id, sql) => {
       expect(id).toBe('id-1');
       const names = sql.includes('sqlite_master') ? (state.tables ?? []) : (state.applied ?? []);
@@ -207,6 +209,17 @@ describe('a launch', () => {
     expect(changes(done)).toContain(
       'r2 bucket create patricioaumedes-portfolio-photos --location enam --update-config=false',
     );
+  });
+
+  it.each([
+    [PUSH, '::notice'],
+    [FIRST, '::warning'],
+  ])('deploys nothing where main has moved on, and stays green (%#)', async (env, mark) => {
+    const { outside, done, said } = world({ database: true, bucket: true });
+
+    expect(await launch({ ...env, GITHUB_SHA: 'an-older-one' }, outside)).toBe(0);
+    expect(done).toEqual([]);
+    expect(said.join('\n')).toContain(`${mark} title=Not deployed::`);
   });
 
   it('stops where the database is gone and the photos are not', async () => {
