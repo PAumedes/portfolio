@@ -94,6 +94,10 @@ disable the workflow (Actions, Deploy, the **...** menu, Disable workflow).
   `ACCESS_TEAM_DOMAIN` is the team of your Access application.
 - **"main has moved on"**: something was merged after this run was started, so it did nothing.
   Run the workflow again.
+- **A message about cron triggers or schedules**: the Free plan allows 5 cron triggers for the
+  whole account, and your other projects count. In Workers & Pages, remove one you no longer use
+  (the Worker, Settings, Triggers), and run again. The site's own is what clears away unused
+  photos once a day.
 - **A message about a `workers.dev` subdomain**: open Workers & Pages in the dashboard once, which
   gives your account one, and run again.
 
@@ -139,6 +143,20 @@ step 4 is, the run fails and says so. Only `main` can be deployed.
 None of these goes back in the database. Cloudflare keeps the database as it was at any moment of the
 last 7 days (D1 Time Travel); restore it only with help, as what was saved since is lost. A photo
 deleted in the admin cannot be brought back.
+
+## If the database was deleted for good
+
+Try Time Travel first, with help. A new database has another id than the one the Worker uses, so
+every run stops with "A Worker with this site's name ...", and nothing is changed. To start again
+with an empty one:
+
+1. Keep a copy of the photos you have nowhere else: dashboard, Storage & databases, R2,
+   `patricioaumedes-portfolio-photos`, folder `masters`. Once the new site has photos, the daily
+   clean-up deletes the old ones (it holds back only where there are more than 50 at once).
+2. Workers & Pages, `patricioaumedes-portfolio`, Settings, Delete. The site is offline from here.
+3. Storage & databases, D1, create a database named `patricioaumedes-portfolio`, location Eastern
+   North America. Leave it empty.
+4. Actions, Deploy, Run workflow, with the box not ticked. Then add your texts and series again.
 
 ## What it costs
 
