@@ -132,9 +132,7 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
               sizes={sizes}
               className={theme.photo(photo)}
               // What a screen shows of the first paper is what it is judged by.
-              priority={
-                first ? (wide && narrow && photo !== upright ? 'eager' : 'first') : undefined
-              }
+              priority={first ? 'first' : undefined}
             />
           </picture>
         ))}
