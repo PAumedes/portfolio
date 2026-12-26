@@ -1,3 +1,4 @@
+import type { Colour } from '../domain/colour';
 import { localisedPath, type Language } from '../domain/language';
 import type { Photo } from '../domain/photo';
 import type { Slug } from '../domain/slug';
@@ -11,6 +12,10 @@ export const seriesUrl = (language: Language, slug: Slug): string =>
 
 export const personUrl = (language: Language, slug: Slug): string =>
   localisedPath(language, `/people/${slug}`);
+
+/** The share image of a series. What it shows is in the query, so that apps fetch a new one. */
+export const shareUrl = (slug: Slug, { storageKey }: Photo, colour: Colour): string =>
+  `/share/${slug}.jpg?v=${storageKey}-${colour.slice(1)}`;
 
 /**
  * Where the pages of one response send a browser. The public site goes to the addresses above;

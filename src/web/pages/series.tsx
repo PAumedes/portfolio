@@ -7,6 +7,7 @@ import { longPageLook, photoLook } from '../looks';
 import { SiteHeader } from '../nav';
 import { Picture } from '../photo';
 import { LEAD_SIZES, rowSizes } from '../photo-sizes';
+import { shareImage } from '../share';
 import type { SiteView } from '../view';
 import { WORDS } from '../words';
 
@@ -21,6 +22,7 @@ export function seriesPage(view: SiteView, series: StoredSeries, next: StoredSer
     {
       title: pageTitle(title),
       description: creditSummaryText(series, language),
+      image: shareImage(series, language),
       className: `series ${theme.look(longPageLook(look))}`,
     },
     <>

@@ -3,6 +3,7 @@ import { groupByRole } from '../../domain/credits';
 import { SeriesBand } from '../band';
 import { htmlDocument, pageTitle } from '../document';
 import { SiteHeader } from '../nav';
+import { shareImage } from '../share';
 import type { SiteView } from '../view';
 import { WORDS } from '../words';
 
@@ -21,6 +22,7 @@ export function personPage(view: SiteView, person: StoredPerson, series: readonl
     {
       title: pageTitle(person.name),
       description: words.seriesWith(person.name),
+      image: shareImage(series[0], language),
       className: 'person',
     },
     <>

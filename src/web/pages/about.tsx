@@ -1,10 +1,12 @@
+import type { StoredSeries } from '../../data/rows';
 import type { Contact } from '../../domain/contact';
 import { htmlDocument, pageTitle } from '../document';
 import { SiteHeader } from '../nav';
+import { shareImage } from '../share';
 import { hasContact, type SiteView } from '../view';
 import { NAME, WORDS } from '../words';
 
-export function aboutPage(view: SiteView, about: string) {
+export function aboutPage(view: SiteView, about: string, rack: readonly StoredSeries[]) {
   const words = WORDS[view.language];
   const paragraphs = about
     .split(/\r?\n\s*\r?\n/)
@@ -16,6 +18,7 @@ export function aboutPage(view: SiteView, about: string) {
     {
       title: pageTitle(words.about),
       description: paragraphs[0] ?? words.tagline,
+      image: shareImage(rack[0], view.language),
       className: 'about',
     },
     <>

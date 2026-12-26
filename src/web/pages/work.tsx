@@ -1,5 +1,6 @@
 import type { StoredPhoto, StoredSeries } from '../../data/rows';
 import { isLandscape } from '../../domain/photo';
+import { firstInRack } from '../../domain/share';
 import { developInListOrder } from '../../domain/wall';
 import { creditSummaryText } from '../credits';
 import { htmlDocument, pageTitle } from '../document';
@@ -7,6 +8,7 @@ import { photoLook } from '../looks';
 import { Nav, NAME_PARTS } from '../nav';
 import { Picture } from '../photo';
 import { tileSizes } from '../photo-sizes';
+import { shareImage } from '../share';
 import { seriesUrl } from '../urls';
 import { localisedPath } from '../../domain/language';
 import type { SiteView } from '../view';
@@ -33,6 +35,7 @@ export function workPage(view: SiteView, series: readonly StoredSeries[]) {
     {
       title: pageTitle(words.allWork),
       description: words.tagline,
+      image: shareImage(firstInRack(series), view.language),
       className: 'work',
       script: { src: view.assets.wall, run: 'early' },
     },

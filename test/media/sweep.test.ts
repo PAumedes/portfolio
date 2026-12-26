@@ -54,6 +54,14 @@ describe('the daily sweep', () => {
     expect(await files()).toEqual(USED);
   });
 
+  it('knows the share images, and deletes them with their photo', async () => {
+    await put('sizes/used/share-fde9fb.jpg', 'sizes/left/share-fde9fb.jpg');
+
+    await sweep(25);
+
+    expect(await files()).toEqual([...USED, 'sizes/used/share-fde9fb.jpg'].sort());
+  });
+
   it('leaves alone what it does not know', async () => {
     await put('notes/read-me', 'sizes/odd', 'masters/odd.png');
 

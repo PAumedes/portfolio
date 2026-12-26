@@ -35,8 +35,8 @@ export const movedForGood = (location: string): Response =>
     headers: { Location: location, 'Strict-Transport-Security': TRANSPORT },
   });
 
-/** Where photos are served: to the public, and to the admin. */
-const FILES = /^(\/admin\/files|\/photos)\//;
+/** Where photos are served: to the public, to the admin, and to where links are shared. */
+const FILES = /^(\/admin\/files|\/photos|\/share)\//;
 
 /**
  * A photo is not a page and loads nothing. Used before `securityHeaders`, so it has the last
@@ -47,5 +47,9 @@ export const filePolicy: MiddlewareHandler = async (c, next) => {
   const isPage = c.res.headers.get('Content-Type')?.startsWith('text/html') ?? false;
   if (FILES.test(c.req.path) && !isPage) {
     c.res.headers.set('Content-Security-Policy', "default-src 'none'");
+    // A share image is there for other sites to show.
+    if (c.req.path.startsWith('/share/')) {
+      c.res.headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    }
   }
 };

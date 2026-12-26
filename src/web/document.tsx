@@ -1,5 +1,7 @@
 import { html, raw } from 'hono/html';
 import { LANGUAGES, localisedPath } from '../domain/language';
+import { SHARE_SIZE } from '../domain/share';
+import type { SharedImage } from './share';
 import type { View } from './view';
 import { LOCALES, NAME } from './words';
 
@@ -18,6 +20,40 @@ interface Head {
   /** `early` runs before the page is painted; a `deferred` one once it is parsed. */
   readonly script?: { readonly src: string; readonly run: 'early' | 'deferred' };
   readonly preloads?: readonly ImagePreload[];
+  readonly image?: SharedImage | undefined;
+}
+
+/** How a link looks where it is shared. */
+function SharedTags(props: {
+  origin: string;
+  title: string;
+  description: string;
+  image: SharedImage | undefined;
+}) {
+  const { origin, title, description, image } = props;
+  const address = image && `${origin}${image.url}`;
+  return (
+    <>
+      {image && (
+        <>
+          <meta property="og:image" content={address} />
+          <meta property="og:image:type" content="image/jpeg" />
+          <meta property="og:image:width" content={String(SHARE_SIZE.width)} />
+          <meta property="og:image:height" content={String(SHARE_SIZE.height)} />
+          <meta property="og:image:alt" content={image.alt} />
+        </>
+      )}
+      <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+      <meta name="twitter:title" content={title} />
+      <meta name="twitter:description" content={description} />
+      {image && (
+        <>
+          <meta name="twitter:image" content={address} />
+          <meta name="twitter:image:alt" content={image.alt} />
+        </>
+      )}
+    </>
+  );
 }
 
 /** A whole HTML document around `body`. */
@@ -73,6 +109,12 @@ export function htmlDocument(view: View, head: Head, body: { toString(): string 
               <meta property="og:title" content={head.title} />
               <meta property="og:description" content={head.description} />
               <meta property="og:url" content={url} />
+              <SharedTags
+                origin={origin}
+                title={head.title}
+                description={head.description}
+                image={head.image}
+              />
             </>
           )}
           {/* In the head, so it hears of photos that fail while the page is still arriving. */}

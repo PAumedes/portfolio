@@ -103,6 +103,13 @@ export function legibility(ink: Colour, paper: Paper): Legibility {
   return { worstContrast, warning: worstContrast < MINIMUM_CONTRAST };
 }
 
+/** The one colour that stands for a whole paper: that of the stop nearest its middle. */
+export function middleColour({ stops }: Paper): Colour {
+  const nearest = stops.toSorted((a, b) => Math.abs(a.position - 50) - Math.abs(b.position - 50));
+  // createPaper asks for at least one stop.
+  return (nearest[0] as Stop).colour;
+}
+
 /** A contrast ratio to one place, rounded down, so that 4.49 is not shown as 4.5. */
 export function shownContrast(ratio: number): string {
   return (Math.floor(ratio * 10) / 10).toFixed(1);

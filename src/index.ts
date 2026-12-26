@@ -8,8 +8,10 @@ import { peopleRepository } from './data/people';
 import { photoRepository } from './data/photos';
 import { seriesRepository } from './data/series';
 import { settingsRepository } from './data/settings';
+import { shareShot } from './domain/share';
 import { photoRoute, PUBLIC_CACHE } from './media/photo-route';
 import { photoStore } from './media/photo-store';
+import { shareRoute } from './media/share-route';
 import { sweepLeftovers } from './media/sweep';
 import { movedAddress, SITE_ORIGIN } from './web/canonical-address';
 import { movedForGood } from './web/security-headers';
@@ -30,6 +32,21 @@ site.get(
     bucket: () => env.PHOTOS,
     widthOf: (key) => photoRepository(env.DB).publishedWidth(key),
     prefix: '/photos/',
+    cache: PUBLIC_CACHE,
+  }),
+);
+
+site.get(
+  '/share/*',
+  shareRoute({
+    bucket: () => env.PHOTOS,
+    store: () => photoStore({ bucket: env.PHOTOS, images: env.IMAGES }),
+    shotOf: async (slug) => {
+      const series = await seriesRepository(env.DB).findPublishedBySlug(slug);
+      const shot = series && shareShot(series);
+      return shot ? { key: shot.photo.storageKey, colour: shot.colour } : null;
+    },
+    prefix: '/share/',
     cache: PUBLIC_CACHE,
   }),
 );

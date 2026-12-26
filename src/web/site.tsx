@@ -115,8 +115,8 @@ function addPages(site: Site, services: SiteServices): void {
     });
 
     site.get(at('/about'), async (c) => {
-      const stored = await settings.read();
-      return show(c, aboutPage(siteView(c, stored), stored[`about_${language}`]));
+      const [stored, rack] = await Promise.all([settings.read(), series.listRack()]);
+      return show(c, aboutPage(siteView(c, stored), stored[`about_${language}`], rack));
     });
   }
 }

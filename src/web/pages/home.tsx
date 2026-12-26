@@ -10,6 +10,7 @@ import { Nav, NAME_PARTS } from '../nav';
 import { Picture, sourcesOf } from '../photo';
 import { homeSizes } from '../photo-sizes';
 import { UPRIGHT, WIDE } from '../screens';
+import { shareImage } from '../share';
 import { seriesUrl } from '../urls';
 import type { SiteView } from '../view';
 import { NAME, WORDS } from '../words';
@@ -34,6 +35,7 @@ export function homePage(view: SiteView, rack: readonly StoredSeries[]) {
     {
       title: `${NAME} · ${words.homeTitle}`,
       description: words.tagline,
+      image: shareImage(rack[0], view.language),
       className: first ? `home ${view.theme.look(first.series)}` : 'home bare',
       script: { src: view.assets.rack, run: 'deferred' },
       preloads: first ? preloadsOf(view, first) : [],

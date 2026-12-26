@@ -39,7 +39,7 @@ describe('the reads of a page', () => {
     ['/work', 2],
     ['/series/lila', 2],
     ['/people/someone', 3],
-    ['/about', 1],
+    ['/about', 2],
   ])(
     'of %s are asked together',
     async (path, reads) => {
@@ -107,7 +107,7 @@ describe('the trips to the database of a page', () => {
     ['/work', 2],
     ['/series/lila', 2],
     ['/people/someone', 3],
-    ['/about', 1],
+    ['/about', 2],
   ])('of %s are %i, however many series there are', async (path, expected) => {
     const { trips, database } = counting(env.DB);
 
