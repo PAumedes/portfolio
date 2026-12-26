@@ -4,6 +4,7 @@ import { readDatabaseId, takenDomains, type Answer, type AttachedDomain } from '
 import { deployConfig, readBaseConfig } from './config.ts';
 import { isOurDatabase, readContents, readMigrations } from './database.ts';
 import { decide, readRun, type Found, type Run } from './plan.ts';
+import { redact } from './redact.ts';
 
 export interface Outside {
   readonly wrangler: (args: readonly string[]) => Promise<Answer>;
@@ -41,15 +42,36 @@ const annotation = (kind: 'notice' | 'warning' | 'error', title: string, text: s
 /** Runs a command that has to work, and shows what it said unless that names an id. */
 async function must(outside: Outside, args: readonly string[], quiet = false): Promise<void> {
   const { ok, stdout, stderr } = await outside.wrangler(args);
-  if (!ok || !quiet) outside.say(`${stdout}${stderr}`);
+  // Each apart, as what is cut from one must not take the other with it.
+  if (!ok || !quiet) for (const said of [stdout, stderr]) if (said) outside.say(said);
   if (!ok) throw new Error(`"wrangler ${args.slice(0, 3).join(' ')}" failed`);
 }
 
-/** The exit code: 0 when the site was deployed, or a push found it not launched. */
-export async function launch(
-  env: Readonly<Record<string, string | undefined>>,
-  outside: Outside,
-): Promise<number> {
+type Env = Readonly<Record<string, string | undefined>>;
+
+/** What the run was given that its log must not repeat. */
+const GIVEN = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'ACCESS_TEAM_DOMAIN', 'ACCESS_AUD'];
+
+/**
+ * The exit code: 0 when the site was deployed, or a push found it not launched. What it says and
+ * what it throws is fit for a public log.
+ */
+export async function launch(env: Env, outside: Outside): Promise<number> {
+  const secrets = GIVEN.map((name) => env[name] ?? '');
+  const clean = (text: string) => redact(text, secrets);
+  const say = (line: string) => {
+    // The one line that has to hold what it hides: GitHub reads it and shows nothing.
+    outside.say(line.startsWith('::add-mask::') ? line : clean(line));
+  };
+  try {
+    return await deployAsAsked(env, { ...outside, say });
+  } catch (error) {
+    // eslint-disable-next-line preserve-caught-error -- its cause would hold what is hidden here.
+    throw new Error(clean(error instanceof Error ? error.message : String(error)));
+  }
+}
+
+async function deployAsAsked(env: Env, outside: Outside): Promise<number> {
   const run = readRun(env);
   const notLaunched = (reason: string) => {
     const kind = run.manual ? 'error' : 'notice';

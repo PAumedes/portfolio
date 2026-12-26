@@ -131,6 +131,21 @@ describe('a launch with wrangler', () => {
     expect(sent('PUT', '/workers/scripts/patricioaumedes-portfolio')).toEqual([]);
   }, 60_000);
 
+  it('says nothing of who is logged in when the token is refused', async () => {
+    const email = ['someone.invented', 'example.com'].join('@');
+    const denied = { email, account: 'Invented Holdings' };
+    cloudflare = await fakeCloudflare({ denied });
+    const said: string[] = [];
+
+    const failed = await launch(FIRST, outside(said)).catch((error: unknown) => String(error));
+    const log = `${said.join('\n')}\n${String(failed)}`;
+
+    expect(log).toContain('10000');
+    for (const hidden of [email, 'Invented', '0123456789abcdef', '11111111-2222']) {
+      expect(log.replaceAll(/::add-mask::.*/g, '')).not.toContain(hidden);
+    }
+  }, 60_000);
+
   it('knows when R2 is off, and makes nothing', async () => {
     cloudflare = await fakeCloudflare({ r2: false });
     const said: string[] = [];

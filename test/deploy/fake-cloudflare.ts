@@ -22,6 +22,8 @@ export async function fakeCloudflare({
   worker: stranger = '',
   /** The tables of a database that is there from the start. */
   tables = [] as string[],
+  /** Refuses the migrations, and tells who is asking, as the API does. */
+  denied = null as { email: string; account: string } | null,
 } = {}) {
   const asked: Asked[] = [];
   const made = { database: tables.length > 0, bucket: false, worker: false };
@@ -37,6 +39,14 @@ export async function fakeCloudflare({
     body: string,
   ): { result: unknown } | { code: number } => {
     const ok = (result: unknown) => ({ result });
+    if (denied) {
+      if (path.endsWith('/query') && !body.includes('sqlite_master')) return { code: 10000 };
+      const account = { id: '0123456789abcdef'.repeat(2), name: denied.account };
+      if (path === '/client/v4/user') return ok({ email: denied.email });
+      if (path === '/client/v4/user/tokens/verify') return ok({ status: 'active' });
+      if (path === '/client/v4/accounts') return ok([account]);
+      if (path === '/client/v4/memberships') return ok([{ account, roles: ['Administrator'] }]);
+    }
     if (path === '/d1/database') {
       if (method === 'POST') made.database = true;
       return ok(method === 'POST' ? DATABASE : made.database ? [DATABASE] : []);
