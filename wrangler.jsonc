@@ -8,7 +8,7 @@
     {
       "binding": "DB",
       "database_name": "portfolio",
-      // Local placeholder. The real id is set when the database is created in phase 5.
+      // Local placeholder. The deploy looks the real id up by name (scripts/deploy/).
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations",
     },
@@ -18,6 +18,12 @@
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "portfolio-photos" }],
   // Makes the sizes of each photo (src/media/photo-store.ts).
   "images": { "binding": "IMAGES" },
+  // The site answers on its own domains alone, which the deploy adds (scripts/deploy/), so that
+  // a local server keeps its own address.
+  "workers_dev": false,
+  "preview_urls": false,
+  // Logs and errors of the Worker, in the dashboard.
+  "observability": { "enabled": true },
   // Removes the files of uploads that were given up (src/media/sweep.ts).
   "triggers": { "crons": ["23 6 * * *"] },
 }
