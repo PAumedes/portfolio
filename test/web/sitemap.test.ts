@@ -65,6 +65,16 @@ describe('the sitemap', () => {
     );
   });
 
+  it('dates a list by its latest change, wherever that series stands in it', async () => {
+    await addSeries('Newer', '2026-06-01', { homePosition: 0 }, 'Ada Invented');
+    await addSeries('Older', '2026-02-01', { homePosition: 1 }, 'Bea Invented');
+
+    const dates = new Map((await entries()).map(({ address, date }) => [address, date]));
+
+    expect(dates.get('/')).toBe('2026-06-01');
+    expect(dates.get('/work')).toBe('2026-06-01');
+  });
+
   it('says of each which page is in which language', async () => {
     const found = await entries();
 

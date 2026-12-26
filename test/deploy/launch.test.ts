@@ -45,6 +45,12 @@ function world(start: World = {}) {
       if (state.failing && command.startsWith(state.failing)) {
         return Promise.resolve({ ok: false, stdout: '', stderr: 'broke' });
       }
+      // What wrangler says of what it made names its id.
+      if (command.startsWith('d1 create') || command.startsWith('r2 bucket create')) {
+        state.database ||= command.startsWith('d1');
+        state.bucket ||= command.startsWith('r2');
+        return answer('made: database_name and database_id');
+      }
       if (command.startsWith('d1 list')) {
         return answer(
           JSON.stringify(
@@ -52,8 +58,6 @@ function world(start: World = {}) {
           ),
         );
       }
-      if (command.startsWith('d1 create')) state.database = true;
-      if (command.startsWith('r2 bucket create')) state.bucket = true;
       const at = args.indexOf('--secrets-file');
       if (at >= 0) secrets.push(JSON.parse(files.get(args[at + 1] ?? '') ?? 'null'));
       return answer('done');
@@ -91,7 +95,10 @@ function world(start: World = {}) {
         files.delete('access.json');
       }
     },
-    sleep: () => Promise.resolve(),
+    sleep: (ms) => {
+      done.push(`sleep ${ms}`);
+      return Promise.resolve();
+    },
     smoke: (patience, team) => {
       done.push(`smoke ${patience}`);
       teams.push(team);
@@ -117,6 +124,8 @@ describe('a launch', () => {
       'build',
       'd1 migrations apply DB --remote --config wrangler.deploy.json',
       `${DEPLOY} --secrets-file access.json`,
+      // So that no name is asked for before it is there, and its absence remembered.
+      'sleep 30000',
       'smoke 600000',
     ]);
     expect(secrets).toEqual([
@@ -126,6 +135,14 @@ describe('a launch', () => {
     expect(JSON.parse(files.get('wrangler.deploy.json') ?? '')).toMatchObject({
       d1_databases: [{ database_id: 'id-1' }],
     });
+  });
+
+  it('has GitHub hide the id of the database, and does not repeat what names it', async () => {
+    const { outside, said } = world();
+    await launch(FIRST, outside);
+
+    expect(said).toContain('::add-mask::id-1');
+    expect(said.join('\n')).not.toContain('database_id');
   });
 
   it('on a push deploys what is there and makes nothing', async () => {

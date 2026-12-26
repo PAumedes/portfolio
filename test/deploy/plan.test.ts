@@ -120,5 +120,7 @@ describe('what is done with what is found', () => {
     });
     expect(decide(found(false, 'unavailable'), PUSH)).toMatchObject({ kind: 'not-launched' });
     expect(decide(found(true, 'unavailable'), FIRST)).toMatchObject({ kind: 'stop' });
+    // Once there is a database, the site was launched: a push that cannot reach R2 fails.
+    expect(decide(found(true, 'unavailable'), PUSH)).toMatchObject({ kind: 'stop' });
   });
 });

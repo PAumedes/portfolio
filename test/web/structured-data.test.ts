@@ -1,6 +1,8 @@
 import { env, exports } from 'cloudflare:workers';
+import { renderToString } from 'hono/jsx/dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { settingsRepository } from '../../src/data/settings';
+import { DataBlock } from '../../src/web/structured-data';
 import { freshDatabase } from '../support/database';
 
 const page = async (path: string) =>
@@ -37,6 +39,15 @@ describe('what search engines are told about the photographer', () => {
     expect(blocks(await page('/en/about'))).toEqual([
       expect.objectContaining({ sameAs: ['https://www.instagram.com/invented.handle/'] }),
     ]);
+  });
+
+  it('cannot be ended early by what it says', () => {
+    const data = { name: '</script><script>alert(1)</script><!--' };
+
+    const written = renderToString(DataBlock({ data }));
+
+    expect(written.match(/<\/?script|<!--/g)).toEqual(['<script', '</script']);
+    expect(blocks(written)).toEqual([data]);
   });
 
   it('is not on other pages', async () => {

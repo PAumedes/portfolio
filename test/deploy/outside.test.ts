@@ -164,6 +164,12 @@ describe('the records of a name in public DNS', () => {
     expect(await records('a.invented.ar', get)).toEqual([]);
   });
 
+  it('are not taken for none when the request is refused, whatever it says', async () => {
+    const { get } = fetching(() => ({ Status: 0 }), 500);
+
+    await expect(records('a.invented.ar', get)).rejects.toThrow('a.invented.ar');
+  });
+
   it('are not taken for none when DNS fails', async () => {
     const { get } = fetching(() => ({ Status: 2 }));
 
