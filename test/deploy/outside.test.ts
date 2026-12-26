@@ -8,6 +8,7 @@ import {
   bucketNamed,
   queryDatabase,
   records,
+  siteIsLive,
   tipOfMain,
   withSecretsFile,
   workerAt,
@@ -167,6 +168,38 @@ describe('the records of a name in public DNS', () => {
     const { get } = fetching(() => ({ Status: 2 }));
 
     await expect(records('a.invented.ar', get)).rejects.toThrow('a.invented.ar');
+  });
+});
+
+describe('whether the site is live', () => {
+  const policy = { 'content-security-policy': "default-src 'none'" };
+  const answering = (response: () => Response) => () => Promise.resolve().then(response);
+
+  it('is told by its own answer at /health, well or not', async () => {
+    let asked = '';
+    const well = (address: string | URL | Request) => {
+      asked = address instanceof Request ? address.url : String(address);
+      return Promise.resolve(Response.json({ status: 'ok' }, { headers: policy }));
+    };
+
+    expect(await siteIsLive(well)).toBe(true);
+    expect(asked).toBe('https://patricioaumedes.ar/health');
+    const unwell = () => Response.json({ status: 'unavailable' }, { status: 503, headers: policy });
+    expect(await siteIsLive(answering(unwell))).toBe(true);
+  });
+
+  it.each([
+    [
+      'nothing answers',
+      () => {
+        throw new TypeError('fetch failed');
+      },
+    ],
+    ['a parked page does', () => new Response('for sale')],
+    ['another health check does', () => Response.json({ status: 'ok' })],
+    ['a page with our policy does', () => new Response('page', { headers: policy })],
+  ])('is not so where %s', async (_, response) => {
+    expect(await siteIsLive(answering(response))).toBe(false);
   });
 });
 

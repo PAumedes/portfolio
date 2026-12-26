@@ -57,6 +57,7 @@ function outside(said: string[]): Outside {
     attachedDomains: () => Promise.resolve([]),
     worker: (name) => workerAt(CREDENTIALS, name, atTheFake),
     bucket: (name) => bucketNamed(CREDENTIALS, name, atTheFake),
+    live: () => Promise.resolve(false),
     tip: () => Promise.resolve('the-tip'),
     query: (id, sql) => queryDatabase(CREDENTIALS, id, sql, atTheFake),
     records: () => Promise.resolve([]),

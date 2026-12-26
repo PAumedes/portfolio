@@ -23,6 +23,8 @@ interface World {
   /** The tables and the applied migrations of the database. */
   tables?: string[];
   applied?: string[];
+  /** Whether the site answers on its own address. */
+  live?: boolean;
 }
 
 /** A Cloudflare account and a runner that keep what was done to them. */
@@ -59,6 +61,7 @@ function world(start: World = {}) {
       expect(name).toBe('patricioaumedes-portfolio-photos');
       return Promise.resolve(state.bucket ? 'present' : 'missing');
     },
+    live: () => Promise.resolve(state.live ?? false),
     tip: () => Promise.resolve('the-tip'),
     query: (id, sql) => {
       expect(id).toBe('id-1');
@@ -135,10 +138,10 @@ describe('a launch', () => {
   });
 
   it.each(['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID'])(
-    'without %s does nothing: a notice on a push, a failure by hand',
+    'without %s does nothing: a warning on a push, a failure by hand',
     async (name) => {
       for (const [env, code, mark] of [
-        [PUSH, 0, '::notice title=Not launched yet::'],
+        [PUSH, 0, '::warning title=Not launched yet::'],
         [FIRST, 1, '::error title=Not launched yet::'],
       ] as const) {
         const { outside, done, said } = world();
@@ -149,6 +152,22 @@ describe('a launch', () => {
       }
     },
   );
+
+  it('fails a push that cannot reach the account of a site that is live', async () => {
+    const { outside, done, said } = world({ live: true });
+
+    expect(await launch({ ...PUSH, CLOUDFLARE_API_TOKEN: '' }, outside)).toBe(1);
+    expect(done).toEqual([]);
+    expect(said.join('\n')).toMatch(/::error title=Not deployed::.*live.*CLOUDFLARE_API_TOKEN/);
+  });
+
+  it('fails a push that finds nothing in the account where the site is live', async () => {
+    const { outside, done, said } = world({ live: true });
+
+    expect(await launch(PUSH, outside)).toBe(1);
+    expect(changes(done)).toEqual([]);
+    expect(said.join('\n')).toMatch(/::error title=Not deployed::.*live.*no database/);
+  });
 
   it('before the first launch is green on a push, and says how to launch', async () => {
     const { outside, done, said } = world();

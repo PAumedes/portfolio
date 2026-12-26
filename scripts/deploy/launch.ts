@@ -15,6 +15,8 @@ export interface Outside {
   readonly bucket: (name: string) => Promise<Found['bucket']>;
   /** The rows that a statement finds in a database. */
   readonly query: (databaseId: string, sql: string) => Promise<readonly unknown[]>;
+  /** Whether the site already answers on its own address. */
+  readonly live: () => Promise<boolean>;
   /** The commit that `main` is at now. */
   readonly tip: () => Promise<string>;
   /** The address records that public DNS has for a name. */
@@ -83,14 +85,22 @@ async function deployAsAsked(env: Env, outside: Outside): Promise<number> {
     outside.say(annotation(kind, 'Not deployed', `${reason}${again}`));
     return 0;
   }
-  const notLaunched = (reason: string) => {
-    const kind = run.manual ? 'error' : 'notice';
-    outside.say(annotation(kind, 'Not launched yet', reason));
+  /** There is nothing to deploy to, which is as it should be only before the launch. */
+  const nothing = async (kind: 'notice' | 'warning', reason: string) => {
+    if (await outside.live()) {
+      const failed = `The site is live and this run cannot deploy to it. ${reason}`;
+      outside.say(annotation('error', 'Not deployed', failed));
+      return 1;
+    }
+    outside.say(annotation(run.manual ? 'error' : kind, 'Not launched yet', reason));
     return run.manual ? 1 : 0;
   };
   if (!run.credentials) {
-    return notLaunched(
-      'GitHub has no CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID secret (docs/LAUNCH.md).',
+    // Without the account no one can tell for sure, so it is more than a notice.
+    return nothing(
+      'warning',
+      'GitHub has no CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID secret (docs/LAUNCH.md). ' +
+        'If the site was launched, this run has not updated it.',
     );
   }
 
@@ -107,7 +117,7 @@ async function deployAsAsked(env: Env, outside: Outside): Promise<number> {
     worker: await outside.worker(worker),
   };
   const decision = decide(found, run);
-  if (decision.kind === 'not-launched') return notLaunched(decision.reason);
+  if (decision.kind === 'not-launched') return nothing('notice', decision.reason);
   if (decision.kind === 'stop') {
     outside.say(annotation('error', 'Not deployed', decision.reason));
     return 1;

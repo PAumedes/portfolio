@@ -3,6 +3,7 @@ import { execFile } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { SITE_ORIGIN } from '../../src/web/canonical-address.ts';
 import type { Answer, AttachedDomain } from './cloudflare.ts';
 import type { Found, Run } from './plan.ts';
 
@@ -22,6 +23,7 @@ const QUIET = { CI: 'true', WRANGLER_HIDE_BANNER: 'true', WRANGLER_SEND_METRICS:
 const API = process.env.CLOUDFLARE_API_BASE_URL ?? 'https://api.cloudflare.com/client/v4';
 /** Asked over HTTPS, so that the runner's own resolver remembers nothing. */
 const DNS = 'https://cloudflare-dns.com/dns-query';
+const LIVE_TIMEOUT = 20_000;
 const NO_SUCH_NAME = 3;
 /** A, CNAME and AAAA. */
 const ADDRESS_TYPES: readonly number[] = [1, 5, 28];
@@ -150,6 +152,23 @@ export async function records(host: string, get: typeof fetch = fetch): Promise<
   };
   const found = await Promise.all(['A', 'AAAA', 'CNAME'].map(ask));
   return [...new Set(found.flat())];
+}
+
+/** Whether this site, rather than anything else, already answers on its own address. */
+export async function siteIsLive(get: typeof fetch = fetch): Promise<boolean> {
+  try {
+    const response = await get(`${SITE_ORIGIN}/health`, {
+      signal: AbortSignal.timeout(LIVE_TIMEOUT),
+    });
+    const policy = response.headers.get('content-security-policy') ?? '';
+    const body = (await response.json()) as { status?: unknown };
+    return (
+      policy.includes("default-src 'none'") &&
+      (body.status === 'ok' || body.status === 'unavailable')
+    );
+  } catch {
+    return false;
+  }
 }
 
 /** The commit that `main` is at now, asked of the remote of the checkout in `folder`. */

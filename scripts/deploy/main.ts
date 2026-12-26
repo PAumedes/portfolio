@@ -8,6 +8,7 @@ import {
   queryDatabase,
   records,
   runNode,
+  siteIsLive,
   tipOfMain,
   withSecretsFile,
   workerAt,
@@ -40,6 +41,7 @@ try {
     query: (id, sql) => queryDatabase(credentials(), id, sql),
     records: (host) => records(host),
     tip: () => tipOfMain(),
+    live: () => siteIsLive(),
     build: async () => {
       const built = await node(['scripts/build-client.ts']);
       if (!built.ok) throw new Error(`The build failed. ${built.stderr}`);
