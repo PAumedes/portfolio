@@ -30,8 +30,9 @@ const status =
 
 const healthy: Judge = async (response) => {
   if (response.status !== 200) return `got ${response.status}`;
-  const body = (await response.json()) as { status?: unknown };
-  return body.status === 'ok' ? null : 'the database does not answer';
+  const body: unknown = await response.json();
+  const ok = typeof body === 'object' && body !== null && 'status' in body && body.status === 'ok';
+  return ok ? null : 'the database does not answer';
 };
 
 const page: Judge = (response) => {

@@ -4,7 +4,9 @@
     "jsx": "react-jsx",
     "jsxImportSource": "hono/jsx",
     "types": ["@cloudflare/vitest-plugin/types"],
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    // For test/smoke.test.ts, which reaches a script that Node runs as it is.
+    "allowImportingTsExtensions": true
   },
   "include": ["worker-configuration.d.ts", "src", "test"],
   "exclude": ["src/client", "test/browser", "test/node", "test/deploy"]
