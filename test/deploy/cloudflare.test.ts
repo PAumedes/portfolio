@@ -49,7 +49,7 @@ describe('the domains that something else already answers on', () => {
     const other = [attached('a.invented.ar', 'galleries')];
 
     expect(takenDomains(HOSTS, other, 'portfolio', () => [])).toEqual([
-      'a.invented.ar is a domain of the Worker "galleries"',
+      'a.invented.ar is a domain of another Worker in the account (Workers & Pages shows which, under Domains & Routes)',
     ]);
   });
 });

@@ -43,7 +43,11 @@ export function takenDomains(
   return hosts.flatMap((host) => {
     const owner = attached.find((one) => one.hostname === host)?.service;
     if (owner === worker) return [];
-    if (owner !== undefined) return [`${host} is a domain of the Worker "${owner}"`];
+    // Its name is left out: the log is public, and says nothing of the owner's other projects.
+    if (owner !== undefined) {
+      const where = 'Workers & Pages shows which, under Domains & Routes';
+      return [`${host} is a domain of another Worker in the account (${where})`];
+    }
     return records(host).length > 0 ? [`${host} has a DNS record already`] : [];
   });
 }
