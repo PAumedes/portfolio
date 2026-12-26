@@ -61,6 +61,12 @@ export const test = base.extend<{ problems: string[] }>({
 
 export { expect };
 
+/**
+ * On a test that needs a mouse, or what a phone keeps in its menu: the iPhone project leaves it
+ * out (playwright.config.ts).
+ */
+export const DESKTOP_ONLY = { tag: '@desktop' };
+
 export const roll = (page: Page, slug: string): Locator => page.locator(`[data-roll="${slug}"]`);
 
 export const scene = (page: Page, slug: string): Locator => page.locator(`[data-scene="${slug}"]`);

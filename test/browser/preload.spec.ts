@@ -1,6 +1,6 @@
 /** The photos the home page opens with are asked for from its head, before any layout. */
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { DESKTOP_ONLY, expect, test } from './fixtures';
 import { openingUrl } from './openings';
 
 const SCREENS = [
@@ -40,7 +40,7 @@ async function opened(page: Page, path: string) {
 }
 
 for (const { name, viewport, deviceScaleFactor } of SCREENS) {
-  test.describe(`on ${name}`, () => {
+  test.describe(`on ${name}`, viewport.width > 600 ? DESKTOP_ONLY : {}, () => {
     test.use({ viewport, deviceScaleFactor });
 
     for (const [opening, path] of [

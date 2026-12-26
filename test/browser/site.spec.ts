@@ -45,13 +45,19 @@ for (const path of PAGES) {
     });
 
     test('links to itself in the other language, and back', async ({ page }) => {
+      // On a phone the link is in the menu.
+      const follow = async (name: string) => {
+        const menu = page.getByRole('button', { name: /^Men[uú]$/ });
+        if (await menu.isVisible()) await menu.click();
+        await page.getByRole('link', { name }).click();
+      };
       await page.goto(path);
       const english = path.startsWith('/en/');
       const other = english ? path.slice(3) : `/en${path}`;
 
-      await page.getByRole('link', { name: english ? 'Español' : 'English' }).click();
+      await follow(english ? 'Español' : 'English');
       await expect(page).toHaveURL(other);
-      await page.getByRole('link', { name: english ? 'English' : 'Español' }).click();
+      await follow(english ? 'English' : 'Español');
 
       await expect(page).toHaveURL(path);
     });

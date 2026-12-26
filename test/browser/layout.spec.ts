@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, isUpright, scene, settled, SIZES, test } from './fixtures';
+import { DESKTOP_ONLY, expect, isUpright, scene, settled, SIZES, test } from './fixtures';
 import { OPENINGS, openingUrl } from './openings';
 
 const boxes = (page: Page, selector: string) =>
@@ -77,19 +77,23 @@ for (const size of SIZES) {
   });
 }
 
-test('a gradient paper is as tall as its photo, so the two meet', async ({ page }) => {
-  await page.goto('/');
-  await page.locator('[data-roll="costa"]').click();
-  await settled(page);
+test(
+  'a gradient paper is as tall as its photo, so the two meet',
+  DESKTOP_ONLY,
+  async ({ page }) => {
+    await page.goto('/');
+    await page.locator('[data-roll="costa"]').click();
+    await settled(page);
 
-  const photos = page.locator('[data-scene="costa"] .photos');
-  const image = await photos.locator('img').boundingBox();
-  const paper = await photos.boundingBox();
+    const photos = page.locator('[data-scene="costa"] .photos');
+    const image = await photos.locator('img').boundingBox();
+    const paper = await photos.boundingBox();
 
-  expect(image?.y).toBeCloseTo(paper?.y ?? 0, 0);
-  expect(image?.height).toBeCloseTo(paper?.height ?? 0, 0);
-  await expect(photos).toHaveCSS('background-image', /^linear-gradient/);
-});
+    expect(image?.y).toBeCloseTo(paper?.y ?? 0, 0);
+    expect(image?.height).toBeCloseTo(paper?.height ?? 0, 0);
+    await expect(photos).toHaveCSS('background-image', /^linear-gradient/);
+  },
+);
 
 test('the name keeps its space when it sits on one line', async ({ page }) => {
   await page.goto(openingUrl('menta-y-manteca'));

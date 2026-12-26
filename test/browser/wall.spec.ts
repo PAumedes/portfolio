@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { expect, opacity, PHONE, test } from './fixtures';
+import { DESKTOP_ONLY, expect, opacity, PHONE, test } from './fixtures';
 
 const developed = (tile: Locator) => expect.poll(() => opacity(tile.locator('img'))).toBe(1);
 const plain = (tile: Locator) => expect.poll(() => opacity(tile.locator('img'))).toBe(0);
@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/work');
 });
 
-test('pointing at a tile swaps paper and photo', async ({ page }) => {
+test('pointing at a tile swaps paper and photo', DESKTOP_ONLY, async ({ page }) => {
   const paper = page.locator('.tile:not(.developed)').first();
   const photo = page.locator('.tile.developed').first();
   await plain(paper);

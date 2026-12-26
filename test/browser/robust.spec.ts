@@ -1,6 +1,6 @@
 /** The home page under less usual circumstances. */
 import type { Page } from '@playwright/test';
-import { expect, PHONE, roll, scene, settled, test } from './fixtures';
+import { DESKTOP_ONLY, expect, PHONE, roll, scene, settled, test } from './fixtures';
 
 const onShow = async (page: Page, slug: string) => {
   await expect(roll(page, slug)).toHaveAttribute('aria-current', 'true');
@@ -33,20 +33,24 @@ for (const motion of ['no-preference', 'reduce'] as const) {
   });
 }
 
-test('coming back finds the series that was open, without dropping it again', async ({ page }) => {
-  await page.goto('/');
-  await roll(page, 'gris').click();
-  await settled(page);
-  await page.locator('[data-this-series]').click();
-  await expect(page).toHaveURL('/series/gris');
+test(
+  'coming back finds the series that was open, without dropping it again',
+  DESKTOP_ONLY,
+  async ({ page }) => {
+    await page.goto('/');
+    await roll(page, 'gris').click();
+    await settled(page);
+    await page.locator('[data-this-series]').click();
+    await expect(page).toHaveURL('/series/gris');
 
-  await page.goBack();
+    await page.goBack();
 
-  await onShow(page, 'gris');
-  await expect(page.locator('[data-credits="gris"]')).toBeVisible();
-  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
-  await expect(page).toHaveURL('/');
-});
+    await onShow(page, 'gris');
+    await expect(page.locator('[data-credits="gris"]')).toBeVisible();
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    await expect(page).toHaveURL('/');
+  },
+);
 
 for (const path of ['/', '/work', '/series/sastreria']) {
   test(`a photo that fails leaves its paper on ${path}`, async ({ page, problems }) => {

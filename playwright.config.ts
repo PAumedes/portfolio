@@ -25,24 +25,60 @@ const EMPTY = '.wrangler/browser-tests/empty';
 const ADMIN = '.wrangler/browser-tests/admin';
 
 const ORDER = '**/admin-order.spec.ts';
+/** What the other engines run: the specs of the public site, and one journey of the admin. */
+const EVERY_ENGINE = [
+  'site',
+  'series',
+  'rack',
+  'wall',
+  'screens',
+  'stage',
+  'sizes',
+  'fit',
+  'layout',
+  'preload',
+  'robust',
+  'admin-journey',
+].map((name) => `**/${name}.spec.ts`);
+
+const chromium = {
+  ...devices['Desktop Chrome'],
+  viewport: { width: 1440, height: 900 },
+  launchOptions: executablePath ? { executablePath } : {},
+};
 
 export default defineConfig({
   testDir: 'test/browser',
   fullyParallel: true,
   projects: [
-    { name: 'browser', testIgnore: ORDER },
+    // Chromium, which `npm run test:browser` runs.
+    { name: 'browser', testIgnore: ORDER, use: chromium },
     // They order whole lists of the admin, which the others add to: so after them, one at a time.
-    { name: 'order', testMatch: ORDER, dependencies: ['browser'], workers: 1 },
+    { name: 'order', testMatch: ORDER, dependencies: ['browser'], workers: 1, use: chromium },
+    // Safari and Firefox, which `npm run test:engines` runs. Most visitors are on an iPhone.
+    {
+      name: 'webkit-desktop',
+      testMatch: EVERY_ENGINE,
+      use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } },
+    },
+    {
+      name: 'webkit-iphone',
+      testMatch: EVERY_ENGINE,
+      grepInvert: /@desktop/,
+      use: devices['iPhone 14'],
+    },
+    {
+      name: 'firefox',
+      testMatch: EVERY_ENGINE,
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } },
+    },
   ],
   forbidOnly: true,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    ...devices['Desktop Chrome'],
-    viewport: { width: 1440, height: 900 },
     baseURL: 'http://127.0.0.1:8788',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    launchOptions: executablePath ? { executablePath } : {},
   },
   webServer: [
     server(8788, SAMPLE, sample(SAMPLE)),

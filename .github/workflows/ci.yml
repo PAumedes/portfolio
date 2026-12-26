@@ -49,3 +49,23 @@ jobs:
         with:
           name: playwright-report
           path: playwright-report/
+
+  # Safari's engine and Firefox's, apart so that the Chromium run stays fast.
+  engines:
+    # Not part of the deploy, which waits for check and browser.
+    if: ${{ !inputs.deploying }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit firefox
+      - run: npm run test:engines
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-engines
+          path: playwright-report/
