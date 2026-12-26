@@ -16,6 +16,7 @@ import { personPage } from './pages/person';
 import { seriesPage } from './pages/series';
 import { workPage } from './pages/work';
 import { filePolicy, securityHeaders } from './security-headers';
+import { robotsTxt, sitemap } from './sitemap';
 import { withoutTrailingSlash } from './trailing-slash';
 import { Theme } from './theme';
 import { PUBLIC } from './urls';
@@ -50,6 +51,7 @@ export function createSite(services: SiteServices): Site {
   });
 
   addPages(site, services);
+  addCrawlerFiles(site, services);
 
   const fail = (c: Request, pick: (words: Words) => Message, status: ContentfulStatusCode) => {
     const view = viewOf(c, services);
@@ -75,7 +77,11 @@ function addPages(site: Site, services: SiteServices): void {
     ...viewOf(c, services),
     contact: contactOf(stored),
   });
-  const viewWithSettings = async (c: Request) => siteView(c, await settings.read());
+  /** The view of a page with what else it reads, all asked of the database at once. */
+  const withSettings = async <T,>(c: Request, reading: Promise<T>): Promise<[SiteView, T]> => {
+    const [stored, read] = await Promise.all([settings.read(), reading]);
+    return [siteView(c, stored), read];
+  };
 
   site.get('/en', (c) => c.redirect('/en/', 301));
 
@@ -83,36 +89,45 @@ function addPages(site: Site, services: SiteServices): void {
     const at = (path: string) => localisedPath(language, path);
 
     site.get(at('/'), async (c) =>
-      show(c, homePage(await viewWithSettings(c), await series.listRack())),
+      show(c, homePage(...(await withSettings(c, series.listRack())))),
     );
 
     site.get(at('/work'), async (c) =>
-      show(c, workPage(await viewWithSettings(c), await series.listPublished())),
+      show(c, workPage(...(await withSettings(c, series.listPublished())))),
     );
 
     site.get(at('/series/:slug'), async (c) => {
-      const all = await series.listPublished();
       const slug = c.req.param('slug') ?? '';
+      const [view, all] = await withSettings(c, series.listPublished());
       const found = all.find((one) => one.slug === slug);
       if (!found) return c.notFound();
-      return show(c, seriesPage(await viewWithSettings(c), found, followingSeries(all, slug)));
+      return show(c, seriesPage(view, found, followingSeries(all, slug)));
     });
 
     site.get(at('/people/:slug'), async (c) => {
       const slug = c.req.param('slug') ?? '';
-      const [person, theirs] = await Promise.all([
-        people.findBySlug(slug),
-        series.listPublishedByPerson(slug),
-      ]);
+      const [view, [person, theirs]] = await withSettings(
+        c,
+        Promise.all([people.findBySlug(slug), series.listPublishedByPerson(slug)]),
+      );
       if (!person || theirs.length === 0) return c.notFound();
-      return show(c, personPage(await viewWithSettings(c), person, theirs));
+      return show(c, personPage(view, person, theirs));
     });
 
     site.get(at('/about'), async (c) => {
-      const stored = await settings.read();
-      return show(c, aboutPage(siteView(c, stored), stored[`about_${language}`]));
+      const [stored, rack] = await Promise.all([settings.read(), series.listRack()]);
+      return show(c, aboutPage(siteView(c, stored), stored[`about_${language}`], rack));
     });
   }
+}
+
+/** What tells search engines which pages there are. */
+function addCrawlerFiles(site: Site, { series, origin }: SiteServices): void {
+  site.get('/robots.txt', (c) => c.text(robotsTxt(origin)));
+  site.get('/sitemap.xml', async (c) => {
+    c.header('Content-Type', 'application/xml; charset=utf-8');
+    return c.body(sitemap(origin, await series.listPublished()));
+  });
 }
 
 function viewOf(c: Request, { origin, assets }: SiteServices): View {

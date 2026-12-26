@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import sharp from 'sharp';
 import { expect, PAGES, PHONE, SIZES, test } from './fixtures';
 
 for (const path of PAGES) {
@@ -44,13 +45,21 @@ for (const path of PAGES) {
     });
 
     test('links to itself in the other language, and back', async ({ page }) => {
+      // On a phone the link is in the menu.
+      const follow = async (name: string) => {
+        // The new page may not be there yet when its address is: only then is there a menu to see.
+        await page.waitForLoadState('load');
+        const menu = page.getByRole('button', { name: /^Men[uú]$/ });
+        if (await menu.isVisible()) await menu.click();
+        await page.getByRole('link', { name }).click();
+      };
       await page.goto(path);
       const english = path.startsWith('/en/');
       const other = english ? path.slice(3) : `/en${path}`;
 
-      await page.getByRole('link', { name: english ? 'Español' : 'English' }).click();
+      await follow(english ? 'Español' : 'English');
       await expect(page).toHaveURL(other);
-      await page.getByRole('link', { name: english ? 'English' : 'Español' }).click();
+      await follow(english ? 'English' : 'Español');
 
       await expect(page).toHaveURL(path);
     });
@@ -110,6 +119,26 @@ test('static files carry security headers and are cached for good', async ({ pag
   expect(headers['cache-control']).toBe('public, max-age=31536000, immutable');
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect(headers['content-security-policy']).toContain("default-src 'none'");
+});
+
+test('the icons and the manifest are served, made from the favicon', async ({ page, request }) => {
+  await page.goto('/about');
+  const linked = async (rel: string) =>
+    (await page.locator(`link[rel="${rel}"]`).getAttribute('href')) ?? '';
+
+  const touch = await request.get(await linked('apple-touch-icon'));
+  expect(touch.headers()['content-type']).toBe('image/png');
+  expect(await sharp(await touch.body()).metadata()).toMatchObject({ width: 180, height: 180 });
+
+  const manifest = (await (await request.get(await linked('manifest'))).json()) as {
+    name: string;
+    icons: { src: string; sizes: string }[];
+  };
+  expect(manifest.name).toBe('Patricio Aumedes');
+  for (const { src, sizes } of manifest.icons) {
+    const { width, height } = await sharp(await (await request.get(src)).body()).metadata();
+    expect(`${width}x${height}`).toBe(sizes);
+  }
 });
 
 test('with empty settings the about page is the name and one line', async ({ page }) => {

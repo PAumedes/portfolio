@@ -1,12 +1,17 @@
 /** The files of a photo in R2: the master that was uploaded, and the sizes made from it. */
+import type { Colour } from '../domain/colour';
 import { readJpeg } from '../domain/jpeg';
 import { uprightTurn } from '../domain/orientation';
 import { fail, ok, type Result } from '../domain/result';
+import { SHARE_SIZE } from '../domain/share';
 import { widthsFor } from '../domain/sizes';
-import { masterKey, sizeKey, sizesPrefix } from './keys';
+import { masterKey, shareKey, sizeKey, sizesPrefix } from './keys';
 
 /** High enough that smooth studio backdrops do not band beside the paper of the page. */
 const WEBP_QUALITY = 88;
+
+/** A flat colour and one photo: small enough for any app that shows links. */
+const SHARE_QUALITY = 85;
 
 const QUOTA_USED = 9422;
 /** Not an image, too many pixels, or a format it does not take. */
@@ -32,6 +37,8 @@ export interface PhotoStore {
   receive(bytes: Uint8Array): Promise<Result<Received>>;
   /** Makes the size of one of the widths of a photo, unless it is there already. */
   makeSize(key: string, width: number): Promise<Result<null>>;
+  /** Makes the share image of a photo on `colour`, unless it is there already. */
+  makeShare(key: string, colour: Colour): Promise<Result<null>>;
   /** A stored photo as it is seen, and the widths still to make; null without a master. */
   inspect(key: string): Promise<Stored | null>;
   /** Removes the master and every size. */
@@ -40,6 +47,43 @@ export interface PhotoStore {
 
 export function photoStore(bindings: { bucket: R2Bucket; images: ImagesBinding }): PhotoStore {
   const { bucket, images } = bindings;
+
+  /** Stores as `path` what Images makes of the master, turned upright, unless it is there. */
+  const transformed = async (
+    key: string,
+    master: R2Object,
+    path: string,
+    wanted: ImageTransform,
+    output: ImageOutputOptions & { format: 'image/webp' | 'image/jpeg' },
+  ): Promise<Result<null>> => {
+    // Each transformation counts against the month, so none is made twice.
+    if (await bucket.head(path)) return ok(null);
+
+    const file = await bucket.get(masterKey(key));
+    if (!file) return fail(`There is no photo "${key}"`);
+    const turn = uprightTurn(Number(master.customMetadata?.orientation));
+    try {
+      const made = await images
+        // R2 types its stream loosely; it is of bytes.
+        .input(file.body as ReadableStream<Uint8Array>)
+        .transform({ ...turn, ...wanted })
+        .output(output);
+      // Its length is not known until it has all arrived, and R2 asks for it. Read whole, it
+      // is also stored whole or not at all.
+      const bytes = await made.response().arrayBuffer();
+      await bucket.put(path, bytes, { httpMetadata: { contentType: output.format } });
+    } catch (error) {
+      const reason = expectedFailure(error);
+      if (reason === null) throw error;
+      return fail(reason);
+    }
+    // A delete while it was being made did not see it.
+    if (!(await bucket.head(masterKey(key)))) {
+      await bucket.delete(path);
+      return fail(`There is no photo "${key}"`);
+    }
+    return ok(null);
+  };
 
   return {
     async receive(bytes) {
@@ -66,35 +110,27 @@ export function photoStore(bindings: { bucket: R2Bucket; images: ImagesBinding }
       if (!widths.includes(width)) {
         return fail(`This photo has the widths ${widths.join(', ')}, not ${width}`);
       }
-      // Each transformation counts against the month, so none is made twice.
-      if (await bucket.head(sizeKey(key, width))) return ok(null);
+      return transformed(
+        key,
+        master,
+        sizeKey(key, width),
+        { width },
+        {
+          format: 'image/webp',
+          quality: WEBP_QUALITY,
+        },
+      );
+    },
 
-      const file = await bucket.get(masterKey(key));
-      if (!file) return fail(`There is no photo "${key}"`);
-      const turn = uprightTurn(Number(master.customMetadata?.orientation));
-      try {
-        const made = await images
-          // R2 types its stream loosely; it is of bytes.
-          .input(file.body as ReadableStream<Uint8Array>)
-          .transform({ ...turn, width })
-          .output({ format: 'image/webp', quality: WEBP_QUALITY });
-        // Its length is not known until it has all arrived, and R2 asks for it. Read whole, it
-        // is also stored whole or not at all.
-        const size = await made.response().arrayBuffer();
-        await bucket.put(sizeKey(key, width), size, {
-          httpMetadata: { contentType: 'image/webp' },
-        });
-      } catch (error) {
-        const reason = expectedFailure(error);
-        if (reason === null) throw error;
-        return fail(reason);
-      }
-      // A delete while the size was being made did not see it.
-      if (!(await bucket.head(masterKey(key)))) {
-        await bucket.delete(sizeKey(key, width));
-        return fail(`There is no photo "${key}"`);
-      }
-      return ok(null);
+    async makeShare(key, colour) {
+      const master = await bucket.head(masterKey(key));
+      if (!master) return fail(`There is no photo "${key}"`);
+      // The whole photo, with the colour of its paper where it does not reach.
+      const wanted = { ...SHARE_SIZE, fit: 'pad', background: colour } as const;
+      return transformed(key, master, shareKey(key, colour), wanted, {
+        format: 'image/jpeg',
+        quality: SHARE_QUALITY,
+      });
     },
 
     async inspect(key) {

@@ -21,10 +21,15 @@ export default defineConfig(async () => {
             }),
           ],
           // test/browser belongs to Playwright.
-          test: { name: 'workers', include: ['test/**/*.test.ts'], exclude: ['test/node/**'] },
+          test: {
+            name: 'workers',
+            include: ['test/**/*.test.ts'],
+            exclude: ['test/{node,deploy}/**'],
+          },
         },
         // Where the pixels of a photo are looked at, which takes sharp.
-        { test: { name: 'node', include: ['test/node/**/*.test.ts'] } },
+        // And test/deploy, the scripts that launch the site, which run in Node too.
+        { test: { name: 'node', include: ['test/{node,deploy}/**/*.test.ts'] } },
       ],
     },
   };

@@ -2,10 +2,9 @@
 
 The website of Patricio Aumedes, fashion photographer: `patricioaumedes.ar`.
 
-**Status: phase 4 of 5, built and waiting to be merged.** The public site works on your machine:
-home with the paper rack, All work, series, people and about pages, in Spanish and English.
-Photos are cleaned of their metadata and served in several sizes. The admin adds series, uploads
-photos from the browser and publishes them. It is not deployed; that is phase 5. See
+**Status: phase 5 of 5, built and waiting to be merged.** The public site in Spanish and
+English, photos served in several sizes, and the admin that publishes them. Launching it is a
+step of its own, after the merge: [docs/LAUNCH.md](docs/LAUNCH.md). See
 [docs/PLAN.md](docs/PLAN.md).
 
 It runs on Cloudflare Workers with Hono, D1 (database) and R2 (photos).
@@ -78,9 +77,10 @@ repository.
 npm test               # tests, inside the Workers runtime against a local D1 and R2
 npm run check          # lint, format, types, tests, build
 npm run test:browser   # Playwright, after `npx playwright install chromium`
+npm run test:engines   # Safari's engine and Firefox, after `npx playwright install webkit firefox`
 ```
 
-CI runs the last two. `npm run format` fixes formatting.
+CI runs the last three. `npm run format` fixes formatting.
 
 ## Where things are
 
@@ -92,7 +92,7 @@ CI runs the last two. `npm run format` fixes formatting.
 | `src/admin/`  | The admin, behind Cloudflare Access               |
 | `src/media/`  | Photos in R2: receiving, sizes, serving, sweeping |
 | `src/client/` | Stylesheet and browser code                       |
-| `scripts/`    | Client build and sample data                      |
+| `scripts/`    | Client build, sample data and deploy              |
 | `migrations/` | Database schema                                   |
 | `test/`       | Tests, mirroring `src/`                           |
 | `docs/`       | Design, architecture, plan and mockups            |

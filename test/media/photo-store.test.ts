@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { photoStore } from '../../src/media/photo-store';
 import { EOI, SOI, exif, frame, jpeg, join, scan, segment } from '../support/jpeg';
+import { colour } from '../support/builders';
 import { picture, streamOf } from '../support/picture';
 import { errorOf, valueOf } from '../support/result';
 import { reset } from 'cloudflare:test';
@@ -164,6 +165,40 @@ describe('makeSize', () => {
 
     await expect(faked.makeSize(key, 480)).rejects.toThrow('ERROR 9523');
     expect(await keys()).toEqual([`masters/${key}.jpg`]);
+  });
+});
+
+describe('makeShare', () => {
+  it('asks for the whole photo, upright, on the colour, and only once', async () => {
+    const { asked, store: faked } = fakeImages();
+    const { key } = valueOf(await faked.receive(jpeg(exif({ orientation: 6 }))));
+
+    valueOf(await faked.makeShare(key, colour('#fde9fb')));
+    valueOf(await faked.makeShare(key, colour('#fde9fb')));
+
+    expect(asked).toMatchObject({
+      calls: 1,
+      transform: { rotate: 90, width: 1200, height: 630, fit: 'pad', background: '#fde9fb' },
+      output: { format: 'image/jpeg', quality: 85 },
+    });
+    expect(await keys()).toContain(`sizes/${key}/share-fde9fb.jpg`);
+  });
+
+  it('says why when the free transformations are used up', async () => {
+    const faked = failing(9422);
+    const { key } = valueOf(await faked.receive(jpeg()));
+
+    expect(errorOf(await faked.makeShare(key, colour('#000000')))).toContain('used up');
+  });
+
+  it('goes with the photo', async () => {
+    const faked = fakeImages().store;
+    const { key } = valueOf(await faked.receive(jpeg()));
+    valueOf(await faked.makeShare(key, colour('#000000')));
+
+    await faked.delete(key);
+
+    expect(await keys()).toEqual([]);
   });
 });
 

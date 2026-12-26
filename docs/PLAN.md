@@ -35,10 +35,12 @@ Built in two parts: first the server, every page with plain forms, and the previ
 
 The Access application covers `/admin` on the site's domain; put its team domain and AUD tag in the secrets `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`.
 
-Cloudflare resources, deploy from GitHub Actions, `patricioaumedes.ar`, redirect from the `.com.ar` if owned, share images, sitemap, speed check, real content.
+Cloudflare resources, deploy from GitHub Actions, `patricioaumedes.ar`, redirect from `patricioaumedes.com.ar`, share images, sitemap, speed check, WebKit and Firefox tests, real content. [LAUNCH.md](LAUNCH.md) is the owner's guide: merging does not launch the site.
+
+Left to the owner: the steps of the guide, and the real content through the admin.
 
 ## Needed from Patricio
 
 - Real credits for each series, including which ones an outside retouch studio retouched.
 - Email and Instagram to show, and a short about text.
-- Before phase 5: a Cloudflare API token saved as a GitHub secret, and an Access application for `/admin`. Step-by-step instructions come with that phase.
+- To launch: R2 turned on, an Access application for `/admin`, a Cloudflare API token and four GitHub secrets ([LAUNCH.md](LAUNCH.md)).

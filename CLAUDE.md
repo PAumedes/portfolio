@@ -11,8 +11,9 @@ These record the owner's decisions. Ask before changing one.
 
 ## Where the plan stands
 
-Phases 1 (foundation), 2 (public site) and 3 (photos) are merged. Phase 4 (admin) is built on
-`phase-4-admin`; the owner has to merge it. Phase 5 (launch) is next and starts only after that.
+Phases 1 (foundation), 2 (public site), 3 (photos) and 4 (admin) are merged. Phase 5 (launch) is
+built on `phase-5-launch`; the owner has to merge it, and then launch the site by hand
+([docs/LAUNCH.md](docs/LAUNCH.md)). Merging never creates the database or the photo store.
 Update this section in each PR.
 
 ## Commands
@@ -24,6 +25,7 @@ Update this section in each PR.
 | `npm test`                 | Vitest in the Workers runtime, with local D1 and R2         |
 | `npx vitest`               | The same, watching (run `npm run build:client` once before) |
 | `npm run test:browser`     | Playwright against `wrangler dev` with the sample data      |
+| `npm run test:engines`     | The public site and one admin journey in WebKit and Firefox |
 | `npm run format`           | Fix formatting                                              |
 | `npm run build:client`     | Bundle `src/client/` into `build/`                          |
 | `npm run db:migrate:local` | Apply migrations to the local database                      |
@@ -45,7 +47,8 @@ requires it. Library versions here are recent: check the installed types, not me
 `domain/` imports only `domain/`, with no I/O and no Cloudflare or platform types.
 `data/` turns rows into domain objects, and nothing else does. `media/` keeps and serves photos
 in R2 and `client/` runs in the browser, standing alone; only `client/admin/` also imports `domain/` and
-`admin/words.ts`. `web/` (the public site) and `admin/`
+`admin/words.ts`. `scripts/deploy/` runs in Node under `.github/workflows/deploy.yml`, with its
+tests in `test/deploy/`. `web/` (the public site) and `admin/`
 never touch D1, R2 or bindings: `web/` imports only types from `data/`, `admin/` only types from
 `data/` and `media/`, and `src/index.ts` wires them in. `admin/` may use `web/`, never the other
 way. ESLint and `tsconfig.domain.json` enforce this. Lint also forbids skipped and focused tests.
@@ -72,5 +75,5 @@ Exceptions are for bugs and broken infrastructure, including corrupt stored rows
 
 ## Never commit
 
-Photos, secrets, account ids, or real credits and contact details. The repository is
+Photos, secrets, account ids, `wrangler.deploy*.json`, or real credits and contact details. The repository is
 public. Tests use generated images and invented names. Never invent a credit for real work.

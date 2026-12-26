@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, isUpright, scene, settled, SIZES, test } from './fixtures';
+import { DESKTOP_ONLY, expect, isUpright, scene, settled, SIZES, test } from './fixtures';
 import { OPENINGS, openingUrl } from './openings';
 
 const boxes = (page: Page, selector: string) =>
@@ -70,28 +70,35 @@ for (const size of SIZES) {
         expect(photo.left).toBeGreaterThanOrEqual(0);
         expect(photo.right).toBeLessThanOrEqual(size.width);
         // A screen shorter than the stage needs scrolls to the rest of it.
-        expect(photo.bottom).toBeLessThanOrEqual(Math.max(size.height, 544));
+        // Half a pixel more, for the fractions an engine lays out in.
+        expect(photo.bottom).toBeLessThan(Math.max(size.height, 544) + 0.5);
       }
       await expect(scene(page, 'lila')).toBeVisible();
     });
   });
 }
 
-test('a gradient paper is as tall as its photo, so the two meet', async ({ page }) => {
-  await page.goto('/');
-  await page.locator('[data-roll="costa"]').click();
-  await settled(page);
+test(
+  'a gradient paper is as tall as its photo, so the two meet',
+  DESKTOP_ONLY,
+  async ({ page }) => {
+    await page.goto('/');
+    await page.locator('[data-roll="costa"]').click();
+    await settled(page);
 
-  const photos = page.locator('[data-scene="costa"] .photos');
-  const image = await photos.locator('img').boundingBox();
-  const paper = await photos.boundingBox();
+    const photos = page.locator('[data-scene="costa"] .photos');
+    const image = await photos.locator('img').boundingBox();
+    const paper = await photos.boundingBox();
 
-  expect(image?.y).toBeCloseTo(paper?.y ?? 0, 0);
-  expect(image?.height).toBeCloseTo(paper?.height ?? 0, 0);
-  await expect(photos).toHaveCSS('background-image', /^linear-gradient/);
-});
+    expect(image?.y).toBeCloseTo(paper?.y ?? 0, 0);
+    expect(image?.height).toBeCloseTo(paper?.height ?? 0, 0);
+    await expect(photos).toHaveCSS('background-image', /^linear-gradient/);
+  },
+);
 
 test('the name keeps its space when it sits on one line', async ({ page }) => {
+  // A phone does not show the name there.
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(openingUrl('menta-y-manteca'));
 
   expect(await page.locator('.masthead').innerText()).toBe('Patricio Aumedes');

@@ -26,16 +26,54 @@ Decisions worth remembering:
 src/
   domain/      Pure rules: colour, papers, layouts, credits, slugs, languages. No I/O, no Cloudflare types.
   data/        D1 repositories. Rows are mapped to domain objects here and nowhere else.
-  media/       Photos in R2: receiving, making sizes, serving.
+  media/       Photos in R2: receiving, making sizes and share images, serving.
   web/         Routes and JSX views for the public site.
   admin/       Routes and JSX views for the admin, behind Access.
   client/      Browser code and stylesheets; client/admin/ is the script of the admin.
   index.ts     Wires the app together, and runs the daily sweep.
+scripts/       Client build, sample data, the local admin, and deploy/.
 migrations/    D1 schema, numbered, never edited once merged.
 test/          Mirrors src/. Shared builders in test/support/.
 ```
 
 Dependencies point inwards: `web`, `admin`, `data` and `media` may use `domain`; `domain` uses nothing. `web` may also import types, never code, from `data`, and `admin` from `data` and `media`; `index.ts` hands them what they need. `admin` may use `web`, whose pages its preview shows; `web` never uses `admin`. `client` stands alone, but for `client/admin`, which may use `domain`, so that the same rules run in the browser and in the Worker, and `admin/words.ts`, so that every text of the admin is in one place. Lint rules enforce this, including a ban on dynamic imports in `domain`, `data`, `web` and `admin`.
+
+## The public site
+
+- **One address.** `www.patricioaumedes.ar`, `patricioaumedes.com.ar`, `www.patricioaumedes.com.ar` and plain HTTP answer everything, `/admin` included, with a 301 to the same path on `https://patricioaumedes.ar`, before any handler (`web/canonical-address.ts`). Only those exact names, with or without a final dot, so a local server is left alone. Static assets are served without it.
+- **Reads go together.** The database is far from the visitors, so what a page reads is asked at once (`test/web/reads.test.ts`): 2 trips a page (the settings, and a batch of 3 statements for the series), 3 for a person.
+- **Printing.** Printing the home page from a wide window can leave out the photo, as the page on paper counts as an upright screen. Accepted.
+- **For search and sharing.** Every public page has its canonical and `hreflang` links, Open Graph and Twitter tags. Home and about describe the photographer as a schema.org `Person`. `/sitemap.xml` lists every public page in both languages, dated by `series.updated_at`, which triggers keep up with its photos and credits (`migrations/0003`). `/robots.txt` keeps robots out of `/admin`.
+- **Share images.** `/share/<slug>.jpg` is the opening photo of a published series, whole, on the colour of its paper nearest the middle: 1200×630 JPEG (`fit: pad`). Home, work and about use the first series of the rack, a person page the first of theirs. It is made on the first request and kept as `sizes/<storage key>/share-<colour>.jpg`, so only the current photo and colour can be asked for, a new one makes a new file, and it is deleted with the photo. The query names both, for apps to fetch a new one. If it cannot be made (quota), the answer is 404.
+- **Icons.** `scripts/build-client.ts` draws the touch icon and the manifest icons from `favicon.svg`.
+
+## Deploying
+
+`.github/workflows/deploy.yml` runs on every push to `main` and by hand; started by hand on another branch it fails and says so. It calls `ci.yml`, and only when `check` and `browser` pass does the deploy job, alone with the secrets, run `scripts/deploy/main.ts`. One runs at a time, is never cancelled halfway, and every one that waits is kept (`queue: max`). A run whose commit is no longer the tip of `main` does nothing and stays green, so that an older commit never deploys over a newer one. [LAUNCH.md](LAUNCH.md) is the owner's guide.
+
+The account holds other projects, and `wrangler deploy` replaces a Worker of the same name without asking. So the names are `patricioaumedes-portfolio` (Worker and D1) and `patricioaumedes-portfolio-photos` (R2), and before anything is made:
+
+- A Worker of that name has to have our database as its `DB`; if it does not, or its settings cannot be read, nothing is changed.
+- A database of that name that no Worker uses yet has to be empty, or have our migration history and the tables it makes.
+
+| Found | On a push | By hand | By hand, "First launch" |
+|---|---|---|---|
+| No token or account id | warning, green | fails | fails |
+| No database, no bucket | notice, green | fails | creates both (`enam`), deploys |
+| Database, no bucket | fails | fails | creates the bucket, deploys |
+| Bucket, no database | fails | fails | fails |
+| Both | deploys | deploys | deploys |
+
+"Green" is for a site that is not launched: where its own `/health` answers on `patricioaumedes.ar`, a push with a missing secret or resource fails. A database is never made beside photos that have lost theirs: the daily sweep would take them for leftovers. Once both are there a push deploys, launched or not. The steps of a deploy:
+
+1. Ask Cloudflare which custom domains Workers have, and public DNS (over HTTPS) what records the four names have. A name with a record the Worker did not make stops the deploy. This matters: without a terminal, `wrangler deploy` replaces DNS records and takes domains from other Workers without asking.
+2. Build, and write `wrangler.deploy.json` (not committed): `wrangler.jsonc` with the database id, looked up by name, and the four custom domains. They are not in `wrangler.jsonc`, as `wrangler dev` would take the first for the address of local requests. `workers_dev` and `preview_urls` are off.
+3. Apply the migrations to the database, then `wrangler deploy` with automatic provisioning off and the two Access settings as secrets. While one is missing or malformed the deploy goes on with a warning; the Worker keeps the secrets it had.
+4. Smoke test over HTTPS, waiting up to 10 minutes on a first launch: `/health`, the home pages and their policy, `/admin` and `/admin/series/new` sent to the login of our team (or refused while no login is configured), the other names moving, `/masters/x` a 404. A refusal by the Worker itself while the login is configured is a warning: the Access application is missing or does not cover the path.
+
+The log is public, and after a refused request wrangler prints who is logged in. Everything a run says or throws goes through `scripts/deploy/redact.ts`, which cuts that part off and hides addresses, account names and ids.
+
+The logic is in pure modules with `launch.ts` over them, tested in Node; `test/deploy/wrangler.test.ts` runs a launch with the installed wrangler against a stand-in for Cloudflare's API. Logs and errors of the Worker are kept by Workers Logs (`observability`). To roll back, see [LAUNCH.md](LAUNCH.md); a rollback does not undo migrations, so a migration has to leave the previous version working.
 
 ## Media
 
@@ -122,6 +160,7 @@ Deleting a series removes its photos and credits, and their files in R2. Deletin
 - Masters are never served: a photo address can only name a size.
 - Image sizes come from a fixed list, so nobody can run up transformations.
 - Strict Content-Security-Policy, no third-party scripts.
+- Account ids, tokens and the Access settings are GitHub secrets, never in the repository. The deploy log of a public repository is public: the scripts print no secret, and hide the database id.
 - The CSP stays strict when pages take series colours (phase 2): paper and ink reach the page through one generated `<style>` element per response, carrying a per-response nonce, with class names and never `style` attributes. Only domain values get into that CSS: `domain` writes the papers (`paperToCss`), and `web/theme.ts` writes the rules around them.
 - Static assets (`build/public`, made by `scripts/build-client.ts` with hashed names) are served without running the Worker, so their headers come from `src/client/_headers`.
 - HTML carries the nonce, so it is sent `private, no-cache`. A photo is sent with `default-src 'none'` instead of the policy of pages.

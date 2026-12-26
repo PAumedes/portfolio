@@ -79,7 +79,15 @@ function restore(): void {
   const { series } = (history.state ?? {}) as { series?: string };
   const scene = sceneOf(series);
   const roll = rolls.find((one) => one.dataset.roll === series);
-  if (scene && roll) show(scene, roll);
+  if (!scene || !roll) return;
+  // It is put back as it was left: nothing changes before the eyes, though Safari and Firefox
+  // have painted the page by now. Reading the layout ends the time without transitions.
+  bar?.style.setProperty('transition', 'none');
+  show(scene, roll);
+  // Nor does a photo wait to fade in: one they had may not count as arrived yet.
+  for (const photo of scene.querySelectorAll('.late')) photo.classList.remove('late');
+  bar?.getBoundingClientRect();
+  bar?.style.removeProperty('transition');
 }
 
 /** The photos of a scene that are for this screen. The others are not displayed. */

@@ -202,3 +202,45 @@ describe('the feather of a series', () => {
     await expect(insertSeries({ feather })).rejects.toThrow();
   });
 });
+
+describe('when a series last changed', () => {
+  const LONG_AGO = '2001-02-03 04:05:06';
+  const updated = () =>
+    db.prepare('SELECT updated_at FROM series WHERE id = 1').first<string>('updated_at');
+
+  beforeEach(async () => {
+    await insertSeries();
+    await insertPhoto();
+    await insert('person', { id: '1', name: "'Ada'", slug: "'ada'" });
+    await insert('credit', { series_id: '1', person_id: '1', role: "'model'", position: '0' });
+    await run(`UPDATE series SET updated_at = '${LONG_AGO}'`);
+  });
+
+  it.each([
+    ['a photo is added', () => insertPhoto({ id: '2', storage_key: "'two'" })],
+    ['a photo is changed', () => run("UPDATE photo SET alt_es = 'Otra'")],
+    ['a photo is removed', () => run('DELETE FROM photo')],
+    [
+      'a credit is added',
+      () => insert('credit', { series_id: '1', person_id: '1', role: "'hair'", position: '1' }),
+    ],
+    ['a credit is removed', () => run('DELETE FROM credit')],
+    ['a credited person is renamed', () => run("UPDATE person SET name = 'Ada B'")],
+  ])('is when %s', async (_, change) => {
+    await change();
+
+    expect(await updated()).not.toBe(LONG_AGO);
+  });
+
+  it('is not when a series only takes another place', async () => {
+    await run('UPDATE series SET position = 3, home_position = 1');
+
+    expect(await updated()).toBe(LONG_AGO);
+  });
+
+  it('does not stop a series from being deleted with its photos', async () => {
+    await run('DELETE FROM series');
+
+    expect(await count('photo')).toBe(0);
+  });
+});

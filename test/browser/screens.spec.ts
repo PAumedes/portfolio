@@ -1,6 +1,6 @@
 /** Small and unusual screens, and what the home page fetches and exposes on each. */
 import type { Page } from '@playwright/test';
-import { expect, PAGES, PHONE, roll, scene, settled, test } from './fixtures';
+import { DESKTOP_ONLY, expect, PAGES, PHONE, roll, scene, settled, test } from './fixtures';
 
 const DESKTOP = { width: 1440, height: 900 };
 
@@ -93,7 +93,8 @@ for (const [name, viewport] of [
   ['a phone', PHONE],
   ['a desktop', DESKTOP],
 ] as const) {
-  test.describe(`what the home page fetches on ${name}`, () => {
+  const tags = viewport === DESKTOP ? DESKTOP_ONLY : {};
+  test.describe(`what the home page fetches on ${name}`, tags, () => {
     test.use({ viewport });
 
     test('is the series on show, then the next one', async ({ page }) => {

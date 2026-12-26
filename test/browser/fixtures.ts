@@ -61,6 +61,15 @@ export const test = base.extend<{ problems: string[] }>({
 
 export { expect };
 
+/**
+ * On a test that needs a mouse, or what a phone keeps in its menu: the iPhone project leaves it
+ * out (playwright.config.ts).
+ */
+export const DESKTOP_ONLY = { tag: '@desktop' };
+
+/** On a test of forced colours, which WebKit does not have: its projects leave it out. */
+export const FORCED_COLOURS = { tag: '@forced-colors' };
+
 export const roll = (page: Page, slug: string): Locator => page.locator(`[data-roll="${slug}"]`);
 
 export const scene = (page: Page, slug: string): Locator => page.locator(`[data-scene="${slug}"]`);

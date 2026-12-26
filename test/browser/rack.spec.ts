@@ -1,4 +1,4 @@
-import { expect, PHONE, roll, scene, settled, test, opacity } from './fixtures';
+import { DESKTOP_ONLY, expect, PHONE, roll, scene, settled, test, opacity } from './fixtures';
 
 const ALL = ['lila', 'menta-y-manteca', 'gloss', 'sastreria', 'gris', 'costa', 'ciudad'] as const;
 
@@ -29,11 +29,11 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
-test('starts on the first series', async ({ page }) => {
+test('starts on the first series', DESKTOP_ONLY, async ({ page }) => {
   await expectOnShow(page, 'lila');
 });
 
-test('a click drops the paper, without leaving the page', async ({ page }) => {
+test('a click drops the paper, without leaving the page', DESKTOP_ONLY, async ({ page }) => {
   await roll(page, 'gloss').click();
 
   expect(
@@ -53,7 +53,7 @@ test('the bar takes the ink of the series', async ({ page }) => {
   await expect(bar).toHaveCSS('color', 'rgb(251, 230, 189)');
 });
 
-test('clicks in a hurry end on the last one', async ({ page }) => {
+test('clicks in a hurry end on the last one', DESKTOP_ONLY, async ({ page }) => {
   for (const slug of ['gloss', 'costa', 'gloss', 'lila', 'ciudad', 'gris']) {
     await roll(page, slug).click({ delay: 0 });
   }
@@ -68,21 +68,25 @@ test('the segment of the series on show follows its link', async ({ page }) => {
   await expect(page).toHaveURL('/series/gloss');
 });
 
-test('a modified or middle click is left to the browser', async ({ page, context }) => {
-  for (const options of [
-    { modifiers: ['ControlOrMeta' as const] },
-    { button: 'middle' as const },
-  ]) {
-    const opened = context.waitForEvent('page');
-    await roll(page, 'gloss').click(options);
+test(
+  'a modified or middle click is left to the browser',
+  DESKTOP_ONLY,
+  async ({ page, context }) => {
+    for (const options of [
+      { modifiers: ['ControlOrMeta' as const] },
+      { button: 'middle' as const },
+    ]) {
+      const opened = context.waitForEvent('page');
+      await roll(page, 'gloss').click(options);
 
-    await expect(await opened).toHaveURL('/series/gloss');
-    await expectOnShow(page, 'lila');
-  }
-});
+      await expect(await opened).toHaveURL('/series/gloss');
+      await expectOnShow(page, 'lila');
+    }
+  },
+);
 
 for (const key of ['metaKey', 'ctrlKey', 'shiftKey', 'altKey', 'button'] as const) {
-  test(`a click with ${key} is not taken by the rack`, async ({ page }) => {
+  test(`a click with ${key} is not taken by the rack`, DESKTOP_ONLY, async ({ page }) => {
     const taken = await roll(page, 'gloss').evaluate((link, name) => {
       let prevented = false;
       // Heard after the rack, to see what it did and then keep the page from leaving.
@@ -109,7 +113,7 @@ test('the page behind takes the colours of the series on show', async ({ page })
   await expect(body).toHaveCSS('background-color', 'rgb(107, 36, 18)');
 });
 
-test('the keyboard chooses papers and then follows them', async ({ page }) => {
+test('the keyboard chooses papers and then follows them', DESKTOP_ONLY, async ({ page }) => {
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(roll(page, 'menta-y-manteca')).toBeFocused();
@@ -135,7 +139,7 @@ test('nothing in a hidden scene can be reached', async ({ page }) => {
   }
 });
 
-test('with reduced motion the paper is just there', async ({ page }) => {
+test('with reduced motion the paper is just there', DESKTOP_ONLY, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await roll(page, 'gloss').click();
 
@@ -191,7 +195,7 @@ test.describe('without JavaScript', () => {
   });
 });
 
-test('every link of the bar takes the ink of the series', async ({ page }) => {
+test('every link of the bar takes the ink of the series', DESKTOP_ONLY, async ({ page }) => {
   await roll(page, 'ciudad').click();
 
   await expect(page.locator('.bar').getByRole('link', { name: 'Sobre mí' })).toHaveCSS(
@@ -203,7 +207,8 @@ test('every link of the bar takes the ink of the series', async ({ page }) => {
 test.describe('in a window shorter than the stage needs', () => {
   test.use({ viewport: { width: 844, height: 390 } });
 
-  test('the bar can still be scrolled to', async ({ page }) => {
+  // Mobile WebKit has no mouse wheel.
+  test('the bar can still be scrolled to', DESKTOP_ONLY, async ({ page }) => {
     await page.mouse.move(400, 200);
     await page.mouse.wheel(0, 2000);
 
