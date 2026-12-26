@@ -17,12 +17,25 @@ const DATABASE = {
   name: 'patricioaumedes-portfolio',
 };
 
-export async function fakeCloudflare({ r2 = true, worker: stranger = '' } = {}) {
+export async function fakeCloudflare({
+  r2 = true,
+  worker: stranger = '',
+  /** The tables of a database that is there from the start. */
+  tables = [] as string[],
+} = {}) {
   const asked: Asked[] = [];
-  const made = { database: false, bucket: false, worker: false };
+  const made = { database: tables.length > 0, bucket: false, worker: false };
+
+  /** Of the questions about a database, only the one for its tables finds anything. */
+  const rows = (body: string) =>
+    body.includes('sqlite_master') ? tables.map((name) => ({ name })) : [];
 
   /** The result of a request, or the code of the error it gets. */
-  const answer = (method: string, path: string): { result: unknown } | { code: number } => {
+  const answer = (
+    method: string,
+    path: string,
+    body: string,
+  ): { result: unknown } | { code: number } => {
     const ok = (result: unknown) => ({ result });
     if (path === '/d1/database') {
       if (method === 'POST') made.database = true;
@@ -31,7 +44,7 @@ export async function fakeCloudflare({ r2 = true, worker: stranger = '' } = {}) 
     if (path.startsWith('/d1/database/')) {
       return ok(
         path.endsWith('/query')
-          ? [{ results: [], success: true, meta: {} }]
+          ? [{ results: rows(body), success: true, meta: {} }]
           : { ...DATABASE, version: 'production' },
       );
     }
@@ -83,8 +96,9 @@ export async function fakeCloudflare({ r2 = true, worker: stranger = '' } = {}) 
     request.on('end', () => {
       const method = request.method ?? '';
       const path = (request.url ?? '').split('?')[0]?.replace(/^.*\/accounts\/[^/]+/, '') ?? '';
-      asked.push({ method, path, body: Buffer.concat(chunks).toString('utf8') });
-      const found = answer(method, path);
+      const body = Buffer.concat(chunks).toString('utf8');
+      asked.push({ method, path, body });
+      const found = answer(method, path, body);
       const failed = 'code' in found;
       response.writeHead(failed ? 404 : 200, { 'Content-Type': 'application/json' });
       response.end(

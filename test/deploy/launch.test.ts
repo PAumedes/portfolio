@@ -19,6 +19,9 @@ interface World {
   failing?: string;
   /** The Worker of our name, when there is one. */
   worker?: { databaseId: string | null };
+  /** The tables and the applied migrations of the database. */
+  tables?: string[];
+  applied?: string[];
 }
 
 /** A Cloudflare account and a runner that keep what was done to them. */
@@ -56,6 +59,11 @@ function world(start: World = {}) {
       return answer('done');
     },
     attachedDomains: () => Promise.resolve([]),
+    query: (id, sql) => {
+      expect(id).toBe('id-1');
+      const names = sql.includes('sqlite_master') ? (state.tables ?? []) : (state.applied ?? []);
+      return Promise.resolve(names.map((name) => ({ name })));
+    },
     worker: (name) => {
       asked.push(name);
       return Promise.resolve(state.worker ?? null);
@@ -177,6 +185,29 @@ describe('a launch', () => {
 
     expect(await launch(PUSH, outside)).toBe(0);
     expect(changes(done)).toContain(`${DEPLOY} --secrets-file access.json`);
+  });
+
+  it.each([FIRST, PUSH])(
+    'changes nothing where the database of our name holds something else (%#)',
+    async (env) => {
+      const start = { database: true, bucket: true, tables: ['customers'] };
+      const { outside, done, said } = world(start);
+
+      expect(await launch(env, outside)).toBe(1);
+      expect(changes(done)).toEqual([]);
+      expect(said.join('\n')).toMatch(/::error.*database.*Nothing was changed/);
+    },
+  );
+
+  it('goes on with a database of ours that no Worker uses yet', async () => {
+    const tables = ['d1_migrations', 'series', 'photo', 'person', 'credit', 'setting'];
+    const applied = ['0001_initial.sql', '0002_series_feather.sql'];
+    const { outside, done } = world({ database: true, tables, applied });
+
+    expect(await launch(FIRST, outside)).toBe(0);
+    expect(changes(done)).toContain(
+      'r2 bucket create patricioaumedes-portfolio-photos --location enam --update-config=false',
+    );
   });
 
   it('stops where the database is gone and the photos are not', async () => {

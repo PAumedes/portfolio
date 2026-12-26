@@ -5,7 +5,7 @@
 import { rm, writeFile } from 'node:fs/promises';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { launch, type Outside } from '../../scripts/deploy/launch.ts';
-import { runNode, withSecretsFile, workerAt } from '../../scripts/deploy/outside.ts';
+import { queryDatabase, runNode, withSecretsFile, workerAt } from '../../scripts/deploy/outside.ts';
 import { fakeCloudflare } from './fake-cloudflare.ts';
 
 const CONFIG = 'wrangler.deploy.test.json';
@@ -49,6 +49,7 @@ function outside(said: string[]): Outside {
     wrangler: (args) => runNode(['node_modules/wrangler/bin/wrangler.js', ...args], env),
     attachedDomains: () => Promise.resolve([]),
     worker: (name) => workerAt(CREDENTIALS, name, atTheFake),
+    query: (id, sql) => queryDatabase(CREDENTIALS, id, sql, atTheFake),
     records: () => Promise.resolve([]),
     // `npm test` has built already.
     build: () => Promise.resolve(),
@@ -111,6 +112,16 @@ describe('a launch with wrangler', () => {
     expect(await launch(FIRST, outside(said))).toBe(1);
     expect(said.join('\n')).toContain('Nothing was changed');
     expect(cloudflare.asked.filter(({ method }) => method !== 'GET')).toEqual([]);
+  }, 60_000);
+
+  it('leaves alone a database of our name that holds something else', async () => {
+    cloudflare = await fakeCloudflare({ tables: ['customers'] });
+    const said: string[] = [];
+
+    expect(await launch(FIRST, outside(said))).toBe(1);
+    expect(said.join('\n')).toContain('Nothing was changed');
+    expect(created()).toEqual([]);
+    expect(sent('PUT', '/workers/scripts/patricioaumedes-portfolio')).toEqual([]);
   }, 60_000);
 
   it('knows when R2 is off, and makes nothing', async () => {

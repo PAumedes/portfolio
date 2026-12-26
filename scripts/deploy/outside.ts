@@ -93,6 +93,25 @@ export async function workerAt(
   return { databaseId: database?.id ?? null };
 }
 
+/** The rows that a statement finds in a database. */
+export async function queryDatabase(
+  credentials: NonNullable<Run['credentials']>,
+  databaseId: string,
+  sql: string,
+  get: typeof fetch = fetch,
+): Promise<unknown[]> {
+  const answer = await ask(credentials, `/d1/database/${databaseId}/query`, get, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sql }),
+  });
+  const [first] = (answer.ok ? answer.result : []) as { results: unknown[] }[];
+  if (!first) {
+    throw new Error(`Could not read the database (${answer.status}). Nothing was changed.`);
+  }
+  return first.results;
+}
+
 export async function records(host: string, get: typeof fetch = fetch): Promise<string[]> {
   const ask = async (type: string) => {
     const response = await get(`${DNS}?name=${host}&type=${type}`, {

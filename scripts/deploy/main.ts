@@ -2,7 +2,14 @@
 import { writeFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { launch } from './launch.ts';
-import { attachedDomains, records, runNode, withSecretsFile, workerAt } from './outside.ts';
+import {
+  attachedDomains,
+  queryDatabase,
+  records,
+  runNode,
+  withSecretsFile,
+  workerAt,
+} from './outside.ts';
 import { readRun } from './plan.ts';
 import { smokeTest } from './smoke.ts';
 
@@ -27,6 +34,7 @@ try {
     wrangler: (args) => node(['node_modules/wrangler/bin/wrangler.js', ...args]),
     attachedDomains: () => attachedDomains(credentials()),
     worker: (name) => workerAt(credentials(), name),
+    query: (id, sql) => queryDatabase(credentials(), id, sql),
     records: (host) => records(host),
     build: async () => {
       const built = await node(['scripts/build-client.ts']);

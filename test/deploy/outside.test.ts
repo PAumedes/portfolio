@@ -2,6 +2,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import {
   attachedDomains,
+  queryDatabase,
   records,
   withSecretsFile,
   workerAt,
@@ -78,6 +79,29 @@ describe('the Worker of our name', () => {
     await expect(workerAt(CREDENTIALS, 'invented-worker', get)).rejects.toThrow(
       'Nothing was changed',
     );
+  });
+});
+
+describe('a question to the database', () => {
+  it('is sent with the token, and answers with its rows', async () => {
+    const result = [{ results: [{ name: 'series' }], success: true }];
+    const { asked, get } = fetching(() => ({ success: true, result }));
+
+    expect(await queryDatabase(CREDENTIALS, 'its-database', 'SELECT 1', get)).toEqual([
+      { name: 'series' },
+    ]);
+    expect(asked[0]?.url).toBe(
+      'https://api.cloudflare.com/client/v4/accounts/invented-account/d1/database/its-database/query',
+    );
+  });
+
+  it('stops the deploy when it is not answered, without naming the database', async () => {
+    const { get } = fetching(() => ({ success: false }), 500);
+
+    const failed = queryDatabase(CREDENTIALS, 'its-database', 'SELECT 1', get);
+
+    await expect(failed).rejects.toThrow('Nothing was changed');
+    await expect(failed).rejects.not.toThrow('its-database');
   });
 });
 

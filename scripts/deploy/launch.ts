@@ -8,6 +8,7 @@ import {
   type AttachedDomain,
 } from './cloudflare.ts';
 import { deployConfig, readBaseConfig } from './config.ts';
+import { isOurDatabase, readContents, readMigrations } from './database.ts';
 import { decide, readRun, type Found, type Run } from './plan.ts';
 
 export interface Outside {
@@ -16,6 +17,8 @@ export interface Outside {
   readonly attachedDomains: () => Promise<readonly AttachedDomain[]>;
   /** The Worker of this name, if there is one, and the database it uses. */
   readonly worker: (name: string) => Promise<Found['worker']>;
+  /** The rows that a statement finds in a database. */
+  readonly query: (databaseId: string, sql: string) => Promise<readonly unknown[]>;
   /** The address records that public DNS has for a name. */
   readonly records: (host: string) => Promise<readonly string[]>;
   readonly build: () => Promise<void>;
@@ -71,18 +74,28 @@ export async function launch(
   const databaseId = async () =>
     readDatabaseId(await outside.wrangler(['d1', 'list', '--json']), database);
 
-  const decision = decide(
-    {
-      databaseId: await databaseId(),
-      bucket: readBucket(await outside.wrangler(['r2', 'bucket', 'list']), bucket),
-      worker: await outside.worker(worker),
-    },
-    run,
-  );
+  const found: Found = {
+    databaseId: await databaseId(),
+    bucket: readBucket(await outside.wrangler(['r2', 'bucket', 'list']), bucket),
+    worker: await outside.worker(worker),
+  };
+  const decision = decide(found, run);
   if (decision.kind === 'not-launched') return notLaunched(decision.reason);
   if (decision.kind === 'stop') {
     outside.say(annotation('error', 'Not deployed', decision.reason));
     return 1;
+  }
+
+  const migrations = base.d1_databases?.[0]?.migrations_dir ?? '';
+  // With no Worker bound to it, nothing says yet whose this database is.
+  if (found.databaseId !== null && !found.worker) {
+    const id = found.databaseId;
+    const contents = await readContents((sql) => outside.query(id, sql));
+    if (!isOurDatabase(contents, readMigrations(migrations))) {
+      const reason = `The database "${database}" holds something else. Nothing was changed.`;
+      outside.say(annotation('error', 'Not deployed', reason));
+      return 1;
+    }
   }
 
   const taken = await domainsInTheWay(outside, worker);
