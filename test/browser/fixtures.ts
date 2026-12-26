@@ -67,6 +67,9 @@ export { expect };
  */
 export const DESKTOP_ONLY = { tag: '@desktop' };
 
+/** On a test of forced colours, which WebKit does not have: its projects leave it out. */
+export const FORCED_COLOURS = { tag: '@forced-colors' };
+
 export const roll = (page: Page, slug: string): Locator => page.locator(`[data-roll="${slug}"]`);
 
 export const scene = (page: Page, slug: string): Locator => page.locator(`[data-scene="${slug}"]`);

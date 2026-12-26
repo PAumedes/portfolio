@@ -47,6 +47,8 @@ for (const path of PAGES) {
     test('links to itself in the other language, and back', async ({ page }) => {
       // On a phone the link is in the menu.
       const follow = async (name: string) => {
+        // The new page may not be there yet when its address is: only then is there a menu to see.
+        await page.waitForLoadState('load');
         const menu = page.getByRole('button', { name: /^Men[uú]$/ });
         if (await menu.isVisible()) await menu.click();
         await page.getByRole('link', { name }).click();

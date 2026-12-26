@@ -70,7 +70,8 @@ for (const size of SIZES) {
         expect(photo.left).toBeGreaterThanOrEqual(0);
         expect(photo.right).toBeLessThanOrEqual(size.width);
         // A screen shorter than the stage needs scrolls to the rest of it.
-        expect(photo.bottom).toBeLessThanOrEqual(Math.max(size.height, 544));
+        // Half a pixel more, for the fractions an engine lays out in.
+        expect(photo.bottom).toBeLessThan(Math.max(size.height, 544) + 0.5);
       }
       await expect(scene(page, 'lila')).toBeVisible();
     });
@@ -96,6 +97,8 @@ test(
 );
 
 test('the name keeps its space when it sits on one line', async ({ page }) => {
+  // A phone does not show the name there.
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(openingUrl('menta-y-manteca'));
 
   expect(await page.locator('.masthead').innerText()).toBe('Patricio Aumedes');

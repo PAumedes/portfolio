@@ -1,13 +1,22 @@
 /** The home page under less usual circumstances. */
 import type { Page } from '@playwright/test';
-import { DESKTOP_ONLY, expect, PHONE, roll, scene, settled, test } from './fixtures';
+import {
+  DESKTOP_ONLY,
+  expect,
+  FORCED_COLOURS,
+  PHONE,
+  roll,
+  scene,
+  settled,
+  test,
+} from './fixtures';
 
 const onShow = async (page: Page, slug: string) => {
   await expect(roll(page, slug)).toHaveAttribute('aria-current', 'true');
   await expect(scene(page, slug)).toBeVisible();
 };
 
-test.describe('with forced colours', () => {
+test.describe('with forced colours', FORCED_COLOURS, () => {
   test.use({ viewport: PHONE });
 
   test('the unlabelled papers of a phone can still be told apart', async ({ page }) => {

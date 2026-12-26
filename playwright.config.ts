@@ -59,12 +59,13 @@ export default defineConfig({
     {
       name: 'webkit-desktop',
       testMatch: EVERY_ENGINE,
+      grepInvert: /@forced-colors/,
       use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } },
     },
     {
       name: 'webkit-iphone',
       testMatch: EVERY_ENGINE,
-      grepInvert: /@desktop/,
+      grepInvert: /@desktop|@forced-colors/,
       use: devices['iPhone 14'],
     },
     {

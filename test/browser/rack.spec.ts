@@ -207,7 +207,8 @@ test('every link of the bar takes the ink of the series', DESKTOP_ONLY, async ({
 test.describe('in a window shorter than the stage needs', () => {
   test.use({ viewport: { width: 844, height: 390 } });
 
-  test('the bar can still be scrolled to', async ({ page }) => {
+  // Mobile WebKit has no mouse wheel.
+  test('the bar can still be scrolled to', DESKTOP_ONLY, async ({ page }) => {
     await page.mouse.move(400, 200);
     await page.mouse.wheel(0, 2000);
 

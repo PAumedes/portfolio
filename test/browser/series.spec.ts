@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { DESKTOP_ONLY, expect, test } from './fixtures';
 
 test.describe('a series that opens with a vertical, on a desktop', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -14,7 +14,8 @@ test.describe('a series that opens with a vertical, on a desktop', () => {
     expect(box?.height).toBeCloseTo((box?.width ?? 0) * 1.5, -1);
   });
 
-  test('keeps the title block in sight while the photo scrolls', async ({ page }) => {
+  // Mobile WebKit has no mouse wheel.
+  test('keeps the title block in sight while the photo scrolls', DESKTOP_ONLY, async ({ page }) => {
     await page.mouse.wheel(0, 170);
     await page.waitForFunction(() => window.scrollY >= 170);
 
