@@ -33,24 +33,33 @@ export function photoRoute({ bucket, widthOf, prefix, cache }: PhotoFiles) {
     const whole = await widthOf(key);
     if (whole === null || !widthsFor(whole).includes(width)) return c.notFound();
 
-    const path = sizeKey(key, width);
-    const file = await bucket().head(path);
-    if (!file) return c.notFound();
-
-    const unchanged = isCurrent(c.req.header('If-None-Match'), file.httpEtag);
-    const bodiless = unchanged || c.req.method === 'HEAD';
-    const stored = bodiless ? null : await bucket().get(path);
-    // Deleted since it was looked up. Said before any header that would let it be kept.
-    if (!bodiless && !stored) return c.notFound();
-
-    c.header('ETag', file.httpEtag);
-    c.header('Cache-Control', cache);
-    if (unchanged) return c.body(null, 304);
-
-    c.header('Content-Type', file.httpMetadata?.contentType ?? 'image/webp');
-    c.header('Content-Length', String(file.size));
-    return stored ? c.body(stored.body) : c.body(null);
+    return serveFile(c, bucket(), sizeKey(key, width), cache);
   };
+}
+
+/** A file of the bucket, or the page that says there is none. */
+export async function serveFile(
+  c: Context,
+  bucket: R2Bucket,
+  path: string,
+  cache: string,
+): Promise<Response> {
+  const file = await bucket.head(path);
+  if (!file) return c.notFound();
+
+  const unchanged = isCurrent(c.req.header('If-None-Match'), file.httpEtag);
+  const bodiless = unchanged || c.req.method === 'HEAD';
+  const stored = bodiless ? null : await bucket.get(path);
+  // Deleted since it was looked up. Said before any header that would let it be kept.
+  if (!bodiless && !stored) return c.notFound();
+
+  c.header('ETag', file.httpEtag);
+  c.header('Cache-Control', cache);
+  if (unchanged) return c.body(null, 304);
+
+  c.header('Content-Type', file.httpMetadata?.contentType ?? 'image/webp');
+  c.header('Content-Length', String(file.size));
+  return stored ? c.body(stored.body) : c.body(null);
 }
 
 /** `If-None-Match` compares weakly (RFC 9110, 13.1.2). */
