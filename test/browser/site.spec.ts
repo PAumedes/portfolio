@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import sharp from 'sharp';
 import { expect, PAGES, PHONE, SIZES, test } from './fixtures';
 
 for (const path of PAGES) {
@@ -110,6 +111,26 @@ test('static files carry security headers and are cached for good', async ({ pag
   expect(headers['cache-control']).toBe('public, max-age=31536000, immutable');
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect(headers['content-security-policy']).toContain("default-src 'none'");
+});
+
+test('the icons and the manifest are served, made from the favicon', async ({ page, request }) => {
+  await page.goto('/about');
+  const linked = async (rel: string) =>
+    (await page.locator(`link[rel="${rel}"]`).getAttribute('href')) ?? '';
+
+  const touch = await request.get(await linked('apple-touch-icon'));
+  expect(touch.headers()['content-type']).toBe('image/png');
+  expect(await sharp(await touch.body()).metadata()).toMatchObject({ width: 180, height: 180 });
+
+  const manifest = (await (await request.get(await linked('manifest'))).json()) as {
+    name: string;
+    icons: { src: string; sizes: string }[];
+  };
+  expect(manifest.name).toBe('Patricio Aumedes');
+  for (const { src, sizes } of manifest.icons) {
+    const { width, height } = await sharp(await (await request.get(src)).body()).metadata();
+    expect(`${width}x${height}`).toBe(sizes);
+  }
 });
 
 test('with empty settings the about page is the name and one line', async ({ page }) => {

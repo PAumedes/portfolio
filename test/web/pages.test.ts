@@ -142,6 +142,17 @@ describe('every page', () => {
     expect(body).toMatch(/<link rel="stylesheet" href="\/assets\/site-[^"]+\.css"\/>/);
   });
 
+  it('offers an icon for a home screen and a manifest, which the policy lets in', async () => {
+    const response = await get('/about');
+    const body = await response.text();
+
+    expect(body).toMatch(
+      /<link rel="apple-touch-icon" href="\/assets\/apple-touch-icon-[^"]+\.png"\/>/,
+    );
+    expect(body).toMatch(/<link rel="manifest" href="\/assets\/site-[^"]+\.webmanifest"\/>/);
+    expect(response.headers.get('content-security-policy')).toContain("manifest-src 'self'");
+  });
+
   it('sends /en to /en/', async () => {
     const response = await exports.default.fetch('https://example.com/en', { redirect: 'manual' });
 

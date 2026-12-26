@@ -17,6 +17,7 @@ export const securityHeaders = secureHeaders({
     styleSrc: [...SELF, NONCE],
     imgSrc: SELF,
     fontSrc: SELF,
+    manifestSrc: SELF,
     connectSrc: SELF,
     formAction: SELF,
     baseUri: NONE,

@@ -94,6 +94,8 @@ export function htmlDocument(view: View, head: Head, body: { toString(): string 
           {preview && <link rel="stylesheet" href={preview.css} />}
           <style nonce={nonce}>{raw(theme.css())}</style>
           <link rel="icon" href={assets.favicon} type="image/svg+xml" />
+          <link rel="apple-touch-icon" href={assets.touchIcon} />
+          <link rel="manifest" href={assets.manifest} />
           {head.description && (
             <>
               <meta name="description" content={head.description} />
