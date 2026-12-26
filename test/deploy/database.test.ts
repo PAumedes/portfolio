@@ -1,3 +1,4 @@
+import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { isOurDatabase, readContents, readMigrations } from '../../scripts/deploy/database.ts';
 
@@ -37,6 +38,52 @@ describe('the database that already has our name', () => {
     ['a table of another and an empty history', ['d1_migrations', 'customers'], []],
   ])('is not ours with %s', (_, tables, applied) => {
     expect(is(tables, applied)).toBe(false);
+  });
+
+  it('is ours after later migrations rebuild, rename and drop tables', () => {
+    const migrations = [
+      { name: '1.sql', sql: 'CREATE TABLE IF NOT EXISTS series (id);\ncreate table "old" (id);' },
+      {
+        name: '2.sql',
+        sql: [
+          '-- DROP TABLE series; is only said here',
+          'CREATE TABLE series_new (id);',
+          'DROP TABLE series;',
+          '  ALTER TABLE series_new RENAME TO series;',
+          'DROP TABLE IF EXISTS `old`;',
+          'CREATE TABLE IF NOT EXISTS [person] (id);',
+          'ALTER TABLE person RENAME COLUMN id TO key;',
+        ].join('\n'),
+      },
+    ];
+    const is = (tables: string[], count: number) => {
+      const applied = migrations.slice(0, count).map(({ name }) => name);
+      return isOurDatabase({ tables: ['d1_migrations', ...tables], applied }, migrations);
+    };
+
+    expect(is(['series', 'old'], 1)).toBe(true);
+    expect(is(['series', 'person'], 2)).toBe(true);
+    expect(is(['series'], 2)).toBe(false);
+    expect(is(['person'], 2)).toBe(false);
+    expect(is(['old'], 1)).toBe(false);
+  });
+
+  it('knows its own after each of the real migrations', () => {
+    const ours = readMigrations('migrations');
+    const database = new DatabaseSync(':memory:');
+    database.exec('CREATE TABLE d1_migrations (name TEXT)');
+
+    for (const [index, { name, sql }] of ours.entries()) {
+      database.exec(sql);
+      const tables = database
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .all()
+        .map((row) => String(row.name));
+      const applied = ours.slice(0, index + 1).map((one) => one.name);
+
+      expect(isOurDatabase({ tables, applied }, ours), name).toBe(true);
+    }
+    database.close();
   });
 
   it('is read through its tables, and its history where it has one', async () => {

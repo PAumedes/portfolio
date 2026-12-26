@@ -37,8 +37,35 @@ export async function readContents(query: Query): Promise<Contents> {
   return { tables, applied };
 }
 
-const made = ({ sql }: Migration) =>
-  [...sql.matchAll(/^CREATE TABLE (\w+)/gm)].map(([, table = '']) => table);
+/** A table's name, however it is quoted. */
+const NAME = String.raw`["'\x60\[]?(\w+)["'\x60\]]?`;
+/** The statements that make, rename or drop a table. */
+const TABLE_CHANGE = new RegExp(
+  [
+    String.raw`\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?${NAME}`,
+    String.raw`\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?${NAME}`,
+    String.raw`\bALTER\s+TABLE\s+${NAME}\s+RENAME\s+TO\s+${NAME}`,
+  ].join('|'),
+  'gi',
+);
+const COMMENT = /--.*|\/\*[\s\S]*?\*\//g;
+
+/** The tables there are once these have run, in order. */
+function tablesOf(migrations: readonly Migration[]): Set<string> {
+  const tables = new Set<string>();
+  for (const { sql } of migrations) {
+    for (const change of sql.replace(COMMENT, '').matchAll(TABLE_CHANGE)) {
+      const [, created, dropped, from, to] = change;
+      if (created) tables.add(created);
+      if (dropped) tables.delete(dropped);
+      if (from && to) {
+        tables.delete(from);
+        tables.add(to);
+      }
+    }
+  }
+  return tables;
+}
 
 export function isOurDatabase(
   { tables, applied }: Contents,
@@ -49,9 +76,6 @@ export function isOurDatabase(
   }
   return (
     applied.every((name, index) => migrations[index]?.name === name) &&
-    migrations
-      .slice(0, applied.length)
-      .flatMap(made)
-      .every((table) => tables.includes(table))
+    [...tablesOf(migrations.slice(0, applied.length))].every((table) => tables.includes(table))
   );
 }
