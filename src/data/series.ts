@@ -224,6 +224,7 @@ async function readSeries(
 
   return ((series?.results ?? []) as SeriesRow[]).map((row) => ({
     ...toSeries(row),
+    updatedAt: row.updated_at,
     photos: (photosOf.get(row.id) ?? []).map((photo) => toPhoto(photo, row.slug)),
     credits: (creditsOf.get(row.id) ?? []).map((credit) => toCredit(credit, row.slug)),
   }));

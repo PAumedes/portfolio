@@ -57,6 +57,7 @@ describe('reading a series', () => {
       id,
       photos: [{ ...shot, id: photoId }],
       credits: [{ role: 'model', person: { ...person('Ana'), id: personId } }],
+      updatedAt: expect.stringMatching(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/) as string,
     });
   });
 

@@ -16,6 +16,7 @@ import { personPage } from './pages/person';
 import { seriesPage } from './pages/series';
 import { workPage } from './pages/work';
 import { filePolicy, securityHeaders } from './security-headers';
+import { robotsTxt, sitemap } from './sitemap';
 import { withoutTrailingSlash } from './trailing-slash';
 import { Theme } from './theme';
 import { PUBLIC } from './urls';
@@ -50,6 +51,7 @@ export function createSite(services: SiteServices): Site {
   });
 
   addPages(site, services);
+  addCrawlerFiles(site, services);
 
   const fail = (c: Request, pick: (words: Words) => Message, status: ContentfulStatusCode) => {
     const view = viewOf(c, services);
@@ -117,6 +119,15 @@ function addPages(site: Site, services: SiteServices): void {
       return show(c, aboutPage(siteView(c, stored), stored[`about_${language}`]));
     });
   }
+}
+
+/** What tells search engines which pages there are. */
+function addCrawlerFiles(site: Site, { series, origin }: SiteServices): void {
+  site.get('/robots.txt', (c) => c.text(robotsTxt(origin)));
+  site.get('/sitemap.xml', async (c) => {
+    c.header('Content-Type', 'application/xml; charset=utf-8');
+    return c.body(sitemap(origin, await series.listPublished()));
+  });
 }
 
 function viewOf(c: Request, { origin, assets }: SiteServices): View {

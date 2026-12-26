@@ -26,6 +26,8 @@ export type StoredPhoto = Stored<Photo>;
 export type StoredSeries = Stored<Series> & {
   readonly photos: readonly StoredPhoto[];
   readonly credits: readonly Credit<StoredPerson>[];
+  /** When it, its photos or its credits last changed, as `YYYY-MM-DD HH:MM:SS` in UTC. */
+  readonly updatedAt: string;
 };
 
 export interface SeriesRow {
@@ -41,6 +43,7 @@ export interface SeriesRow {
   feather: number;
   home_position: number | null;
   published: number;
+  updated_at: string;
 }
 
 export interface PhotoRow {
