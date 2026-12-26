@@ -75,7 +75,11 @@ function addPages(site: Site, services: SiteServices): void {
     ...viewOf(c, services),
     contact: contactOf(stored),
   });
-  const viewWithSettings = async (c: Request) => siteView(c, await settings.read());
+  /** The view of a page with what else it reads, all asked of the database at once. */
+  const withSettings = async <T,>(c: Request, reading: Promise<T>): Promise<[SiteView, T]> => {
+    const [stored, read] = await Promise.all([settings.read(), reading]);
+    return [siteView(c, stored), read];
+  };
 
   site.get('/en', (c) => c.redirect('/en/', 301));
 
@@ -83,29 +87,29 @@ function addPages(site: Site, services: SiteServices): void {
     const at = (path: string) => localisedPath(language, path);
 
     site.get(at('/'), async (c) =>
-      show(c, homePage(await viewWithSettings(c), await series.listRack())),
+      show(c, homePage(...(await withSettings(c, series.listRack())))),
     );
 
     site.get(at('/work'), async (c) =>
-      show(c, workPage(await viewWithSettings(c), await series.listPublished())),
+      show(c, workPage(...(await withSettings(c, series.listPublished())))),
     );
 
     site.get(at('/series/:slug'), async (c) => {
-      const all = await series.listPublished();
       const slug = c.req.param('slug') ?? '';
+      const [view, all] = await withSettings(c, series.listPublished());
       const found = all.find((one) => one.slug === slug);
       if (!found) return c.notFound();
-      return show(c, seriesPage(await viewWithSettings(c), found, followingSeries(all, slug)));
+      return show(c, seriesPage(view, found, followingSeries(all, slug)));
     });
 
     site.get(at('/people/:slug'), async (c) => {
       const slug = c.req.param('slug') ?? '';
-      const [person, theirs] = await Promise.all([
-        people.findBySlug(slug),
-        series.listPublishedByPerson(slug),
-      ]);
+      const [view, [person, theirs]] = await withSettings(
+        c,
+        Promise.all([people.findBySlug(slug), series.listPublishedByPerson(slug)]),
+      );
       if (!person || theirs.length === 0) return c.notFound();
-      return show(c, personPage(await viewWithSettings(c), person, theirs));
+      return show(c, personPage(view, person, theirs));
     });
 
     site.get(at('/about'), async (c) => {
