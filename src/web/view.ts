@@ -9,6 +9,8 @@ export interface Assets {
   readonly css: string;
   readonly font: string;
   readonly favicon: string;
+  /** An image with nothing in it. */
+  readonly blank: string;
   readonly touchIcon: string;
   readonly manifest: string;
   readonly rack: string;

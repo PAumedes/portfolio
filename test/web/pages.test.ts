@@ -343,10 +343,12 @@ describe('the opening of a series on an upright screen', () => {
   /** Each photo of the scene with the screens its box is for. */
   const boxes = (body: string) =>
     [
-      ...body.matchAll(/<picture class="([^"]+)"><img [^>]*src="\/photos\/([^/"]+)[^"]*"[^>]*>/g),
+      ...body.matchAll(
+        /<picture class="([^"]+)">(?:<source [^>]*>)?<img [^>]*src="\/photos\/([^/"]+)[^"]*"[^>]*>/g,
+      ),
     ].map(([, screens, src]) => [src, screens]);
 
-  it('has a box of its own, so its text is its own and the other is not fetched', async () => {
+  it('has a box of its own, so its text is its own', async () => {
     const body = await home([wide, {}]);
 
     expect(boxes(body)).toEqual([
@@ -355,7 +357,6 @@ describe('the opening of a series on an upright screen', () => {
     ]);
     const images = tags(body, 'img');
     expect(images.map((tag) => attribute(tag, 'alt'))).toEqual(['Lilac foto 0', 'Lilac foto 1']);
-    expect(images.map((tag) => attribute(tag, 'loading'))).toEqual(['lazy', 'lazy']);
   });
 
   it('shares one box, fetched at once, where that photo is vertical', async () => {
@@ -527,44 +528,54 @@ describe('a site with nothing published', () => {
   );
 });
 
-describe('the preloads of the home page', () => {
+describe('how the photos of the first paper are asked for', () => {
   const wide = { width: 3000, height: 2000 };
-  const preloads = (body: string) =>
-    tags(body, 'link').filter((tag) => attribute(tag, 'as') === 'image');
+  const WIDE_QUERY = '(width &gt; 600px) and (aspect-ratio &gt; 1/1)';
+  const UPRIGHT_QUERY = '(width &lt;= 600px), (width &gt; 600px) and (aspect-ratio &lt;= 1/1)';
   const home = async (layout: 'cover' | 'pair', photos: Partial<PhotoInput>[]) => {
     await addSeries('Lilac', { homePosition: 0, layout }, photos);
     await addSeries('Mint', { homePosition: 1, layout: 'cover' }, [wide, {}]);
     return page('/');
   };
-  /** Each preload as the screens it is for and the photo, with the same choice as its img. */
-  const asImages = (body: string) =>
-    preloads(body).map((link) => {
-      const image = tags(body, 'img').find(
-        (tag) => attribute(tag, 'srcset') === attribute(link, 'imagesrcset'),
-      );
-      expect(attribute(link, 'imagesizes')).toBe(attribute(image ?? '', 'sizes'));
-      expect(attribute(link, 'type')).toBe('image/webp');
-      expect(attribute(link, 'fetchpriority')).toBe('high');
-      expect(attribute(link, 'href')).toBeUndefined();
-      const key = attribute(link, 'imagesrcset')?.split('/')[2];
-      return [key, attribute(link, 'media')];
+  /** Each photo, with how soon it is asked for and the screens that get nothing in its place. */
+  const asked = (body: string) =>
+    [...body.matchAll(/<picture[^>]*>(.*?)<\/picture>/g)].map(([, inside = '']) => {
+      const [image = ''] = tags(inside, 'img');
+      const [source = ''] = tags(inside, 'source');
+      if (source) expect(attribute(source, 'srcset')).toMatch(/^\/assets\/blank-[\w-]+\.svg$/);
+      return [
+        attribute(image, 'src')?.split('/')[2],
+        attribute(image, 'loading'),
+        attribute(image, 'fetchpriority'),
+        attribute(source, 'media'),
+      ];
     });
-  const WIDE_QUERY = '(width &gt; 600px) and (aspect-ratio &gt; 1/1)';
-  const UPRIGHT_QUERY = '(width &lt;= 600px), (width &gt; 600px) and (aspect-ratio &lt;= 1/1)';
 
-  it('ask for the photo of each screen of the first paper, where they differ', async () => {
-    expect(asImages(await home('cover', [wide, {}]))).toEqual([
-      ['lilac-0', WIDE_QUERY],
-      ['lilac-1', UPRIGHT_QUERY],
+  it('asks at once, on each screen, for its own photo alone', async () => {
+    expect(asked(await home('cover', [wide, {}]))).toEqual([
+      ['lilac-0', 'eager', 'high', UPRIGHT_QUERY],
+      ['lilac-1', 'eager', 'high', WIDE_QUERY],
+      ['mint-0', 'lazy', undefined, undefined],
+      ['mint-1', 'lazy', undefined, undefined],
     ]);
   });
 
-  it('leave out a photo that every screen shows, which its img asks for at once', async () => {
-    expect(asImages(await home('pair', [{}, {}]))).toEqual([['lilac-1', WIDE_QUERY]]);
+  it('asks for a photo that every screen shows without asking which screen it is', async () => {
+    expect(asked(await home('pair', [{}, {}])).slice(0, 2)).toEqual([
+      ['lilac-0', 'eager', 'high', undefined],
+      ['lilac-1', 'eager', 'high', UPRIGHT_QUERY],
+    ]);
   });
 
-  it('are none where one photo serves every screen', async () => {
-    expect(preloads(await home('cover', [{}]))).toEqual([]);
+  it('has no source where one photo serves every screen', async () => {
+    expect(await home('cover', [{}])).not.toContain('<source');
+  });
+
+  // Safari fetches twice a photo that is both preloaded and lazy.
+  it('preloads no photo', async () => {
+    const links = tags(await home('cover', [wide, {}]), 'link');
+
+    expect(links.filter((link) => attribute(link, 'as') === 'image')).toEqual([]);
   });
 });
 

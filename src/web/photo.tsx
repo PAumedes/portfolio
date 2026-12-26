@@ -17,7 +17,7 @@ interface Props {
 const PLAIN_WIDTH = 1200;
 
 /** The files of a photo: what `srcset` offers, and the one for what does not choose. */
-export function sourcesOf(photo: Photo, addresses: Addresses) {
+function sourcesOf(photo: Photo, addresses: Addresses) {
   const widths = widthsFor(photo.width);
   const plain = widths.findLast((width) => width <= PLAIN_WIDTH) ?? Math.min(...widths);
   return {

@@ -17,6 +17,7 @@ export function services(overrides: Partial<SiteServices> = {}): SiteServices {
       css: '/a.css',
       font: '/a.woff2',
       favicon: '/a.svg',
+      blank: '/b.svg',
       touchIcon: '/t.png',
       manifest: '/m.webmanifest',
       rack: '/r.js',

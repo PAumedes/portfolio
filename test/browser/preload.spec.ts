@@ -1,4 +1,7 @@
-/** The photos the home page opens with are asked for from its head, before any layout. */
+/**
+ * The photos the home page opens with are asked for as soon as the page is read, before any
+ * layout, each once and only on the screens that show it.
+ */
 import type { Page } from '@playwright/test';
 import { DESKTOP_ONLY, expect, test } from './fixtures';
 import { openingUrl } from './openings';
@@ -30,10 +33,6 @@ async function opened(page: Page, path: string) {
         shown: image.checkVisibility(),
         url: image.currentSrc,
         key: new URL(image.src).pathname.split('/')[2] ?? '',
-        askedBy: performance
-          .getEntriesByName(image.currentSrc)
-          .map((entry) => (entry as PerformanceResourceTiming).initiatorType),
-        eager: image.loading === 'eager' && image.fetchPriority === 'high',
       })),
     );
   return { photos, requested, warnings };
@@ -47,21 +46,34 @@ for (const { name, viewport, deviceScaleFactor } of SCREENS) {
       ['a cover', '/'],
       ['a pair', openingUrl('menta-y-manteca')],
     ] as const) {
-      test(`${opening} asks once for each photo shown, from the head`, async ({ page }) => {
+      test(`${opening} asks once for each photo shown`, async ({ page }) => {
         const { photos, requested, warnings } = await opened(page, path);
         const shown = photos.filter((photo) => photo.shown);
         const hidden = photos.filter((photo) => !photo.shown);
 
         expect(shown.length).toBeGreaterThan(0);
-        for (const { url, askedBy, eager } of shown) {
+        for (const { url } of shown) {
           expect(requested.filter((one) => one === url)).toHaveLength(1);
-          // A photo of every screen is eager in the page itself; the others are preloaded.
-          if (!eager) expect(askedBy).toEqual(['link']);
         }
         for (const { key } of hidden) {
           expect(requested.filter((one) => one.includes(`/photos/${key}/`))).toEqual([]);
         }
         expect(warnings).toEqual([]);
+      });
+
+      test(`${opening} asks for its photos before the styles have come`, async ({ page }) => {
+        const styles = Promise.withResolvers<undefined>();
+        await page.route('**/assets/site-*.css', async (route) => {
+          await styles.promise;
+          await route.continue();
+        });
+        const asked = page.waitForRequest('**/photos/**', { timeout: UNTIL_WARNED });
+
+        await page.goto(path, { waitUntil: 'commit' });
+        await asked;
+
+        styles.resolve(undefined);
+        await page.waitForLoadState('load');
       });
     }
   });

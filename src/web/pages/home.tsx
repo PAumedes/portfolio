@@ -4,10 +4,10 @@ import { isGraded, isLight } from '../../domain/paper';
 import { openingOf, uprightPhoto, type Opening } from '../../domain/opening';
 import type { Layout } from '../../domain/series';
 import { CreditSummary } from '../credits';
-import { htmlDocument, type ImagePreload } from '../document';
+import { htmlDocument } from '../document';
 import { photoLook } from '../looks';
 import { Nav, NAME_PARTS } from '../nav';
-import { Picture, sourcesOf } from '../photo';
+import { Picture } from '../photo';
 import { homeSizes } from '../photo-sizes';
 import { UPRIGHT, WIDE } from '../screens';
 import { shareImage } from '../share';
@@ -40,7 +40,6 @@ export function homePage(view: SiteView, rack: readonly StoredSeries[]) {
       data: photographer(view),
       className: first ? `home ${view.theme.look(first.series)}` : 'home bare',
       script: { src: view.assets.rack, run: 'deferred' },
-      preloads: first ? preloadsOf(view, first) : [],
     },
     <>
       {first && <Rack view={view} scenes={scenes} />}
@@ -121,14 +120,20 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
           // One element for each screen a photo is for. The other is not displayed, so it is
           // neither fetched nor read out.
           <picture class={[wide && 'for-wide', narrow && 'for-upright'].filter(Boolean).join(' ')}>
+            {/* The first paper's photos are eager, hidden or not: on the other screens each
+                one gives way to nothing. A preload beside a lazy photo would not do: Safari
+                fetches such a photo twice. */}
+            {first && !(wide && narrow) && (
+              <source media={wide ? UPRIGHT : WIDE} srcset={view.assets.blank} />
+            )}
             <Picture
               photo={photo}
               view={view}
               sizes={sizes}
               className={theme.photo(photo)}
-              // Only a photo that every screen shows can be asked for before the styles say.
+              // What a screen shows of the first paper is what it is judged by.
               priority={
-                first && wide && narrow ? (photo === upright ? 'first' : 'eager') : undefined
+                first ? (wide && narrow && photo !== upright ? 'eager' : 'first') : undefined
               }
             />
           </picture>
@@ -152,21 +157,6 @@ function shotsOf({ photos, upright, layout }: Scene, first: boolean) {
   });
   const shots = photos.map((photo) => shot(photo, true, photo === upright));
   return photos.includes(upright) ? shots : [...shots, shot(upright, false, true)];
-}
-
-/**
- * The photos of the first paper that only some screens show. Their `img` is lazy, as the
- * styles decide which is displayed, so the head asks for each on its own screens. One that every
- * screen shows is eager already.
- */
-function preloadsOf(view: SiteView, scene: Scene): ImagePreload[] {
-  return shotsOf(scene, true)
-    .filter(({ wide, narrow }) => !(wide && narrow))
-    .map(({ photo, sizes, wide }) => ({
-      srcset: sourcesOf(photo, view.addresses).srcset,
-      sizes,
-      media: wide ? WIDE : UPRIGHT,
-    }));
 }
 
 /**

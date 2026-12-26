@@ -18,6 +18,7 @@ const ENTRIES = {
   wall: 'src/client/wall.ts',
   photos: 'src/client/photos.ts',
   favicon: 'src/client/favicon.svg',
+  blank: 'src/client/blank.svg',
 };
 const OUTPUT = 'build/public/assets';
 
