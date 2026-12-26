@@ -52,6 +52,36 @@ test(
   },
 );
 
+test('coming back to a page that is painted before its script changes nothing before the eyes', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await roll(page, 'gris').click();
+  await settled(page);
+  // Safari and Firefox paint the page as it was served before the script puts the series back.
+  await page.route('**/assets/rack-*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await route.continue();
+  });
+
+  // And their photos may not be there yet when it does, even ones they had before.
+  await page.route('**/photos/**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
+
+  await page.reload();
+  await onShow(page, 'gris');
+  const fading = () =>
+    page.evaluate(() =>
+      document.getAnimations().map((animation) => (animation as CSSTransition).transitionProperty),
+    );
+
+  expect(await fading()).toEqual([]);
+  await expect(scene(page, 'gris').locator('img:visible')).toHaveJSProperty('complete', true);
+  expect(await fading()).toEqual([]);
+});
+
 for (const path of ['/', '/work', '/series/sastreria']) {
   test(`a photo that fails leaves its paper on ${path}`, async ({ page, problems }) => {
     await page.route('**/photos/**', (route) => route.abort());
