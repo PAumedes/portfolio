@@ -14,6 +14,10 @@ export const SITE_HOSTS: readonly string[] = [SITE_HOST, ...OTHER_HOSTS];
 /** Where a request belongs instead, with the same path and query; null when it is there. */
 export function movedAddress(address: string): string | null {
   const { protocol, hostname, pathname, search } = new URL(address);
-  const moved = OTHER_HOSTS.includes(hostname) || (hostname === SITE_HOST && protocol === 'http:');
+  // A final dot writes the same name another way.
+  const name = hostname.replace(/\.$/, '');
+  const moved =
+    OTHER_HOSTS.includes(name) ||
+    (name === SITE_HOST && (protocol === 'http:' || name !== hostname));
   return moved ? `${SITE_ORIGIN}${pathname}${search}` : null;
 }

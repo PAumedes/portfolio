@@ -18,6 +18,13 @@ describe('the address a request should have been made to', () => {
     expect(movedAddress(`${HOME}/about`)).toBeNull();
   });
 
+  it('takes a name written with its final dot for the same name', () => {
+    expect(movedAddress('https://www.patricioaumedes.ar./about?x=1')).toBe(`${HOME}/about?x=1`);
+    expect(movedAddress('http://patricioaumedes.com.ar./')).toBe(`${HOME}/`);
+    expect(movedAddress('https://patricioaumedes.ar./about')).toBe(`${HOME}/about`);
+    expect(movedAddress('http://localhost./')).toBeNull();
+  });
+
   it('cannot be made to lead to another host', () => {
     expect(movedAddress('https://www.patricioaumedes.ar//evil.example/x')).toBe(
       `${HOME}//evil.example/x`,
