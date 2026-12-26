@@ -11,9 +11,9 @@ import { settingsRepository } from './data/settings';
 import { photoRoute, PUBLIC_CACHE } from './media/photo-route';
 import { photoStore } from './media/photo-store';
 import { sweepLeftovers } from './media/sweep';
+import { movedAddress, SITE_ORIGIN } from './web/canonical-address';
+import { movedForGood } from './web/security-headers';
 import { createSite } from './web/site';
-
-const ORIGIN = 'https://patricioaumedes.ar';
 
 const site = createSite({
   databaseAnswers: () => databaseAnswers(env.DB),
@@ -21,7 +21,7 @@ const site = createSite({
   people: peopleRepository(env.DB),
   settings: settingsRepository(env.DB),
   assets,
-  origin: ORIGIN,
+  origin: SITE_ORIGIN,
 });
 
 site.get(
@@ -37,7 +37,7 @@ site.get(
 const admin = createAdmin({
   verify: accessVerifier(() => ({ ...env })),
   assets,
-  origin: ORIGIN,
+  origin: SITE_ORIGIN,
   file: photoRoute({
     bucket: () => env.PHOTOS,
     widthOf: (key) => photoRepository(env.DB).width(key),
@@ -55,8 +55,12 @@ const admin = createAdmin({
 const isAdmin = (request: Request): boolean => /^\/admin(\/|$)/.test(getPath(request));
 
 export default {
-  fetch: (request: Request, bindings: Env, context: ExecutionContext) =>
-    (isAdmin(request) ? admin : site).fetch(request, bindings, context),
+  fetch: (request: Request, bindings: Env, context: ExecutionContext) => {
+    // Before anything else, the admin included: its other names have no Access in front.
+    const moved = movedAddress(request.url);
+    if (moved) return movedForGood(moved);
+    return (isAdmin(request) ? admin : site).fetch(request, bindings, context);
+  },
   // Daily (wrangler.jsonc).
   scheduled: () =>
     sweepLeftovers({

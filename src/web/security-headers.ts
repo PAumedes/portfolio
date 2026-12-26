@@ -3,6 +3,8 @@ import { NONCE, secureHeaders } from 'hono/secure-headers';
 
 const SELF = ["'self'"];
 const NONE = ["'none'"];
+/** A year of HTTPS only. */
+const TRANSPORT = 'max-age=31536000';
 
 /**
  * Sent with every response the Worker makes; src/client/_headers covers the static assets. No
@@ -22,9 +24,16 @@ export const securityHeaders = secureHeaders({
   },
   permissionsPolicy: { camera: [], microphone: [], geolocation: [], payment: [], usb: [] },
   referrerPolicy: 'strict-origin-when-cross-origin',
-  strictTransportSecurity: 'max-age=31536000',
+  strictTransportSecurity: TRANSPORT,
   xFrameOptions: 'DENY',
 });
+
+/** For a name of the site that is not its own, which is kept to HTTPS too. */
+export const movedForGood = (location: string): Response =>
+  new Response(null, {
+    status: 301,
+    headers: { Location: location, 'Strict-Transport-Security': TRANSPORT },
+  });
 
 /** Where photos are served: to the public, and to the admin. */
 const FILES = /^(\/admin\/files|\/photos)\//;
