@@ -131,7 +131,9 @@ describe('every page', () => {
 
   it('loads nothing from elsewhere, and preloads the font', async () => {
     const body = await page('/');
-    const loaded = [...tags(body, 'script'), ...tags(body, 'img')].map((t) => attribute(t, 'src'));
+    // A block of data is not loaded, or run.
+    const scripts = tags(body, 'script').filter((t) => !t.includes('application/ld+json'));
+    const loaded = [...scripts, ...tags(body, 'img')].map((t) => attribute(t, 'src'));
 
     expect(loaded.every((url) => url?.startsWith('/'))).toBe(true);
     expect(body).toMatch(

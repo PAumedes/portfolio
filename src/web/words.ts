@@ -12,6 +12,7 @@ export interface Message {
 
 export interface Words {
   readonly tagline: string;
+  readonly jobTitle: string;
   readonly homeTitle: string;
   readonly navigation: string;
   readonly menu: string;
@@ -40,6 +41,7 @@ export const LOCALES: Record<Language, string> = { es: 'es_AR', en: 'en_US' };
 export const WORDS: Record<Language, Words> = {
   es: {
     tagline: 'Fotografía de belleza, tests de modelos y editoriales en Buenos Aires.',
+    jobTitle: 'Fotógrafo',
     homeTitle: 'Fotografía',
     navigation: 'Principal',
     menu: 'Menú',
@@ -68,6 +70,7 @@ export const WORDS: Record<Language, Words> = {
   },
   en: {
     tagline: 'Beauty, model tests and editorial photography in Buenos Aires.',
+    jobTitle: 'Photographer',
     homeTitle: 'Photography',
     navigation: 'Main',
     menu: 'Menu',

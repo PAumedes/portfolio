@@ -3,6 +3,7 @@ import type { Contact } from '../../domain/contact';
 import { htmlDocument, pageTitle } from '../document';
 import { SiteHeader } from '../nav';
 import { shareImage } from '../share';
+import { photographer } from '../structured-data';
 import { hasContact, type SiteView } from '../view';
 import { NAME, WORDS } from '../words';
 
@@ -19,6 +20,7 @@ export function aboutPage(view: SiteView, about: string, rack: readonly StoredSe
       title: pageTitle(words.about),
       description: paragraphs[0] ?? words.tagline,
       image: shareImage(rack[0], view.language),
+      data: photographer(view),
       className: 'about',
     },
     <>

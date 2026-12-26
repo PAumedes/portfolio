@@ -2,6 +2,7 @@ import { html, raw } from 'hono/html';
 import { LANGUAGES, localisedPath } from '../domain/language';
 import { SHARE_SIZE } from '../domain/share';
 import type { SharedImage } from './share';
+import { DataBlock } from './structured-data';
 import type { View } from './view';
 import { LOCALES, NAME } from './words';
 
@@ -21,6 +22,8 @@ interface Head {
   readonly script?: { readonly src: string; readonly run: 'early' | 'deferred' };
   readonly preloads?: readonly ImagePreload[];
   readonly image?: SharedImage | undefined;
+  /** Facts for search engines. */
+  readonly data?: object;
 }
 
 /** How a link looks where it is shared. */
@@ -117,6 +120,7 @@ export function htmlDocument(view: View, head: Head, body: { toString(): string 
               />
             </>
           )}
+          {head.data && <DataBlock data={head.data} />}
           {/* In the head, so it hears of photos that fail while the page is still arriving. */}
           <script src={assets.photos}></script>
           {head.script && (
