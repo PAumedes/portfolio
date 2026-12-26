@@ -85,6 +85,9 @@ describe('a launch with wrangler', () => {
       'www.patricioaumedes.com.ar',
     ]);
     expect(sent('PUT', '/schedules')).toHaveLength(1);
+    // Nothing of the user or of a zone: what the token of docs/LAUNCH.md covers. The fake
+    // leaves whole the path of a request outside the account.
+    expect(cloudflare.asked.filter(({ path }) => path.startsWith('/client/'))).toEqual([]);
 
     cloudflare.asked.length = 0;
     expect(await launch(PUSH, outside(said)), said.join('\n')).toBe(0);
