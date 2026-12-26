@@ -5,6 +5,7 @@ import { deployConfig, readBaseConfig } from './config.ts';
 import { isOurDatabase, readContents, readMigrations } from './database.ts';
 import { decide, readRun, type Found, type Run } from './plan.ts';
 import { redact } from './redact.ts';
+import type { Looked } from './smoke.ts';
 
 export interface Outside {
   readonly wrangler: (args: readonly string[]) => Promise<Answer>;
@@ -27,8 +28,8 @@ export interface Outside {
   /** Lends a private file with `content`, which is gone afterwards. */
   readonly withSecretsFile: <T>(content: string, use: (path: string) => Promise<T>) => Promise<T>;
   readonly sleep: (ms: number) => Promise<void>;
-  /** What is still wrong with the site after `patience`. */
-  readonly smoke: (patience: number) => Promise<string[]>;
+  /** What is still wrong with the site after `patience`, and what wants attention. */
+  readonly smoke: (patience: number, team: string | null) => Promise<Looked>;
   readonly say: (line: string) => void;
 }
 
@@ -190,9 +191,11 @@ async function deploy(outside: Outside, config: string, { access }: Run): Promis
   );
 }
 
-async function look(outside: Outside, { firstLaunch }: Run): Promise<number> {
+async function look(outside: Outside, { firstLaunch, access }: Run): Promise<number> {
   if (firstLaunch) await outside.sleep(HEAD_START);
-  const failures = await outside.smoke(firstLaunch ? FIRST_PATIENCE : PATIENCE);
+  const patience = firstLaunch ? FIRST_PATIENCE : PATIENCE;
+  const { failures, warnings } = await outside.smoke(patience, access?.teamDomain ?? null);
+  for (const warning of warnings) outside.say(annotation('warning', 'The admin', warning));
   if (failures.length === 0) {
     outside.say('The site answers as it should.');
     return 0;

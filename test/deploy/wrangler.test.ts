@@ -69,7 +69,7 @@ function outside(said: string[]): Outside {
     },
     withSecretsFile,
     sleep: () => Promise.resolve(),
-    smoke: () => Promise.resolve([]),
+    smoke: () => Promise.resolve({ failures: [], warnings: [] }),
     say: (line) => said.push(line),
   };
 }

@@ -17,6 +17,7 @@ interface World {
   /** What answers a DNS question for any of the names. */
   records?: string[];
   smoke?: string[];
+  warnings?: string[];
   failing?: string;
   /** The Worker of our name, when there is one. */
   worker?: { databaseId: string | null };
@@ -32,6 +33,7 @@ function world(start: World = {}) {
   const state = { database: false, bucket: false, ...start };
   const done: string[] = [];
   const asked: string[] = [];
+  const teams: (string | null)[] = [];
   const said: string[] = [];
   const files = new Map<string, string>();
   const secrets: unknown[] = [];
@@ -90,13 +92,14 @@ function world(start: World = {}) {
       }
     },
     sleep: () => Promise.resolve(),
-    smoke: (patience) => {
+    smoke: (patience, team) => {
       done.push(`smoke ${patience}`);
-      return Promise.resolve(state.smoke ?? []);
+      teams.push(team);
+      return Promise.resolve({ failures: state.smoke ?? [], warnings: state.warnings ?? [] });
     },
     say: (line) => said.push(line),
   };
-  return { outside, done, asked, said, files, secrets };
+  return { outside, done, asked, teams, said, files, secrets };
 }
 
 const changes = (done: string[]) => done.filter((one) => !one.includes('list'));
@@ -281,6 +284,16 @@ describe('a launch', () => {
     expect(await launch(PUSH, outside)).toBe(1);
     expect(said.join('\n')).toMatch(/::error.*\/health: got 503/);
     expect(said.join('\n')).toContain('roll back');
+  });
+
+  it('looks for the login of our team, and shows what the look warns of', async () => {
+    const start = { database: true, bucket: true, warnings: ['/admin: no application'] };
+    const { outside, teams, said } = world(start);
+
+    expect(await launch(PUSH, outside)).toBe(0);
+    expect(await launch({ ...PUSH, ACCESS_AUD: '' }, outside)).toBe(0);
+    expect(teams).toEqual([SECRETS.ACCESS_TEAM_DOMAIN, null]);
+    expect(said.join('\n')).toMatch(/::warning title=The admin::\/admin: no application/);
   });
 
   it('never says a secret', async () => {

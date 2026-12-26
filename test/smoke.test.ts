@@ -8,10 +8,18 @@ beforeEach(async () => {
   await freshDatabase();
 });
 
-it('passes the smoke test of the deploy, without an Access token', async () => {
+const look = (team: string | null) => {
   const get = (address: string) => exports.default.fetch(address, { redirect: 'manual' });
+  return smokeTest({ get, team, patience: 0, now: Date.now, sleep: () => Promise.resolve() });
+};
 
-  expect(
-    await smokeTest({ get, patience: 0, now: Date.now, sleep: () => Promise.resolve() }),
-  ).toEqual([]);
+it('passes the smoke test of the deploy, without an Access token', async () => {
+  expect(await look(null)).toEqual({ failures: [], warnings: [] });
+});
+
+it('is warned of where no Access application stands before the admin', async () => {
+  const { failures, warnings } = await look('https://invented-team.cloudflareaccess.com');
+
+  expect(failures).toEqual([]);
+  expect(warnings).toHaveLength(2);
 });

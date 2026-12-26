@@ -52,10 +52,11 @@ try {
     },
     withSecretsFile,
     sleep: (ms) => sleep(ms),
-    smoke: (patience) =>
+    smoke: (patience, team) =>
       smokeTest({
         get: (address) =>
           fetch(address, { redirect: 'manual', signal: AbortSignal.timeout(REQUEST_TIMEOUT) }),
+        team,
         patience,
         now: Date.now,
         sleep: (ms) => sleep(ms),
