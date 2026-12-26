@@ -84,13 +84,19 @@ test('coming back to a page that is painted before its script changes nothing be
 
 for (const path of ['/', '/work', '/series/sastreria']) {
   test(`a photo that fails leaves its paper on ${path}`, async ({ page, problems }) => {
-    await page.route('**/photos/**', (route) => route.abort());
+    let refused = 0;
+    await page.route('**/photos/**', (route) => {
+      refused++;
+      return route.abort();
+    });
     await page.goto(path);
     const images = page.locator('img:visible');
 
     await expect(images.first()).toHaveCSS('opacity', '0');
-    // The browser reports the requests aborted above, and nothing else is wrong.
-    await expect.poll(() => problems.length).toBeGreaterThan(0);
+    expect(refused).toBeGreaterThan(0);
+    // Chromium reports the requests aborted above and the other engines say nothing of them.
+    // Nothing else is wrong.
+    await page.waitForLoadState('networkidle');
     expect(problems.filter((problem) => !problem.includes('ERR_FAILED'))).toEqual([]);
     problems.length = 0;
   });
