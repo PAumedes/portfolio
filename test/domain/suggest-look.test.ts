@@ -274,3 +274,39 @@ describe('a photo on a black backdrop', () => {
     expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeGreaterThan(30);
   });
 });
+
+describe('the inks on a black paper', () => {
+  it('are not made up from the black itself', () => {
+    const { inks } = suggestLook(picture(() => [2, 8, 10]));
+
+    expect(inks).toEqual(['#ffffff']);
+  });
+});
+
+describe('the lights of a photo on black', () => {
+  const NIGHT: Rgb = [2, 8, 10];
+  /** Skin over much of it, and specks of pale glitter too many shades to count one by one. */
+  const glitter = picture((x, y) => {
+    if (inside(x, y, [40, 20, 80, 45])) {
+      const shade = (x * 5 + y * 3) % 40;
+      return [130 + shade, 170 + shade, 190 + shade];
+    }
+    return inside(x, y, [30, 50, 90, 180]) ? [178, 140, 128] : NIGHT;
+  });
+
+  it('come before its skin, however the shades of them are spread', () => {
+    const [first] = suggestLook(glitter).inks;
+    const [r, , b] = channels(first as Colour);
+
+    expect(b).toBeGreaterThan(r + 20);
+  });
+
+  it('are those of its skin where there is nothing else', () => {
+    const photo = picture((x, y) => (inside(x, y, [30, 50, 90, 180]) ? [178, 140, 128] : NIGHT));
+    const [first] = suggestLook(photo).inks;
+    const [r, , b] = channels(first as Colour);
+
+    expect(r).toBeGreaterThan(b + 20);
+    expect(relativeLuminance(first as Colour)).toBeGreaterThan(0.45);
+  });
+});
