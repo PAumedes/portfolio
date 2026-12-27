@@ -5,21 +5,19 @@ import { developInListOrder } from '../../domain/wall';
 import { creditSummaryText } from '../credits';
 import { htmlDocument, pageTitle } from '../document';
 import { photoLook } from '../looks';
-import { Nav, NAME_PARTS } from '../nav';
+import { SiteHeader } from '../nav';
 import { Picture } from '../photo';
 import { tileSizes } from '../photo-sizes';
 import { shareImage } from '../share';
 import { seriesUrl } from '../urls';
-import { localisedPath } from '../../domain/language';
 import type { SiteView } from '../view';
 import { WORDS } from '../words';
 
 /**
  * How many tiles are on screen before any scrolling on a desktop, so their photos are fetched at
- * once: the title takes three of the five columns of the first row, which leaves two beside it,
- * and the row below shows five more.
+ * once: two rows of five columns.
  */
-const EAGER_TILES = 7;
+const EAGER_TILES = 10;
 
 export function workPage(view: SiteView, series: readonly StoredSeries[]) {
   const words = WORDS[view.language];
@@ -39,28 +37,21 @@ export function workPage(view: SiteView, series: readonly StoredSeries[]) {
       className: 'work',
       script: { src: view.assets.wall, run: 'early' },
     },
-    <main class="wall">
-      <header class="wall-head">
-        <div class="wall-nav">
-          <a href={localisedPath(view.language, '/')}>{words.home}</a>
-          <Nav view={view} />
-        </div>
-        <h1>
-          {NAME_PARTS[0]}
-          <br /> {NAME_PARTS[1]}
-          <span class="visually-hidden">: {words.allWork}</span>
-        </h1>
-      </header>
-      {tiles.map(({ series: one, photo }, index) => (
-        <Tile
-          view={view}
-          series={one}
-          photo={photo}
-          developed={developed[index] === true}
-          eager={index < EAGER_TILES}
-        />
-      ))}
-    </main>,
+    <>
+      <SiteHeader view={view} />
+      <main class="wall">
+        <h1 class="visually-hidden">{words.allWork}</h1>
+        {tiles.map(({ series: one, photo }, index) => (
+          <Tile
+            view={view}
+            series={one}
+            photo={photo}
+            developed={developed[index] === true}
+            eager={index < EAGER_TILES}
+          />
+        ))}
+      </main>
+    </>,
   );
 }
 

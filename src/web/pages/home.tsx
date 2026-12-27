@@ -1,12 +1,12 @@
 import type { StoredPhoto, StoredSeries } from '../../data/rows';
 import { localisedPath } from '../../domain/language';
-import { isGraded, isLight } from '../../domain/paper';
+import { isGraded } from '../../domain/paper';
 import { openingOf, uprightPhoto, type Opening } from '../../domain/opening';
 import type { Layout } from '../../domain/series';
 import { CreditSummary } from '../credits';
 import { htmlDocument } from '../document';
 import { photoLook } from '../looks';
-import { Nav, NAME_PARTS } from '../nav';
+import { Nav } from '../nav';
 import { Picture } from '../photo';
 import { homeSizes } from '../photo-sizes';
 import { UPRIGHT, WIDE } from '../screens';
@@ -50,7 +50,6 @@ export function homePage(view: SiteView, rack: readonly StoredSeries[]) {
           {scenes.map((scene, index) => (
             <SceneView view={view} scene={scene} index={index} count={scenes.length} />
           ))}
-          {!first && <Masthead className="masthead-left" />}
         </main>
       </div>
       <p class="visually-hidden" role="status" data-announce></p>
@@ -85,7 +84,7 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
   const classes = [
     'scene',
     `layout-${layout}`,
-    first ? 'first current' : '',
+    first ? 'current' : '',
     theme.look(series, uprightLook),
     theme.segment(index, count),
     // The paper beside the photos, which the title must stay on, depends on their shape.
@@ -116,7 +115,7 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
         </p>
       </div>
       <div class="photos">
-        {shotsOf(scene, first).map(({ photo, sizes, wide, narrow }) => (
+        {shotsOf(scene).map(({ photo, sizes, wide, narrow }) => (
           // One element for each screen a photo is for. The other is not displayed, so it is
           // neither fetched nor read out.
           <picture class={[wide && 'for-wide', narrow && 'for-upright'].filter(Boolean).join(' ')}>
@@ -137,7 +136,6 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
           </picture>
         ))}
       </div>
-      {first && <Masthead className={mastheadClass(scene)} />}
     </section>
   );
 }
@@ -146,36 +144,15 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
  * The photos of a scene: how large each is drawn, and whether it is for wide screens, upright
  * ones or both.
  */
-function shotsOf({ photos, upright, layout }: Scene, first: boolean) {
+function shotsOf({ photos, upright, layout }: Scene) {
   const shot = (photo: StoredPhoto, wide: boolean, narrow: boolean) => ({
     photo,
-    sizes: homeSizes({ photo, layout, opening: photos, first }),
+    sizes: homeSizes({ photo, layout, opening: photos }),
     wide,
     narrow,
   });
   const shots = photos.map((photo) => shot(photo, true, photo === upright));
   return photos.includes(upright) ? shots : [...shots, shot(upright, false, true)];
-}
-
-/**
- * Over a cover photo the name takes the side away from the focus point, and lets dark hair
- * pass in front of it on a light paper.
- */
-function mastheadClass({ series, photos, layout }: Scene): string {
-  if (layout !== 'cover') return 'masthead-left';
-  const side = (photos[0]?.focus.x ?? 50) < 50 ? 'masthead-right' : 'masthead-left';
-  return isLight(series.paper) ? `${side} multiply` : side;
-}
-
-/** The name, very large. It repeats the heading of the page, so it is hidden from readers. */
-function Masthead({ className }: { className: string }) {
-  return (
-    <p class={`masthead ${className}`} aria-hidden="true">
-      {`${NAME_PARTS[0]} `}
-      <br />
-      {NAME_PARTS[1]}
-    </p>
-  );
 }
 
 /** The name, the credits of the series on show and the navigation. */

@@ -30,8 +30,8 @@ async function show(page: Page, slug: string) {
 }
 
 /** The lines of text on show in a scene that cross one of its photos. */
-const crossings = (page: Page, slug: string, allow: string) =>
-  scene(page, slug).evaluate((node, allowed) => {
+const crossings = (page: Page, slug: string) =>
+  scene(page, slug).evaluate((node) => {
     const photos = [...node.querySelectorAll('img')]
       .filter((image) => image.checkVisibility())
       .map((image) => image.getBoundingClientRect());
@@ -39,7 +39,7 @@ const crossings = (page: Page, slug: string, allow: string) =>
     const texts = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
     for (let text = texts.nextNode(); text; text = texts.nextNode()) {
       const owner = text.parentElement?.closest('h2, p');
-      if (!owner?.checkVisibility() || (allowed && owner.matches(allowed))) continue;
+      if (!owner?.checkVisibility()) continue;
       // Text kept for screen readers alone is clipped away.
       if (getComputedStyle(owner).clipPath !== 'none') continue;
       const range = document.createRange();
@@ -56,7 +56,7 @@ const crossings = (page: Page, slug: string, allow: string) =>
       }
     }
     return found;
-  }, allow);
+  });
 
 /** Each photo on show: its box, and how much of its height is in sight. */
 const photosOf = (page: Page, slug: string) =>
@@ -93,10 +93,7 @@ for (const size of SIZES) {
     test('never lays a title over a photo', async ({ page }) => {
       for (const slug of SERIES) {
         await show(page, slug);
-        // The one exception: the name over the cover that opens a wide screen.
-        const allowed = !upright && slug === 'lila' ? '.masthead' : '';
-
-        expect(await crossings(page, slug, allowed), slug).toEqual([]);
+        expect(await crossings(page, slug), slug).toEqual([]);
         await expect(scene(page, slug).getByRole('heading', { level: 2 })).toHaveCount(1);
       }
     });

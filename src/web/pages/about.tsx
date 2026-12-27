@@ -5,7 +5,7 @@ import { SiteHeader } from '../nav';
 import { shareImage } from '../share';
 import { photographer } from '../structured-data';
 import { hasContact, type SiteView } from '../view';
-import { NAME, WORDS } from '../words';
+import { WORDS } from '../words';
 
 export function aboutPage(view: SiteView, about: string, rack: readonly StoredSeries[]) {
   const words = WORDS[view.language];
@@ -26,7 +26,7 @@ export function aboutPage(view: SiteView, about: string, rack: readonly StoredSe
     <>
       <SiteHeader view={view} />
       <main class="prose">
-        <h1>{NAME}</h1>
+        <h1 class="visually-hidden">{words.about}</h1>
         {bare && <p class="tagline">{words.tagline}</p>}
         {paragraphs.map((paragraph) => (
           <p>{paragraph}</p>
