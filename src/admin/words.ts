@@ -240,6 +240,11 @@ export const WORDS = {
     ready: 'Tap a paper or an ink to fill it in. Nothing is saved until you save.',
     failed: 'The photo could not be read. Reload the page, sign in if asked, and try again.',
   },
+  ownLook: {
+    taken: 'Colours taken from your photo. Change them if you like.',
+    failed:
+      'Your photos are saved. The colours could not be taken from them, so nothing was changed. Press Suggest colours to choose them.',
+  },
   publishing: {
     warnings: 'Worth a look first',
     none: 'Nothing left to check.',

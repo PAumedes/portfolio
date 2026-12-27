@@ -548,3 +548,77 @@ test.describe('creating a series', () => {
     await expect(page.getByRole('button', { name: 'Create the series' })).toBeEnabled();
   });
 });
+
+test.describe('a series that gets its first photos', () => {
+  const TAKEN = 'Colours taken from your photo. Change them if you like.';
+  const upright = async (name: string) => ({
+    name,
+    mimeType: 'image/jpeg',
+    buffer: await picture(600, 900, '#02080a'),
+  });
+  const note = (page: Page) => page.locator('#look [data-own-look-said]');
+
+  test('takes its look from them, and keeps it', async ({ page }) => {
+    await newSeries(page, 'Own look');
+    const asked = leaving(page);
+
+    await page.getByLabel(/^Add photos/).setInputFiles([await upright('a'), await upright('b')]);
+
+    await expect(note(page)).toHaveText(TAKEN);
+    const look = page.locator('#look');
+    await expect(look.locator('[value="pair"]')).toBeChecked();
+    await expect(look.locator('[name="colour0"]')).toHaveValue(/^#0[0-9a-f]0[0-9a-f]0[0-9a-f]$/);
+    await expect(look.locator('[name="ink"]')).not.toHaveValue('#14110f');
+    await expect(page.locator('[data-head]')).not.toHaveCSS(
+      'background-color',
+      'rgb(255, 255, 255)',
+    );
+    // It is saved: nothing is lost by leaving, and it is there on coming back.
+    await page.reload();
+    expect(asked).toEqual([]);
+    await expect(look.locator('[value="pair"]')).toBeChecked();
+    await expect(look.locator('[name="colour0"]')).not.toHaveValue('#ffffff');
+    await expect(note(page)).toBeEmpty();
+  });
+
+  test('leaves alone a look that is being chosen by hand', async ({ page }) => {
+    await newSeries(page, 'Chosen by hand');
+    await page.locator('#look [value="framed"]').check();
+
+    await page.getByLabel(/^Add photos/).setInputFiles([await upright('a')]);
+
+    await expect(page.locator('#upload, .upload')).toContainText('1 of 1 added');
+    await expect(page.locator('#sheet li')).toHaveCount(1);
+    await expect(note(page)).toBeEmpty();
+    await expect(page.locator('#look [value="framed"]')).toBeChecked();
+    await expect(page.locator('#look [name="colour0"]')).toHaveValue('#ffffff');
+  });
+
+  test('asks nothing of a series that had photos', async ({ page }) => {
+    await seriesWithPhoto(page, 'Had photos');
+    const asked: string[] = [];
+    page.on('request', (request) => asked.push(request.url()));
+
+    await page.getByLabel(/^Add photos/).setInputFiles([await upright('b')]);
+
+    await expect(page.locator('#sheet li')).toHaveCount(2);
+    await expect(page.locator('.upload')).toContainText('1 of 1 added');
+    expect(asked.filter((url) => url.includes('/look/'))).toEqual([]);
+  });
+
+  test('keeps the photos when its look cannot be saved', async ({ page, problems }) => {
+    await newSeries(page, 'Look failed');
+    await page.route('**/look/auto', (route) => route.abort());
+
+    await page.getByLabel(/^Add photos/).setInputFiles([await upright('a')]);
+
+    await expect(note(page)).toContainText('nothing was changed');
+    await expect(page.locator('#sheet li')).toHaveCount(1);
+    await expect(page.locator('#look [name="colour0"]')).toHaveValue('#ffffff');
+    await expect(
+      page.locator('#look').getByRole('button', { name: 'Suggest colours' }),
+    ).toBeVisible();
+    // The browser reports the aborted request itself.
+    problems.splice(0);
+  });
+});

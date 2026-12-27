@@ -18,8 +18,15 @@ function namedRows(fields: URLSearchParams): string {
 const refused = (form: HTMLFormElement) =>
   form.querySelector('[aria-invalid="true"], .error') !== null;
 
+export interface Forms {
+  /** Whether leaving would lose something of this form. */
+  unsaved(form: HTMLFormElement): boolean;
+  /** What the form holds now is what is stored: the script saved it. */
+  saved(form: HTMLFormElement): void;
+}
+
 /** `busy` says whether something is still under way. */
-export function guardUnsaved(busy: () => boolean): void {
+export function guardUnsaved(busy: () => boolean): Forms {
   const forms = [...document.querySelectorAll<HTMLFormElement>('form[method="post"]')];
   const loaded = new Map(forms.map((form) => [form, contents(form)]));
   const unsaved = (form: HTMLFormElement) => refused(form) || contents(form) !== loaded.get(form);
@@ -34,4 +41,10 @@ export function guardUnsaved(busy: () => boolean): void {
     sending = null;
     if (lost) event.preventDefault();
   });
+  return {
+    unsaved,
+    saved: (form) => {
+      loaded.set(form, contents(form));
+    },
+  };
 }

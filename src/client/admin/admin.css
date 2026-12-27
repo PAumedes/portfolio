@@ -138,6 +138,15 @@ section {
   content: '\2713  ';
 }
 
+/* There, empty, until the script has something to say. */
+.saved:empty {
+  margin: 0;
+}
+
+.saved:empty::before {
+  content: none;
+}
+
 .warning {
   border-left: 3px solid #14110f;
   padding-left: 0.75rem;

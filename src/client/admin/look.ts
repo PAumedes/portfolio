@@ -82,7 +82,7 @@ function offerSuggestions(suggest: HTMLElement, form: HTMLFormElement, fieldset:
   });
 }
 
-async function pixelsOf(url: string): Promise<ImageData> {
+export async function pixelsOf(url: string): Promise<ImageData> {
   const photo = new Image();
   photo.src = url;
   await photo.decode();
@@ -134,6 +134,20 @@ function swatches(
     (text) => typeof text === 'string',
   );
   return [...said.map((text) => element('p', text)), row];
+}
+
+/** Fills the form of the look, and has what shows it look again. */
+export function showLook(
+  form: HTMLFormElement,
+  { paper, ink, layout }: { paper: Paper; ink: Colour; layout: string },
+): void {
+  const fieldset = form.querySelector('[data-paper]');
+  if (fieldset) setPaper(fieldset, paper);
+  const field = form.querySelector<HTMLInputElement>('input[name="ink"]');
+  if (field) field.value = ink;
+  const radio = form.querySelector<HTMLInputElement>(`input[name="layout"][value="${layout}"]`);
+  if (radio) radio.checked = true;
+  form.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 /** Fills the fields of a paper, taking into use the colours it has and no other. */

@@ -23,7 +23,7 @@ const said = (step: Step): string => {
 };
 
 /** Builds the upload of a page that has one, and says whether any is under way. */
-export function uploads(): () => boolean {
+export function uploads(batchEnded: () => void): () => boolean {
   const container = document.querySelector<HTMLElement>('[data-upload]');
   const address = container?.dataset.upload;
   if (!container || !address) return () => false;
@@ -146,6 +146,7 @@ export function uploads(): () => boolean {
       } finally {
         turn.done();
         busy--;
+        if (busy === 0 && added > 0) batchEnded();
       }
     };
     void start();

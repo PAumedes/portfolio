@@ -6,13 +6,15 @@ import { addPeople } from './credits';
 import { focusPicker } from './focus';
 import { liveLooks } from './look';
 import { sendOnce } from './once';
+import { ownLook } from './own-look';
 import { dragToOrder } from './reorder';
 import { guardUnsaved } from './unsaved';
 import { uploads } from './uploader';
 
-const uploading = uploads();
+const uploading = uploads(() => void looks.afterUpload());
 // Before the rest, so that nothing they do to the page as it loads counts as unsaved.
-guardUnsaved(uploading);
+const forms = guardUnsaved(uploading);
+const looks = ownLook(forms);
 liveLooks();
 focusPicker();
 dragToOrder();
