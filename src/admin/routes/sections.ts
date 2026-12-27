@@ -11,10 +11,11 @@ import { readPaper } from '../paper-fields';
 import { formOf } from '../request';
 import { WORDS } from '../words';
 import { editorAnswers, type EditorServices } from './editor';
+import { rackOf } from './home';
 import { isCategory, titlesOf } from './titles';
 
 export interface SectionServices extends EditorServices {
-  readonly series: Pick<SeriesRepository, 'findById' | 'update'>;
+  readonly series: Pick<SeriesRepository, 'findById' | 'update' | 'listAll' | 'setRack'>;
 }
 
 /** A change to a series: what to write, or what is wrong with which fields. */
@@ -91,16 +92,26 @@ export function addSectionPages(admin: Admin, services: SectionServices): void {
     });
   }
 
+  /** Puts a series that has no place on the home page after the last one there. */
+  const addToRack = async (found: StoredSeries) => {
+    if (found.homePosition !== null) return;
+    const ids = rackOf(await series.listAll()).map(({ id }) => id);
+    const set = await series.setRack([...ids, found.id]);
+    if (!set.ok) throw new Error(set.error);
+  };
+
   for (const published of [true, false]) {
     admin.post(`${path}/${published ? 'publish' : 'unpublish'}`, async (c) => {
       const found = await editor.find(c);
       if (!found) return c.notFound();
+      const values = await formOf(c);
       if (published && found.photos.length === 0) {
         const errors = { publish: WORDS.errors.publishNeedsPhoto };
-        return editor.refuse(c, found, 'publish', { values: new URLSearchParams(), errors });
+        return editor.refuse(c, found, 'publish', { values, errors });
       }
       const written = await write(found, { published });
       if (!written.ok) throw new Error(written.error);
+      if (published && values.has('home')) await addToRack(found);
       return editor.saved(c, found.id, 'publish');
     });
   }

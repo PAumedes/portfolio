@@ -11,6 +11,7 @@ const ready: Candidate = {
   paper: flatPaper(colour('#ffffff')),
   ink: colour('#14110f'),
   homePosition: 0,
+  published: false,
   photos: [tall('a')],
   credits: [{}],
 };
@@ -53,6 +54,12 @@ describe('publishWarnings', () => {
   });
 
   it('says there are no credits, and that the home page does not show it', () => {
-    expect(warnings({ credits: [], homePosition: null })).toEqual(['noCredits', 'notOnHome']);
+    const published = warnings({ credits: [], homePosition: null, published: true });
+
+    expect(published).toEqual(['noCredits', 'notOnHome']);
+  });
+
+  it('leaves the home page of a draft to the box beside Publish', () => {
+    expect(warnings({ homePosition: null })).toEqual([]);
   });
 });

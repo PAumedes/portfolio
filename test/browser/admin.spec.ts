@@ -79,6 +79,10 @@ for (const [device, viewport] of [
       await page.getByRole('button', { name: 'Publish', exact: true }).click();
       await expect(page.locator('#publish').getByRole('status')).toHaveText('Saved');
 
+      // The box beside Publish, ticked from the start, put it on the home page.
+      await page.goto('/en/');
+      await expect(page.locator(`[data-scene="${slug}"]`)).toHaveCount(1);
+
       await page.goto(`/en/series/${slug}`);
       await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
       await expect(page.getByText(`Model of ${device}`)).toBeVisible();

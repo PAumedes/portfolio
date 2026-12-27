@@ -1,6 +1,6 @@
 import { publishWarnings } from '../../../domain/publish-warnings';
 import { LANGUAGES } from '../../../domain/language';
-import { Problem } from '../../fields';
+import { Checkbox, Problem } from '../../fields';
 import { previewUrl } from '../../preview-urls';
 import { Saved } from '../../respond';
 import { WORDS } from '../../words';
@@ -57,6 +57,13 @@ export function PublishSection({ state }: SectionProps) {
       </ul>
       {series.published && <p class="hint">{words.unpublishHint}</p>}
       <form method="post" action={`/admin/series/${series.id}/${action}#publish`}>
+        {series.homePosition !== null ? (
+          <p>{words.onHome}</p>
+        ) : (
+          !series.published && (
+            <Checkbox form={form} name="home" label={words.alsoHome} stored={true} />
+          )
+        )}
         <button class="primary">{words[action]}</button>
         <Problem form={form} name="publish" />
       </form>

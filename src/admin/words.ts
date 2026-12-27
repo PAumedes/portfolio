@@ -255,6 +255,8 @@ export const WORDS = {
       homeEn: 'Home page, English',
       seriesEn: 'Series page, English',
     },
+    onHome: 'It is on the home page already.',
+    alsoHome: 'Show it on the home page too',
     publish: 'Publish',
     unpublish: 'Unpublish',
     unpublishHint: 'Unpublishing takes the series off the site. Nothing is deleted.',

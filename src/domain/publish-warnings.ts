@@ -24,6 +24,7 @@ export interface Candidate {
   readonly paper: Paper;
   readonly ink: Colour;
   readonly homePosition: number | null;
+  readonly published: boolean;
   readonly photos: readonly Photo[];
   readonly credits: readonly unknown[];
 }
@@ -43,7 +44,8 @@ export function publishWarnings(series: Candidate): PublishWarning[] {
   }
   if (photos.some(({ alt }) => !alt.es.trim() || !alt.en.trim())) found.push('noAlt');
   if (series.credits.length === 0) found.push('noCredits');
-  if (series.homePosition === null) found.push('notOnHome');
+  // A draft is asked beside the button that publishes it.
+  if (series.homePosition === null && series.published) found.push('notOnHome');
   return found;
 }
 
