@@ -140,3 +140,100 @@ describe('the preview', () => {
     expect((await get('/admin/files/secret/480.webp')).status).toBe(403);
   });
 });
+
+describe('the home page inside the editor', () => {
+  const frames = async (path: string) => tags(await signed(path), 'iframe');
+
+  it('is the real preview, with a title, fetched when near and out of the way', async () => {
+    const [frame = '', ...others] = await frames('/admin/series/2');
+
+    expect(others).toEqual([]);
+    expect(attribute(frame, 'src')).toBe('/admin/preview/home/secret?framed');
+    expect(attribute(frame, 'title')).toBe('The home page, opening with Secret');
+    expect(attribute(frame, 'loading')).toBe('lazy');
+    expect(attribute(frame, 'tabindex')).toBe('-1');
+  });
+
+  it('is not there for a series with no photo to show', async () => {
+    valueOf(await seriesRepository(env.DB).create(series('Empty')));
+
+    expect(await frames('/admin/series/3')).toEqual([]);
+  });
+
+  it('has no bar of its own there', async () => {
+    const body = await signed('/admin/preview/home/secret?framed');
+
+    expect(body).not.toContain('preview-bar');
+    expect(body).not.toContain('previewing');
+    expect(body).toContain('/admin/files/secret/480.webp');
+  });
+});
+
+describe('what may be framed', () => {
+  const headers = async (path: string, isSigned = true) => {
+    const response = await get(path, isSigned);
+    return {
+      status: response.status,
+      policy: response.headers.get('Content-Security-Policy') ?? '',
+      options: response.headers.get('X-Frame-Options'),
+    };
+  };
+
+  it.each([
+    '/admin/preview/home/secret',
+    '/admin/preview/home/secret?framed',
+    '/admin/preview/en/home/secret',
+    '/admin/preview/series/secret',
+  ])('is %s, by pages of this same origin alone', async (path) => {
+    const { policy, options } = await headers(path);
+
+    expect(policy).toContain("frame-ancestors 'self'");
+    expect(policy).not.toContain('frame-src');
+    expect(options).toBe('SAMEORIGIN');
+  });
+
+  it.each([
+    ['/', false],
+    ['/work', false],
+    ['/admin', true],
+    ['/admin/home', true],
+    ['/admin/series/2', true],
+    ['/admin/photos/2', true],
+    ['/admin/preview/home/nothing', true],
+    ['/admin/preview/home/secret', false],
+    ['/admin/files/secret/480.webp', true],
+  ])('is not %s', async (path, isSigned) => {
+    const { policy, options } = await headers(path, isSigned);
+
+    expect(policy).not.toContain("frame-ancestors 'self'");
+    expect(options).toBe('DENY');
+  });
+
+  it.each([
+    '/',
+    '/admin',
+    '/admin/home',
+    '/admin/series/new',
+    '/admin/photos/2',
+    '/admin/preview/home/secret',
+  ])('%s frames nothing', async (path) => {
+    expect((await headers(path)).policy).not.toContain('frame-src');
+  });
+
+  it('is framed by the editor, also when it refuses a form', async () => {
+    expect((await headers('/admin/series/2')).policy).toContain("frame-src 'self'");
+
+    const refused = await exports.default.fetch('https://example.com/admin/series/2/details', {
+      method: 'POST',
+      headers: {
+        'Cf-Access-Jwt-Assertion': token,
+        Origin: 'https://example.com',
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: 'title_es=',
+    });
+
+    expect(refused.status).toBe(422);
+    expect(refused.headers.get('Content-Security-Policy')).toContain("frame-src 'self'");
+  });
+});

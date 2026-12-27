@@ -56,16 +56,19 @@ export function addPreviewPages(admin: Admin, services: PreviewServices): void {
     theme: new Theme(),
     addresses: addressesOf(found.slug),
     contact: contactOf(await settings.read()),
-    preview: {
-      css: assets.previewCss,
-      bar: (
-        <aside class="preview-bar" lang="en">
-          <strong>{WORDS.preview.heading}</strong>
-          {found.photos.length === 0 && <span>{WORDS.preview.noPhotos}</span>}
-          <a href={`/admin/series/${found.id}`}>{WORDS.preview.back}</a>
-        </aside>
-      ),
-    },
+    // Inside the editor the page is shown as it will be, with nothing of the preview over it.
+    ...(c.req.query('framed') === undefined && { preview: bar(found) }),
+  });
+
+  const bar = (found: StoredSeries) => ({
+    css: assets.previewCss,
+    bar: (
+      <aside class="preview-bar" lang="en">
+        <strong>{WORDS.preview.heading}</strong>
+        {found.photos.length === 0 && <span>{WORDS.preview.noPhotos}</span>}
+        <a href={`/admin/series/${found.id}`}>{WORDS.preview.back}</a>
+      </aside>
+    ),
   });
 
   for (const language of LANGUAGES) {

@@ -11,6 +11,7 @@ function refresher(): () => Promise<void> {
       const now = fresh.querySelector(`[data-refresh="${part.dataset.refresh ?? ''}"]`);
       if (now) part.replaceWith(document.adoptNode(now));
     }
+    document.dispatchEvent(new Event('refreshed'));
     // The colours are looked at again, with the photos there now are.
     for (const form of document.querySelectorAll('[data-look]')) {
       form.dispatchEvent(new Event('input'));

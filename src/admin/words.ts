@@ -249,6 +249,7 @@ export const WORDS = {
     warnings: 'Worth a look first',
     none: 'Nothing left to check.',
     preview: 'Preview',
+    homePreview: (title: string) => `The home page, opening with ${title}`,
     previews: {
       home: 'Home page, Spanish',
       series: 'Series page, Spanish',

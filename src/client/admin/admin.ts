@@ -4,6 +4,7 @@
  */
 import { addPeople } from './credits';
 import { focusPicker } from './focus';
+import { fitPreview } from './frame';
 import { liveLooks } from './look';
 import { sendOnce } from './once';
 import { ownLook } from './own-look';
@@ -20,3 +21,4 @@ focusPicker();
 dragToOrder();
 addPeople();
 sendOnce();
+fitPreview();

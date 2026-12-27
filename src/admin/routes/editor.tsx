@@ -18,6 +18,7 @@ export function editorAnswers({ series, people, assets }: EditorServices) {
   const find = (c: AdminContext) => series.findById(Number(c.req.param('id')));
 
   const render = async (c: AdminContext, found: StoredSeries, refused?: EditorState['refused']) => {
+    c.set('framesPreview', true);
     const names = (await people.list()).map(({ name }) => name);
     const state = {
       series: found,

@@ -4,9 +4,9 @@
  */
 import { Hono, type Handler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import type { SecureHeadersVariables } from 'hono/secure-headers';
 import { filePolicy, securityHeaders } from '../web/security-headers';
 import { withoutTrailingSlash } from '../web/trailing-slash';
+import { framing } from './framing';
 import { sameOrigin, signedIn, unlisted, type Verify } from './guard';
 import { show } from './respond';
 import { addHomePages, type HomeServices } from './routes/home';
@@ -17,7 +17,7 @@ import { addPreviewPages, type PreviewServices } from './routes/preview';
 import { addSeriesPages, type SeriesServices } from './routes/series';
 import { addTextPages, type TextServices } from './routes/texts';
 import { addUploads, type UploadServices } from './routes/uploads';
-import type { AdminAssets, AdminContext } from './view';
+import type { AdminAssets, AdminContext, AdminEnv } from './view';
 import { WORDS } from './words';
 
 /** What the admin needs from the outside world. */
@@ -44,7 +44,7 @@ export interface AdminServices
   readonly store: SeriesServices['store'] & UploadServices['store'];
 }
 
-export type Admin = Hono<{ Variables: SecureHeadersVariables }>;
+export type Admin = Hono<AdminEnv>;
 
 /** The addresses of what the script sends: the steps of an upload, and a look it read. */
 const SCRIPTED =
@@ -54,6 +54,7 @@ export function createAdmin(services: AdminServices): Admin {
   const admin: Admin = new Hono();
   admin.use(unlisted);
   admin.use(filePolicy);
+  admin.use(framing);
   admin.use(securityHeaders);
   admin.use(signedIn(services.verify));
   admin.use(sameOrigin);

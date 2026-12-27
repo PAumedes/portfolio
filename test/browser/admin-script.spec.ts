@@ -622,3 +622,49 @@ test.describe('a series that gets its first photos', () => {
     problems.splice(0);
   });
 });
+
+test.describe('the home page inside the editor', () => {
+  for (const [device, viewport, width, height] of [
+    ['a laptop', { width: 1440, height: 900 }, 1280, 800],
+    ['a small laptop', { width: 1280, height: 680 }, 1280, 800],
+    ['a tablet', { width: 820, height: 1180 }, 1280, 800],
+    ['a phone', PHONE, 390, 844],
+  ] as const) {
+    test(`is shaped for ${device}, scaled to fit, and out of the way`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await seriesWithPhoto(page, `Framed for ${device}`);
+      const frame = page.locator('#publish iframe');
+
+      await frame.scrollIntoViewIfNeeded();
+      const inside = page.frameLocator('#publish iframe');
+      await expect(inside.locator('.scene.current')).toBeVisible();
+      await expect(inside.locator('.scene.current h2')).toHaveText(`Framed for ${device}`);
+      expect(await inside.locator('html').evaluate(() => [innerWidth, innerHeight])).toEqual([
+        width,
+        height,
+      ]);
+
+      // All of it shows, within its column, and no wider than the page.
+      const [shown, box, column] = await Promise.all([
+        frame.boundingBox(),
+        page.locator('#publish .home-preview .screen').boundingBox(),
+        page.locator('#publish').boundingBox(),
+      ]);
+      expect(shown?.width).toBeCloseTo(box?.width ?? 0, -1);
+      expect(shown?.height).toBeCloseTo(box?.height ?? 0, -1);
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(
+        (column?.x ?? 0) + (column?.width ?? 0) + 1,
+      );
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        viewport.width,
+      );
+
+      // The keyboard goes past it: from the last preview link to what follows.
+      await page.getByRole('link', { name: 'Series page, English' }).focus();
+      for (let press = 0; press < 3; press++) {
+        await page.keyboard.press('Tab');
+        expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('IFRAME');
+      }
+    });
+  }
+});

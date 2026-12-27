@@ -39,6 +39,20 @@ export function PublishSection({ state }: SectionProps) {
         )}
       </div>
       <h3>{words.preview}</h3>
+      <div data-refresh="home-preview">
+        {series.photos.length > 0 && (
+          <div class="home-preview">
+            <div class="screen">
+              <iframe
+                src={`${previewUrl('es', 'home', series.slug)}?framed`}
+                title={words.homePreview(series.title.en)}
+                loading="lazy"
+                tabindex={-1}
+              ></iframe>
+            </div>
+          </div>
+        )}
+      </div>
       <ul class="previews">
         {LANGUAGES.map((language) => (
           <>
