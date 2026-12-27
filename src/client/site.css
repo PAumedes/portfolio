@@ -836,28 +836,46 @@ img.failed {
 }
 
 /*
- * With no photo beside it the title block is only as high as what it holds, the credits beside
- * the title, so that the first screen is mostly the photo below.
+ * With no photo beside it the title block is only as high as what it holds, so that the first
+ * screen is mostly the photo below. The title is never small, however large the text is set.
  */
+.series-head:not(.has-lead) .series-name {
+  container-type: inline-size;
+}
+
+.series-head:not(.has-lead) .display {
+  font-size: max(2.5rem, min(132px, calc(100cqw / (var(--longest, 8) * 0.55))));
+}
+
 @media (--roomy) {
   .series-head:not(.has-lead) .series-title {
     gap: 12px;
   }
 
+  /* The credits stand beside the title where each has 28rem, and under it elsewhere. */
   .series-head:not(.has-lead) .series-title > div {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
     align-items: end;
     gap: 32px;
     margin-bottom: 32px;
   }
 
   .series-head:not(.has-lead) .display {
-    font-size: min(132px, 15vh, calc((100cqw - 20rem - 32px) / (var(--longest, 8) * 0.55)));
+    font-size: max(2.5rem, min(132px, 15vh, calc(100cqw / (var(--longest, 8) * 0.55))));
   }
 
   .series-head:not(.has-lead) .credits {
+    grid-template-columns: max-content minmax(0, 1fr);
     margin-top: 0;
+  }
+
+  /* Two columns of credits, so that long ones are half as high. */
+  @container (width >= 36rem) {
+    .series-head:not(.has-lead) .credits {
+      grid-template-columns: repeat(2, max-content minmax(0, 1fr));
+      align-content: end;
+    }
   }
 }
 

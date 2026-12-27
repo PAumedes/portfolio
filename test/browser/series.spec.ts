@@ -125,4 +125,61 @@ test.describe('a series that opens with a landscape', () => {
       expect((await firstScreen(page)).top).toBeLessThan(height * 0.85);
     });
   }
+
+  /** The size of the title in root ems, and whether it and the credits are within the page. */
+  const titleAt = (page: Page, root: number) =>
+    page.evaluate((size) => {
+      document.documentElement.style.fontSize = `${String(size)}px`;
+      const title = document.querySelector('h1');
+      if (!title) throw new Error('No title');
+      const page = document.documentElement;
+      return {
+        rems: parseFloat(getComputedStyle(title).fontSize) / size,
+        overflow: page.scrollWidth - page.clientWidth,
+      };
+    }, root);
+
+  // With the last three, what is left of a screen zoomed to twice its size.
+  for (const [width, height] of [
+    [1440, 900],
+    [1280, 680],
+    [820, 1180],
+    [640, 400],
+    [640, 340],
+    [720, 450],
+    [410, 590],
+  ] as const) {
+    test(`at ${width}x${height}, the title keeps its size with large text`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto('/series/lila');
+
+      for (const root of [16, 24, 32]) {
+        const { rems, overflow } = await titleAt(page, root);
+
+        expect(rems, `${String(root)} px text`).toBeGreaterThanOrEqual(2.5);
+        expect(overflow, `${String(root)} px text`).toBeLessThanOrEqual(0);
+      }
+    });
+  }
+
+  test('long credits leave the photo on the first screen of a small laptop', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 680 });
+    await page.goto('/series/lila');
+    await page.locator('.credits').evaluate((list) => {
+      const roles = ['Model', 'Agency', 'Makeup', 'Hair', 'Styling', 'Retouch', 'Publication'];
+      list.replaceChildren(
+        ...roles.flatMap((role) => {
+          const [term, names] = [document.createElement('dt'), document.createElement('dd')];
+          term.textContent = role;
+          names.textContent = `Invented ${role} One, Invented ${role} Two`;
+          return [term, names];
+        }),
+      );
+    });
+
+    const { top, part } = await firstScreen(page);
+
+    expect(top).toBeLessThan(680 * 0.6);
+    expect(part).toBeGreaterThanOrEqual(0.4);
+  });
 });
