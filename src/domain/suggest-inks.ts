@@ -1,5 +1,5 @@
 /** Inks from the colours inside a photo, made dark or light enough to be read on a paper. */
-import type { Colour } from './colour';
+import { relativeLuminance, type Colour } from './colour';
 import { legibility, type Paper } from './paper';
 import { colourOf, distance, pixelsIn, type Pixels, type Rgb } from './pixels';
 
@@ -12,6 +12,10 @@ const PLAIN_INKS: readonly Rgb[] = [
 const COLOURED_INKS = 5;
 /** Inks closer than this look like one. */
 const DISTINCT = 48;
+/** Under this luminance a paper is as good as black, and its inks are light ones. */
+const BLACK_PAPER = 0.03;
+/** What an ink reads at on black, which near the bare minimum would be a dim one. */
+const LIGHT_INK = 11;
 /** A colour of fewer pixels than this share is a speck. */
 const SPECK = 0.002;
 
@@ -46,7 +50,11 @@ const speaks = (colour: Rgb) =>
   chroma(colour) >= 0.25 || Math.max(...colour) < 60 || Math.min(...colour) > 200;
 
 export function inksFor(pixels: Pixels, paper: Paper): Colour[] {
-  const readable = (colour: Rgb) => !legibility(colourOf(colour), paper).warning;
+  const black = paper.stops.every(({ colour }) => relativeLuminance(colour) < BLACK_PAPER);
+  const readable = (colour: Rgb) => {
+    const { worstContrast, warning } = legibility(colourOf(colour), paper);
+    return black ? worstContrast >= LIGHT_INK : !warning;
+  };
   const plain = PLAIN_INKS.find(readable);
   const candidates = coloursInside(pixels)
     .filter(({ colour, share }) => share >= SPECK && speaks(colour))

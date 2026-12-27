@@ -26,6 +26,12 @@ const WHOLE = 0.8;
 const JUMP = 40;
 /** What a gradient may change for each band hidden between two that are seen. */
 const DRIFT = 20;
+/** A colour with no channel above this is as good as black. */
+const BLACK = 32;
+/** With this share of the pieces of the edges black, the backdrop is black. */
+const MOSTLY = 0.5;
+/** Further than this from a black backdrop, a colour at its edge is of what stands before it. */
+const NOT_ITS_SHADE = 60;
 
 interface Piece {
   readonly colour: Rgb;
@@ -172,8 +178,24 @@ function backdropOf(edges: Edges): { bands: Rgb[]; busy: boolean } {
   return { bands: smoothed(bands), busy };
 }
 
+/**
+ * The black of a black backdrop that hair, shoulders or skin reach into, coming out of the dark
+ * so gently that band by band they would pass for a gradient. Null where the edges are not so.
+ */
+function blackBehind(edges: Edges): Rgb | null {
+  const pieces = edges.flat();
+  const black = pieces.filter((piece) => isBackdrop(piece) && Math.max(...piece.colour) <= BLACK);
+  if (black.length < pieces.length * MOSTLY) return null;
+  const colour = median(black.map((piece) => piece.colour));
+  const lit = pieces.some((piece) => distance(piece.colour, colour) > NOT_ITS_SHADE);
+  return lit ? colour : null;
+}
+
 export function paperOfEdges(pixels: Pixels): { paper: Paper; busy: boolean } {
-  const { bands, busy } = backdropOf(edgesOf(pixels));
+  const edges = edgesOf(pixels);
+  const black = blackBehind(edges);
+  if (black) return { paper: flatPaper(colourOf(black)), busy: false };
+  const { bands, busy } = backdropOf(edges);
   const whole = median(bands);
   // Edges that are no backdrop make no gradient worth having: busy places take a flat paper.
   if (busy || bands.every((band) => distance(band, whole) <= FLAT)) {

@@ -223,3 +223,54 @@ describe('the inks suggested', () => {
     expect(found.inks).toEqual([]);
   });
 });
+
+describe('a photo on a black backdrop', () => {
+  const NIGHT: Rgb = [2, 8, 10];
+  const SKIN: Rgb = [178, 132, 112];
+  const ICE: Rgb = [150, 196, 210];
+  /** The light on skin and hair falls away to the backdrop: each row a little brighter. */
+  const lit = (from: Rgb, to: Rgb, part: number): Rgb => [
+    from[0] + (to[0] - from[0]) * part,
+    from[1] + (to[1] - from[1]) * part,
+    from[2] + (to[2] - from[2]) * part,
+  ];
+  const backdrop = (x: number, y: number) => shaken(NIGHT, Math.abs(grain(x, y)) / 2);
+  const head = (x: number, y: number): Rgb | null => {
+    if (inside(x, y, [40, 20, 85, 55])) return ICE;
+    if (inside(x, y, [45, 55, 75, 115])) return SKIN;
+    if (inside(x, y, [55, 92, 68, 98])) return [176, 74, 96];
+    return null;
+  };
+
+  /** Shoulders that fill the width under the head, coming out of the dark. */
+  const shoulders = picture((x, y) => {
+    if (y >= 120) return lit(NIGHT, SKIN, Math.min(1, (y - 120) / 30));
+    return head(x, y) ?? backdrop(x, y);
+  });
+  /** Hair down one side and a shoulder to the other edge. */
+  const hair = picture((x, y) => {
+    if (y >= 60 && x < 30) return [62, 36, 26];
+    if (y >= 135 && x >= 60) return SKIN;
+    return head(x, y) ?? backdrop(x, y);
+  });
+
+  it.each([
+    ['shoulders', shoulders],
+    ['hair and a shoulder', hair],
+  ])('takes a near black paper, not brown, under %s', (_what, photo) => {
+    const { paper, busy } = suggestLook(photo);
+
+    expect(busy).toBe(false);
+    for (const { colour } of paper.stops) expect(near(colour, NIGHT, 12), colour).toBe(true);
+  });
+
+  it('offers first a light ink with a colour of the photo', () => {
+    const found = suggestLook(shoulders);
+    const [first] = found.inks;
+
+    expectGoodInks(found);
+    expect(relativeLuminance(first as Colour)).toBeGreaterThan(0.45);
+    const [r, g, b] = channels(first as Colour);
+    expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeGreaterThan(30);
+  });
+});
