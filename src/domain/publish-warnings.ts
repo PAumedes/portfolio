@@ -2,11 +2,13 @@
 import { legibility, type Paper } from './paper';
 import type { Colour } from './colour';
 import { openingPhotos } from './opening';
+import { hasNeutralColours } from './own-look';
 import { isLandscape, type Photo } from './photo';
 import type { Layout } from './series';
 
 export type PublishWarning =
   | 'noPhotos'
+  | 'neutralColours'
   | 'coverNeedsLandscape'
   | 'pairNeedsTwo'
   | 'pairNeedsVerticals'
@@ -33,6 +35,8 @@ export function publishWarnings(series: Candidate): PublishWarning[] {
   const { layout, paper, ink, photos } = series;
   const found: PublishWarning[] = photos.length === 0 ? ['noPhotos'] : [];
   if (photos.length > 0) {
+    // First, as it is what the whole page looks like.
+    if (hasNeutralColours(series)) found.push('neutralColours');
     const layoutLacks = lacking(layout, photos);
     if (layoutLacks) found.push(layoutLacks);
     if (photos.every(isLandscape)) found.push('noVertical');

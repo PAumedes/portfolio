@@ -24,6 +24,7 @@ export function PublishSection({ state }: SectionProps) {
               {warnings.map((warning) => (
                 <li>
                   {words.warning[warning]}
+                  {warning === 'neutralColours' && <TakeColours series={series.id} />}
                   {warning === 'notOnHome' && (
                     <>
                       {' '}
@@ -38,6 +39,7 @@ export function PublishSection({ state }: SectionProps) {
           <p>{words.none}</p>
         )}
       </div>
+      <p class="saved" aria-live="polite" data-colours-said></p>
       <h3>{words.preview}</h3>
       <div data-refresh="home-preview">
         {series.photos.length > 0 && (
@@ -82,5 +84,17 @@ export function PublishSection({ state }: SectionProps) {
         <Problem form={form} name="publish" />
       </form>
     </section>
+  );
+}
+
+/** The way out of a white page: a button, which needs the script, and the section of the look. */
+function TakeColours({ series }: { series: number }) {
+  return (
+    <span class="take-colours">
+      <button type="button" data-take-colours={`/admin/series/${series}/look/colours`} hidden>
+        {WORDS.ownLook.take}
+      </button>
+      <a href="#look">{WORDS.ownLook.look}</a>
+    </span>
   );
 }

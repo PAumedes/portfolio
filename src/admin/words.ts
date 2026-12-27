@@ -242,6 +242,10 @@ export const WORDS = {
   },
   ownLook: {
     taken: 'Colours taken from your photo. Change them if you like.',
+    take: 'Use the colours of my photo',
+    look: 'Look',
+    notTaken:
+      'The colours could not be taken from your photo, so nothing was changed. Choose them in Look.',
     failed:
       'Your photos are saved. The colours could not be taken from them, so nothing was changed. Press Suggest colours to choose them.',
   },
@@ -263,6 +267,8 @@ export const WORDS = {
     unpublishHint: 'Unpublishing takes the series off the site. Nothing is deleted.',
     warning: {
       noPhotos: 'There are no photos yet. A series needs one to be published.',
+      neutralColours:
+        'The paper is still white and the ink near black: the colours were not taken from your photos.',
       coverNeedsLandscape: 'Cover is made for a landscape photo, and it opens with a vertical one.',
       pairNeedsTwo: 'Pair needs two vertical photos. With one it shows as Single.',
       pairNeedsVerticals: 'Pair is made for two vertical photos, and it opens with a landscape.',

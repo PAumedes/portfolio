@@ -946,3 +946,22 @@ main.photo {
     --screen-height: 844px;
   }
 }
+
+/* Under the words of a warning, its ways out. The button shows once the script can press it. */
+.take-colours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
+  margin: 0.5rem 0;
+}
+
+.take-colours button[hidden] {
+  display: none;
+}
+
+.take-colours a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

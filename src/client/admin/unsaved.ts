@@ -4,8 +4,20 @@ import { fieldsOf } from './dom';
 /** What a form would send that would be lost, to tell whether it has changed. */
 const contents = (form: HTMLFormElement): string => {
   const fields = fieldsOf(form);
-  return form.matches('[data-credits]') ? namedRows(fields) : fields.toString();
+  if (form.matches('[data-credits]')) return namedRows(fields);
+  // By name, so that a field taken into use does not count by where it is.
+  fields.sort();
+  return fields.toString();
 };
+
+/** `loaded` with the fields of these names as the form has them now. */
+function withSaved(loaded: string, form: HTMLFormElement, names: RegExp): string {
+  const kept = [...new URLSearchParams(loaded)].filter(([name]) => !names.test(name));
+  const saved = [...fieldsOf(form)].filter(([name]) => names.test(name));
+  const fields = new URLSearchParams([...kept, ...saved]);
+  fields.sort();
+  return fields.toString();
+}
 
 /** The rows of credits that have a name: an empty one is nothing, whatever its role says. */
 function namedRows(fields: URLSearchParams): string {
@@ -21,8 +33,8 @@ const refused = (form: HTMLFormElement) =>
 export interface Forms {
   /** Whether leaving would lose something of this form. */
   unsaved(form: HTMLFormElement): boolean;
-  /** What the form holds now is what is stored: the script saved it. */
-  saved(form: HTMLFormElement): void;
+  /** What the form holds now in the fields of these names is stored: the script saved it. */
+  saved(form: HTMLFormElement, names: RegExp): void;
 }
 
 /** `busy` says whether something is still under way. */
@@ -43,8 +55,8 @@ export function guardUnsaved(busy: () => boolean): Forms {
   });
   return {
     unsaved,
-    saved: (form) => {
-      loaded.set(form, contents(form));
+    saved: (form, names) => {
+      loaded.set(form, withSaved(loaded.get(form) ?? '', form, names));
     },
   };
 }

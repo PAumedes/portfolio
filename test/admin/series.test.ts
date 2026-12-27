@@ -14,6 +14,7 @@ import {
   valuesOf,
 } from '../support/admin-client';
 import { person, photo, series } from '../support/builders';
+import { NEUTRAL } from '../../src/domain/own-look';
 import { freshDatabase } from '../support/database';
 import { valueOf } from '../support/result';
 
@@ -621,6 +622,22 @@ describe('publishing', () => {
 
     const box = tags(body, 'input').find((tag) => attribute(tag, 'name') === 'home');
     expect(box).not.toContain('checked');
+  });
+
+  it('warns first that the colours are those of a new series, with the ways to change', async () => {
+    await all().update(id, series('Lilac', NEUTRAL));
+    await addPhoto(id, 'one');
+
+    const body = await section();
+    const first = body.slice(body.indexOf('<li>'), body.indexOf('</li>'));
+    const [button = ''] = tags(first, 'button');
+
+    expect(textOf(first)).toContain('still white');
+    expect(textOf(first)).toContain('Use the colours of my photo');
+    // It needs the script, which shows it.
+    expect(button).toContain('hidden');
+    expect(attribute(button, 'data-take-colours')).toBe(`/admin/series/${id}/look/colours`);
+    expect(tags(first, 'a').map((tag) => attribute(tag, 'href'))).toEqual(['#look']);
   });
 
   it('links to the previews', async () => {

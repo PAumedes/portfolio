@@ -139,13 +139,15 @@ function swatches(
 /** Fills the form of the look, and has what shows it look again. */
 export function showLook(
   form: HTMLFormElement,
-  { paper, ink, layout }: { paper: Paper; ink: Colour; layout: string },
+  { paper, ink, layout }: { paper: Paper; ink: Colour; layout?: string },
 ): void {
   const fieldset = form.querySelector('[data-paper]');
   if (fieldset) setPaper(fieldset, paper);
   const field = form.querySelector<HTMLInputElement>('input[name="ink"]');
   if (field) field.value = ink;
-  const radio = form.querySelector<HTMLInputElement>(`input[name="layout"][value="${layout}"]`);
+  // Without a layout the one chosen stays.
+  const radio =
+    layout && form.querySelector<HTMLInputElement>(`input[name="layout"][value="${layout}"]`);
   if (radio) radio.checked = true;
   form.dispatchEvent(new Event('input', { bubbles: true }));
 }

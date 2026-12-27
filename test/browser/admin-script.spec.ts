@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 
 import { ADMIN } from './admin-server';
-import { newSeries, picture, seriesWithPhoto } from './admin-pages';
+import { newSeries, picture, seriesWithPhoto, upload } from './admin-pages';
 import sharp from 'sharp';
 import { expect, PHONE, test } from './fixtures';
 
@@ -667,4 +667,56 @@ test.describe('the home page inside the editor', () => {
       }
     });
   }
+});
+
+test.describe('a series still on white', () => {
+  const warning = (page: Page) => page.locator('#publish li', { hasText: 'still white' });
+  const button = (page: Page) => page.getByRole('button', { name: 'Use the colours of my photo' });
+
+  test('takes the colours of its photo from the warning, and saves them', async ({ page }) => {
+    await seriesWithPhoto(page, 'Still white', await picture(600, 900, '#02080a'));
+    const asked = leaving(page);
+    const look = page.locator('#look');
+    await look.locator('[value="framed"]').check();
+
+    await button(page).click();
+
+    await expect(warning(page)).toHaveCount(0);
+    await expect(page.locator('#publish [data-colours-said]')).toContainText('Colours taken');
+    await expect(look.locator('[name="colour0"]')).not.toHaveValue('#ffffff');
+    // The layout being chosen is neither saved nor lost.
+    await expect(look.locator('[value="framed"]')).toBeChecked();
+    await page.getByRole('link', { name: 'People', exact: true }).click();
+    await expect.poll(() => asked).toEqual(['beforeunload']);
+    await look.locator('[value="single"]').check();
+    await page.reload();
+    expect(asked).toHaveLength(1);
+    await expect(look.locator('[name="colour0"]')).not.toHaveValue('#ffffff');
+    await expect(warning(page)).toHaveCount(0);
+  });
+
+  test('says when they could not be taken', async ({ page, problems }) => {
+    await seriesWithPhoto(page, 'White and failing');
+    await page.route('**/look/colours', (route) => route.abort());
+
+    await button(page).click();
+
+    await expect(page.locator('#publish [data-colours-said]')).toContainText('nothing was changed');
+    await expect(warning(page)).toHaveCount(1);
+    // The browser reports the aborted request itself.
+    problems.splice(0);
+  });
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('leads to Look, with no button that could not work', async ({ page }) => {
+      const id = await newSeries(page, 'White without script');
+      await upload(page, id, await picture(600, 900, '#f4d9e8'));
+      await page.reload();
+
+      await expect(warning(page).getByRole('link', { name: 'Look' })).toBeVisible();
+      await expect(button(page)).toBeHidden();
+    });
+  });
 });

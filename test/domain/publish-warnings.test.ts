@@ -8,7 +8,7 @@ const wide = (name: string) => photo(name, { width: 3, height: 2 });
 
 const ready: Candidate = {
   layout: 'single',
-  paper: flatPaper(colour('#ffffff')),
+  paper: flatPaper(colour('#fde9fb')),
   ink: colour('#14110f'),
   homePosition: 0,
   published: false,
@@ -39,6 +39,14 @@ describe('publishWarnings', () => {
 
   it('says that phones will show a landscape when there is no vertical', () => {
     expect(warnings({ layout: 'cover', photos: [wide('a')] })).toEqual(['noVertical']);
+  });
+
+  it('says first of all that the colours are still those of a new series', () => {
+    const fresh = { paper: flatPaper(colour('#ffffff')), credits: [] };
+
+    expect(warnings(fresh)).toEqual(['neutralColours', 'noCredits']);
+    expect(warnings({ ...fresh, ink: colour('#000000') })).toEqual(['noCredits']);
+    expect(warnings({ ...fresh, photos: [] })).toEqual(['noPhotos', 'noCredits']);
   });
 
   it('says the ink is hard to read, on the series or on the paper of a photo', () => {
