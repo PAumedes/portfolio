@@ -38,8 +38,6 @@ export interface HomeShot {
   /** The layout of its scene, and the photos that share the stage there. */
   readonly layout: Layout;
   readonly opening: readonly Shape[];
-  /** The scene the page opens with, which leaves room for the large name. */
-  readonly first: boolean;
 }
 
 export function homeSizes(shot: HomeShot): string {
@@ -61,22 +59,18 @@ function uprightLength(height: string, ratio: number): string {
   return `max(${boxWidth}, ${boxHeight})`;
 }
 
-function wideLength(stage: string, { photo, layout, opening, first }: HomeShot): string {
+function wideLength(stage: string, { photo, layout, opening }: HomeShot): string {
   const ratio = ratioOf(photo);
   switch (layout) {
     case 'cover':
       return `max(100vw, (${stage}) * ${times(ratio)})`;
     case 'single':
       return `calc((${stage}) * ${times(ratio)})`;
-    case 'pair': {
-      // Above a pair that opens the page there is the large name.
-      const height = first ? `${stage} - 7vw - 56px` : stage;
-      return `min(50vw, (${height}) * ${times(ratio / IN_SIGHT)})`;
-    }
+    case 'pair':
+      return `min(50vw, (${stage}) * ${times(ratio / IN_SIGHT)})`;
     case 'framed': {
       const ratios = opening.reduce((sum, one) => sum + ratioOf(one), 0);
-      const room = first ? 60 : 76;
-      return `min((${stage}) * ${times(0.88 * ratio)}, ${room}vw * ${times(ratio / ratios)})`;
+      return `min((${stage}) * ${times(0.88 * ratio)}, 76vw * ${times(ratio / ratios)})`;
     }
   }
 }

@@ -229,23 +229,6 @@ img.failed {
   opacity: 0;
 }
 
-.masthead {
-  position: absolute;
-  z-index: 1;
-  top: 34px;
-  left: 40px;
-  margin: 0;
-  font-weight: 500;
-  line-height: 0.86;
-  letter-spacing: -0.06em;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.multiply {
-  mix-blend-mode: multiply;
-}
-
 .bar {
   position: absolute;
   z-index: 4;
@@ -316,10 +299,6 @@ img.failed {
   justify-content: space-between;
 }
 
-.bare .masthead {
-  font-size: min(16vw, 220px);
-}
-
 @media (--roomy) {
   /* The menu is only a wrapper here. */
   .menu,
@@ -357,7 +336,6 @@ img.failed {
     display: none;
   }
 
-  .first .caption h2,
   .layout-cover .caption h2,
   .layout-pair .caption h2 {
     position: absolute;
@@ -379,7 +357,7 @@ img.failed {
 
   .photos {
     position: absolute;
-    inset: var(--over, 0px) 0 var(--bar);
+    inset: 0 0 var(--bar);
     align-items: flex-end;
   }
 
@@ -432,42 +410,6 @@ img.failed {
     height: min(88cqh, var(--room, 76cqw) / var(--ratios));
     object-fit: contain;
     object-position: bottom;
-  }
-
-  /* The large name of an opening without a cover: a column of paper for it beside the photos. */
-  .first.layout-single .photos,
-  .first.layout-framed .photos {
-    padding-left: 40%;
-  }
-
-  .first.layout-framed {
-    --room: 100cqw;
-  }
-
-  .first .masthead {
-    font-size: calc((40vw - 56px) / 3.9);
-  }
-
-  .first.layout-cover .masthead {
-    top: 48px;
-    font-size: 10.4vw;
-  }
-
-  .first.layout-cover .masthead-right {
-    left: 55.5%;
-  }
-
-  /* A pair reaches both sides, so the paper for the name is above it. */
-  .first.layout-pair .masthead {
-    font-size: 7vw;
-  }
-
-  .first.layout-pair .masthead br {
-    display: none;
-  }
-
-  .first.layout-pair {
-    --over: calc(7vw + 56px);
   }
 }
 
@@ -560,7 +502,7 @@ img.failed {
   }
 }
 
-/* A tablet held upright: the large name is the band of the first paper. */
+/* A tablet held upright. */
 @media (--tablet) {
   /* Room for the descenders of a large title above the photo. */
   .caption {
@@ -569,25 +511,6 @@ img.failed {
 
   .caption h2 {
     font-size: min(132px, 13cqh, calc(100cqw / (var(--longest, 8) * 0.55)));
-  }
-
-  .first .caption {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .scene .masthead {
-    position: static;
-    order: -1;
-    padding: 20px 28px 28px;
-    font-size: 11vw;
-  }
-
-  .scene .masthead br {
-    display: none;
   }
 }
 
@@ -660,21 +583,6 @@ img.failed {
     margin: 6px 0 0;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 5;
-  }
-
-  .masthead {
-    display: none;
-  }
-
-  /* With no series there is no header over a photo, so the large name stays. */
-  .bare .masthead {
-    display: block;
-    top: 36px;
-    left: 18px;
-  }
-
-  .bare .masthead br {
-    display: inline;
   }
 
   .bar {
@@ -751,29 +659,6 @@ img.failed {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   grid-auto-flow: dense;
   line-height: 1.35;
-}
-
-.wall-head {
-  display: flex;
-  grid-column: span 3;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 32px;
-  padding: 8px 20px 18px;
-}
-
-.wall-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 32px;
-}
-
-.wall-head h1 {
-  margin-left: -0.04em;
-  font-size: 12.6vw;
-  line-height: 0.86;
-  letter-spacing: -0.06em;
 }
 
 .tile {
@@ -869,10 +754,6 @@ img.failed {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .wall-head h1 {
-    font-size: 17vw;
-  }
-
   .tile b {
     font-size: 34px;
   }
@@ -881,21 +762,6 @@ img.failed {
 @media (max-width: 600px) {
   .wall {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .wall-head {
-    grid-column: span 2;
-    gap: 40px;
-    padding: 4px 8px 18px 18px;
-  }
-
-  .wall-nav {
-    justify-content: space-between;
-    column-gap: 12px;
-  }
-
-  .wall-head h1 {
-    font-size: 22.5vw;
   }
 
   .tile {
@@ -945,14 +811,14 @@ img.failed {
 
 /* The title stays while the photo scrolls, where the screen is tall enough to hold it. */
 @media (--roomy) and (min-height: 40rem) and (min-aspect-ratio: 1/1) {
-  .series-title {
+  .has-lead .series-title {
     position: sticky;
     top: 0;
     align-self: start;
     min-height: 100svh;
   }
 
-  .series-title .display {
+  .has-lead .series-title .display {
     font-size: min(13vw, 188px, 16vh, calc(100cqw / (var(--longest, 8) * 0.55)));
   }
 }
@@ -967,6 +833,50 @@ img.failed {
 .credits dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+/*
+ * With no photo beside it the title block is only as high as what it holds, so that the first
+ * screen is mostly the photo below. The title is never small, however large the text is set.
+ */
+.series-head:not(.has-lead) .series-name {
+  container-type: inline-size;
+}
+
+.series-head:not(.has-lead) .display {
+  font-size: max(2.5rem, min(132px, calc(100cqw / (var(--longest, 8) * 0.55))));
+}
+
+@media (--roomy) {
+  .series-head:not(.has-lead) .series-title {
+    gap: 12px;
+  }
+
+  /* The credits stand beside the title where each has 28rem, and under it elsewhere. */
+  .series-head:not(.has-lead) .series-title > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+    align-items: end;
+    gap: 32px;
+    margin-bottom: 32px;
+  }
+
+  .series-head:not(.has-lead) .display {
+    font-size: max(2.5rem, min(132px, 15vh, calc(100cqw / (var(--longest, 8) * 0.55))));
+  }
+
+  .series-head:not(.has-lead) .credits {
+    grid-template-columns: max-content minmax(0, 1fr);
+    margin-top: 0;
+  }
+
+  /* Two columns of credits, so that long ones are half as high. */
+  @container (width >= 36rem) {
+    .series-head:not(.has-lead) .credits {
+      grid-template-columns: repeat(2, max-content minmax(0, 1fr));
+      align-content: end;
+    }
+  }
 }
 
 .lead {
@@ -1102,8 +1012,19 @@ img.failed {
   margin-top: 32px;
 }
 
+/* The text is the page: it is read at a comfortable large size, under no large name. */
+.about .prose p {
+  font-size: clamp(1.375rem, 2.4vw, 1.875rem);
+  line-height: 1.45;
+}
+
+.about .prose h1 + p {
+  margin-top: 0;
+}
+
 /* With nothing else written this line is the page, so it is larger. */
-.prose .tagline {
+.prose .tagline,
+.about .prose .tagline {
   font-size: 1.75rem;
   text-wrap: balance;
 }
@@ -1136,7 +1057,8 @@ img.failed {
     font-size: 19cqw;
   }
 
-  .prose .tagline {
+  .prose .tagline,
+  .about .prose .tagline {
     font-size: 1.25rem;
   }
 }

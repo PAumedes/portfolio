@@ -32,7 +32,12 @@ export interface SeriesRepository {
   listPublishedByPerson(personSlug: string): Promise<StoredSeries[]>;
   findPublishedBySlug(slug: string): Promise<StoredSeries | null>;
   create(series: Series): Promise<Result<number>>;
-  update(id: number, series: Series): Promise<Result<null>>;
+  /** Writes what is given and no other column, so that nothing saved meanwhile is undone. */
+  update(id: number, changes: Partial<Series>): Promise<Result<null>>;
+  /** The same, only while the series still has what `stillHas` names; false when it has not. */
+  updateIf(id: number, stillHas: Partial<Series>, changes: Partial<Series>): Promise<boolean>;
+  /** Gives a series that has no place on the home page the one after the last. */
+  appendToRack(id: number): Promise<void>;
   /** Returns the storage keys of the files that are now unused. */
   delete(id: number): Promise<Result<string[]>>;
   reorder(ids: readonly number[]): Promise<Result<null>>;
@@ -110,22 +115,41 @@ export function seriesRepository(db: D1Database): SeriesRepository {
              (SELECT COALESCE(MAX(position) + 1, 0) FROM series))
            RETURNING id`,
         )
-        .bind(...columnValues(series));
+        .bind(...columnsOf(series).map(([, value]) => value));
       return expecting({ 'UNIQUE constraint failed': taken(series) }, () => insertedId(insert));
     },
 
-    update(id, series) {
+    update(id, changes) {
+      const columns = columnsOf(changes);
       const update = db
-        .prepare(
-          `UPDATE series SET slug = ?, title_es = ?, title_en = ?, category = ?, publication = ?,
-             paper = ?, ink = ?, layout = ?, feather = ?, home_position = ?, published = ?,
-             updated_at = CURRENT_TIMESTAMP
-           WHERE id = ? RETURNING id`,
-        )
-        .bind(...columnValues(series), id);
-      return expecting({ 'UNIQUE constraint failed': taken(series) }, () =>
+        .prepare(`${updateSeries(columns)} WHERE id = ? RETURNING id`)
+        .bind(...columns.map(([, value]) => value), id);
+      const message = `There is already a series at "${changes.slug ?? ''}"`;
+      return expecting({ 'UNIQUE constraint failed': message }, () =>
         changingOne(update, noSeries(id)),
       );
+    },
+
+    async updateIf(id, stillHas, changes) {
+      const columns = columnsOf(changes);
+      const held = columnsOf(stillHas);
+      // `IS` also holds between two nulls.
+      const where = ['id = ?', ...held.map(([column]) => `${column} IS ?`)].join(' AND ');
+      const update = db
+        .prepare(`${updateSeries(columns)} WHERE ${where} RETURNING id`)
+        .bind(...columns.map(([, value]) => value), id, ...held.map(([, value]) => value));
+      return (await update.first()) !== null;
+    },
+
+    async appendToRack(id) {
+      await db
+        .prepare(
+          `UPDATE series SET home_position =
+             (SELECT COALESCE(MAX(home_position) + 1, 0) FROM series)
+           WHERE id = ? AND home_position IS NULL`,
+        )
+        .bind(id)
+        .run();
     },
 
     async delete(id) {
@@ -178,22 +202,30 @@ export function seriesRepository(db: D1Database): SeriesRepository {
   };
 }
 
-/** The values of a series in the column order shared by insert and update. */
-function columnValues(series: Series) {
-  return [
-    series.slug,
-    series.title.es,
-    series.title.en,
-    series.category,
-    series.publication,
-    serialisePaper(series.paper),
-    series.ink,
-    series.layout,
-    series.feather,
-    series.homePosition,
-    Number(series.published),
+type Value = string | number | null;
+
+/** The columns that hold what is given of a series, with their values, in the order of insert. */
+function columnsOf(series: Partial<Series>): [column: string, value: Value][] {
+  const { title, paper, published } = series;
+  const columns: [string, Value | undefined][] = [
+    ['slug', series.slug],
+    ['title_es', title?.es],
+    ['title_en', title?.en],
+    ['category', series.category],
+    ['publication', series.publication],
+    ['paper', paper && serialisePaper(paper)],
+    ['ink', series.ink],
+    ['layout', series.layout],
+    ['feather', series.feather],
+    ['home_position', series.homePosition],
+    ['published', published === undefined ? undefined : Number(published)],
   ];
+  return columns.filter((column): column is [string, Value] => column[1] !== undefined);
 }
+
+/** The column names are those of `columnsOf`, never anything typed. */
+const updateSeries = (columns: readonly [string, Value][]) =>
+  `UPDATE series SET ${columns.map(([column]) => `${column} = ?, `).join('')}updated_at = CURRENT_TIMESTAMP`;
 
 interface Selection {
   /** A condition on the series table, aliased `s`. Constant SQL; values go in `params`. */

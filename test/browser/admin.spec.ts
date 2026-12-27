@@ -1,7 +1,7 @@
 /** The admin as the owner uses it, on a phone and a desktop, with no script of its own. */
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { newSeries, picture, upload } from './admin-pages';
+import { framesLoaded, newSeries, picture, upload } from './admin-pages';
 import { ADMIN, UNSIGNED } from './admin-server';
 import { expect, PHONE, test } from './fixtures';
 
@@ -78,6 +78,10 @@ for (const [device, viewport] of [
 
       await page.getByRole('button', { name: 'Publish', exact: true }).click();
       await expect(page.locator('#publish').getByRole('status')).toHaveText('Saved');
+
+      // The box beside Publish, ticked from the start, put it on the home page.
+      await page.goto('/en/');
+      await expect(page.locator(`[data-scene="${slug}"]`)).toHaveCount(1);
 
       await page.goto(`/en/series/${slug}`);
       await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
@@ -248,6 +252,7 @@ for (const path of PAGES) {
         await page.evaluate(() => {
           for (const details of document.querySelectorAll('details')) details.open = true;
         });
+        await framesLoaded(page);
         const { violations } = await new AxeBuilder({ page }).analyze();
 
         expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.target.join(' ')}`)).toEqual(

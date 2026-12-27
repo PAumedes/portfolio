@@ -4,19 +4,20 @@
  */
 import { Hono, type Handler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import type { SecureHeadersVariables } from 'hono/secure-headers';
 import { filePolicy, securityHeaders } from '../web/security-headers';
 import { withoutTrailingSlash } from '../web/trailing-slash';
+import { framing } from './framing';
 import { sameOrigin, signedIn, unlisted, type Verify } from './guard';
 import { show } from './respond';
 import { addHomePages, type HomeServices } from './routes/home';
+import { addOwnLook, type OwnLookServices } from './routes/own-look';
 import { addPeoplePages, type PeopleServices } from './routes/people';
 import { addPhotoPages, type PhotoServices } from './routes/photos';
 import { addPreviewPages, type PreviewServices } from './routes/preview';
 import { addSeriesPages, type SeriesServices } from './routes/series';
 import { addTextPages, type TextServices } from './routes/texts';
 import { addUploads, type UploadServices } from './routes/uploads';
-import type { AdminAssets, AdminContext } from './view';
+import type { AdminAssets, AdminContext, AdminEnv } from './view';
 import { WORDS } from './words';
 
 /** What the admin needs from the outside world. */
@@ -36,28 +37,32 @@ export interface AdminServices
   readonly series: SeriesServices['series'] &
     UploadServices['series'] &
     HomeServices['series'] &
-    PreviewServices['series'];
+    PreviewServices['series'] &
+    OwnLookServices['series'];
   readonly settings: TextServices['settings'] & PreviewServices['settings'];
   readonly photos: PhotoServices['photos'] & UploadServices['photos'];
   readonly people: SeriesServices['people'] & PeopleServices['people'];
   readonly store: SeriesServices['store'] & UploadServices['store'];
 }
 
-export type Admin = Hono<{ Variables: SecureHeadersVariables }>;
+export type Admin = Hono<AdminEnv>;
 
-/** The addresses of the steps of an upload. */
-const UPLOAD = /^\/admin\/(photos\/[\w-]+\/(sizes\/\d+|discard)|series\/\d+\/photos(\/[\w-]+)?)$/;
+/** The addresses of what the script sends: the steps of an upload, and a look it read. */
+const SCRIPTED =
+  /^\/admin\/(photos\/[\w-]+\/(sizes\/\d+|discard)|series\/\d+\/(photos(\/[\w-]+)?|look\/(auto|colours)))$/;
 
 export function createAdmin(services: AdminServices): Admin {
   const admin: Admin = new Hono();
   admin.use(unlisted);
   admin.use(filePolicy);
+  admin.use(framing);
   admin.use(securityHeaders);
   admin.use(signedIn(services.verify));
   admin.use(sameOrigin);
   admin.use(withoutTrailingSlash);
 
   addSeriesPages(admin, services);
+  addOwnLook(admin, services);
   addPhotoPages(admin, services);
   addHomePages(admin, services);
   addPeoplePages(admin, services);
@@ -83,8 +88,8 @@ export function createAdmin(services: AdminServices): Admin {
   admin.onError((error, c) => {
     if (error instanceof HTTPException) return error.getResponse();
     console.error(error);
-    // The script of an upload reads JSON, whatever became of its request.
-    if (UPLOAD.test(c.req.path)) return c.json({ error: WORDS.failed }, 500);
+    // The script reads JSON, whatever became of its request.
+    if (SCRIPTED.test(c.req.path)) return c.json({ error: WORDS.failed }, 500);
     return message(c, WORDS.failed, 500);
   });
 

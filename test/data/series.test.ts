@@ -310,3 +310,36 @@ it('keeps the feather of a series', async () => {
 
   expect((await all.findPublishedBySlug('faded'))?.feather).toBe(0);
 });
+
+describe('writing part of a series', () => {
+  it('writes only what it is given', async () => {
+    const id = await add('Lilac');
+    valueOf(await repository.update(id, { published: true }));
+
+    valueOf(await repository.update(id, { ink: colour('#000000') }));
+
+    expect(await repository.findById(id)).toMatchObject({ published: true, ink: '#000000' });
+  });
+
+  it('writes while the series still has what is named, and says whether it did', async () => {
+    const id = await add('Lilac');
+    const was = { ink: colour('#a3125f'), layout: 'single' as const };
+    const black = { ink: colour('#000000') };
+
+    expect(await repository.updateIf(id, was, black)).toBe(true);
+    expect(await repository.updateIf(id, was, { layout: 'framed' })).toBe(false);
+
+    expect(await repository.findById(id)).toMatchObject({ ink: '#000000', layout: 'single' });
+  });
+
+  it('puts a series last on the home page, once', async () => {
+    const [one, two] = [await add('One'), await add('Two')];
+    valueOf(await repository.setRack([two]));
+
+    await repository.appendToRack(one);
+    await repository.appendToRack(two);
+
+    expect((await repository.findById(one))?.homePosition).toBe(1);
+    expect((await repository.findById(two))?.homePosition).toBe(0);
+  });
+});

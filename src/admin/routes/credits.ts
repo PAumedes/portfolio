@@ -9,7 +9,7 @@ import { WORDS } from '../words';
 import { editorAnswers, type EditorServices } from './editor';
 
 export interface CreditServices extends EditorServices {
-  readonly series: Pick<SeriesRepository, 'findById' | 'saveCredits'>;
+  readonly series: EditorServices['series'] & Pick<SeriesRepository, 'saveCredits'>;
   readonly people: Pick<PeopleRepository, 'list'>;
 }
 

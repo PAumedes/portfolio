@@ -1,6 +1,6 @@
 # Design
 
-Approved by Patricio on 24 December 2026. Mockups: `docs/mockups/` (reference markup; image URLs in them do not resolve here).
+Approved by Patricio on 24 December 2026 and changed by him after the launch: photos first, and no large name, as visitors know whose site they are on. Mockups: `docs/mockups/` (reference markup; image URLs in them do not resolve here). Where a mockup sets the name large, this document wins.
 
 ## The idea: Seamless
 
@@ -12,20 +12,22 @@ This is the one memorable thing. Everything around it stays quiet.
 
 - A row of papers runs across the top. Each segment is one series, in its paper colour, with its name in its ink. 48 px high on desktop, 44 px and unlabelled on phones (the name is an accessible label).
 - Choosing a paper pulls it down: it drops from its own segment to the bottom of the screen, widens to fill it, and only then does the photo appear. About 0.95 s in total. Timings and keyframes are in `RollHome.dc.html`.
-- The first series shows the photographer's name very large. Where hair crosses the letters, `mix-blend-mode: multiply` lets it pass in front.
+- The name is small, in the bar, as the heading of the page. It is nowhere set large, and the first paper is treated like every other: its photos have the whole stage.
+- With no series there is the bar alone.
 - Desktop footer: name, team credits of the current series, navigation. Phone: name and "All work" on top, then series name and credits, then the photo.
 - A series can use one of four layouts:
   - `cover`: one landscape photo fills the stage.
   - `single`: one photo standing on its paper, edges feathered into it.
   - `pair`: two verticals side by side.
   - `framed`: whole photos beside a flat paper, for busy locations with no plain backdrop.
-- A series title is never laid over a photo. Where photos reach the sides (`cover` and `pair` on wide screens), the footer leads with it. Only the name on a `cover` that opens the rack lies over its photo, and never over a face.
-- Upright screens (phones, tablets held upright) show one vertical photo per series, under a band of paper with the name or title.
+- A series title is never laid over a photo. Where photos reach the sides (`cover` and `pair` on wide screens), the footer leads with it; `single` and `framed` show it on their paper.
+- Upright screens (phones, tablets held upright) show one vertical photo per series, under a band of paper with the title.
 - Feathering is at the sides only: a top edge would fade hair.
 - Photos are sized by the available height. A face must never be cropped at the lips or eyes on a short laptop screen (check 1280 x 680).
 
 ## All work: the swatch wall
 
+- The wall starts under a slim row with the name, small at the left, and the navigation, as a series page does. Its heading is for screen readers alone.
 - Every published photo is a tile. Verticals are 2:3; landscapes span two columns at 4:3. Five columns on desktop, two on phones.
 - About half the tiles start as plain paper with a name in ink; the others show the photo. Pointing at a tile, or focusing it, swaps the two.
 - Touch screens have no pointer: plain tiles develop as they scroll into view.
@@ -34,6 +36,12 @@ This is the one memorable thing. Everything around it stays quiet.
 ## Series page
 
 Large title in ink on paper, the full credit list, then the photos large, edge to edge, in the order set in the admin. It ends with a link to the next series in that series' colours.
+
+A vertical first photo stands beside the title, which fills the screen's height. Before a landscape the title block is only as high as what it holds, the credits beside the title where each has room (else under it), in two columns where they fit, and the title never under 2.5rem: at least half of the first screen is photo, and on a phone the photo starts within it. (A single 3:2 landscape on an upright tablet cannot reach half without being cropped.)
+
+## About
+
+The about text leads, at a large reading size. The name is not set large; the heading is for screen readers.
 
 ## Admin
 
@@ -45,7 +53,12 @@ A quiet tool for one person, on a laptop and a phone, to get a series looking ri
 - Warnings never block, except that a series without photos cannot be published. Deleting the last photo of a published series makes it a draft.
 - The photos of a series are a contact sheet: five columns on wide screens, three on phones and two on the narrowest, each photo whole, with its number and, in words, whether it opens the home page or lacks a description. Its fields are on a page of their own, beside it at full size.
 - A draft says so in words, outlined. Facts about a series are set apart by space, not by dots.
-- Colours suggested from a photo are swatches to tap, beside a live sample. Nothing is saved until Save.
+- A series gets its look by itself from its first photos: paper and ink from the opening photo, and a layout (busy edges, `framed`; a landscape first, `cover`; two verticals first, `pair`; else `single`). It says so in the Look section. It never touches a look saved by hand or a series that had photos; what is being chosen while it is on its way stays, and the rest is filled. Where no ink can be read on a gradient, the saved paper is the one colour of it.
+- On a black backdrop (black at most of its edges, their top included) the paper is that black, whatever of the sitter reaches its edges, and the inks are light ones: from makeup and clothes before skin.
+- Colours suggested from a photo are swatches to tap, beside a live sample. A tap saves nothing.
+- A series still on white is warned about first, with a button that takes the colours of its photo.
+- Publishing puts a series last on the home page, unless the box beside the button is cleared.
+- The Publish section shows the home page as it will be: the papers in the order they will have (a series new to them last), open on this series, on a laptop's screen or a phone's. A line under it says where the series will be and leads to their order. It is to be looked at, not used.
 - Whatever dragging does, a button does too.
 
 ## Credits

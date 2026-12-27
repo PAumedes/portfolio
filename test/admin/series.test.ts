@@ -14,6 +14,7 @@ import {
   valuesOf,
 } from '../support/admin-client';
 import { person, photo, series } from '../support/builders';
+import { NEUTRAL } from '../../src/domain/own-look';
 import { freshDatabase } from '../support/database';
 import { valueOf } from '../support/result';
 
@@ -549,7 +550,6 @@ describe('publishing', () => {
     const body = textOf(await page(`/admin/series/${id}`));
     expect(body).toContain('without a description');
     expect(body).toContain('No credits');
-    expect(body).toContain('Not on the home page');
 
     const response = await submit(`/admin/series/${id}/publish`);
     expect(response.headers.get('Location')).toBe(`/admin/series/${id}?saved=publish#publish`);
@@ -557,6 +557,88 @@ describe('publishing', () => {
 
     await submit(`/admin/series/${id}/unpublish`);
     expect(await published()).toBe(false);
+  });
+
+  const rack = async () => (await all().listRack()).map(({ slug }) => slug);
+  const section = async () => {
+    const body = await page(`/admin/series/${id}`);
+    return body.slice(body.indexOf('<section id="publish"'), body.indexOf('<section id="delete"'));
+  };
+  const homeBox = async () =>
+    tags(await section(), 'input').find((tag) => attribute(tag, 'name') === 'home');
+
+  it('offers to put it on the home page too, ticked', async () => {
+    await addPhoto(id, 'one');
+
+    expect(await homeBox()).toMatch(/type="checkbox".* checked/);
+    expect(textOf(await section())).toContain('Show it on the home page too');
+    expect(textOf(await section())).not.toContain('Not on the home page');
+  });
+
+  it('places it last on the home page when asked', async () => {
+    await addPhoto(id, 'one');
+    await addPhoto(await add('First', { published: true, homePosition: 0 }), 'two');
+    await add('Waiting', { homePosition: 4 });
+
+    await submit(`/admin/series/${id}/publish`, { home: 'on' });
+
+    expect(await published()).toBe(true);
+    expect((await all().listAll()).map((one) => [one.slug, one.homePosition])).toEqual([
+      ['lilac', 5],
+      ['first', 0],
+      ['waiting', 4],
+    ]);
+    expect(await rack()).toEqual(['first', 'lilac']);
+  });
+
+  it('leaves it off the home page when the box is cleared', async () => {
+    await addPhoto(id, 'one');
+
+    await submit(`/admin/series/${id}/publish`);
+
+    expect(await rack()).toEqual([]);
+    expect(await homeBox()).toBeUndefined();
+    expect(textOf(await section())).toContain('Not on the home page');
+  });
+
+  it('says instead that it is there already, and keeps its place through it all', async () => {
+    const other = await add('First', { published: true, homePosition: 1 });
+    await all().update(id, series('Lilac', { homePosition: 0 }));
+    await addPhoto(id, 'one');
+    await addPhoto(other, 'two');
+
+    expect(await homeBox()).toBeUndefined();
+    expect(textOf(await section())).toContain('It is on the home page');
+
+    const again = await submit(`/admin/series/${id}/publish`, { home: 'on' });
+    expect(again.status).toBe(303);
+    expect(await rack()).toEqual(['lilac', 'first']);
+    await submit(`/admin/series/${id}/unpublish`);
+    expect((await stored(id)).homePosition).toBe(0);
+  });
+
+  it('keeps the box as it was left when it refuses', async () => {
+    const response = await submit(`/admin/series/${id}/publish`);
+    const body = await response.text();
+
+    const box = tags(body, 'input').find((tag) => attribute(tag, 'name') === 'home');
+    expect(box).not.toContain('checked');
+  });
+
+  it('warns first that the colours are those of a new series, with the ways to change', async () => {
+    await all().update(id, series('Lilac', NEUTRAL));
+    await addPhoto(id, 'one');
+
+    const body = await section();
+    const first = body.slice(body.indexOf('<li>'), body.indexOf('</li>'));
+    const [button = ''] = tags(first, 'button');
+
+    expect(textOf(first)).toContain('still white');
+    expect(textOf(first)).toContain('Use the colours of my photo');
+    // It needs the script, which shows it.
+    expect(button).toContain('hidden');
+    expect(attribute(button, 'data-take-colours')).toBe(`/admin/series/${id}/look/colours`);
+    expect(tags(first, 'a').map((tag) => attribute(tag, 'href'))).toEqual(['#look']);
   });
 
   it('links to the previews', async () => {

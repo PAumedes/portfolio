@@ -77,6 +77,7 @@ export const WORDS = {
       long: 'A name is at most 120 characters.',
       twice: 'This person is here twice for the same role.',
     } satisfies Record<CreditProblem, string>,
+    lookChosen: 'The look of this series was chosen meanwhile, so it stays.',
     publishNeedsPhoto: 'A series needs at least one photo before it can be published.',
     order: 'The list has changed since this page was opened. Reload it and try again.',
   },
@@ -84,6 +85,7 @@ export const WORDS = {
     heading: 'Preview',
     back: 'Back to the editor',
     noPhotos: 'No photos yet, so the home page leaves it out.',
+    leftOff: 'Not on the home page.',
   },
   rack: {
     intro: 'These are the papers across the top of the home page, from left to right.',
@@ -239,21 +241,47 @@ export const WORDS = {
     ready: 'Tap a paper or an ink to fill it in. Nothing is saved until you save.',
     failed: 'The photo could not be read. Reload the page, sign in if asked, and try again.',
   },
+  ownLook: {
+    taken: 'Colours taken from your photo. Change them if you like.',
+    take: 'Use the colours of my photo',
+    look: 'Look',
+    chosen: 'The look of this series was chosen meanwhile, so it was not changed.',
+    notTaken:
+      'The colours could not be taken from your photo, so nothing was changed. Choose them in Look.',
+    failed:
+      'Your photos are saved. The colours could not be taken from them, so nothing was changed. Press Suggest colours to choose them.',
+  },
   publishing: {
     warnings: 'Worth a look first',
     none: 'Nothing left to check.',
     preview: 'Preview',
+    homePreview: (title: string) => `The home page, open on ${title}`,
+    place: (at: number, papers: number, opener = '') => {
+      if (papers === 1) return 'The only paper on the home page.';
+      const which = at === 0 ? 'First' : at === papers - 1 ? 'Last' : null;
+      const where = which ? `${which} of ${papers} papers` : `Paper ${at + 1} of ${papers}`;
+      return `${where}; the home page opens with ${opener}.`;
+    },
+    offPapers: (opener: string | undefined) =>
+      opener === undefined
+        ? 'The home page has no papers.'
+        : `Not among the papers of the home page, which opens with ${opener}.`,
+    order: 'Change the order',
     previews: {
       home: 'Home page, Spanish',
       series: 'Series page, Spanish',
       homeEn: 'Home page, English',
       seriesEn: 'Series page, English',
     },
+    onHome: 'It is on the home page already.',
+    alsoHome: 'Show it on the home page too',
     publish: 'Publish',
     unpublish: 'Unpublish',
     unpublishHint: 'Unpublishing takes the series off the site. Nothing is deleted.',
     warning: {
       noPhotos: 'There are no photos yet. A series needs one to be published.',
+      neutralColours:
+        'The paper is still white and the ink near black: the colours were not taken from your photos.',
       coverNeedsLandscape: 'Cover is made for a landscape photo, and it opens with a vertical one.',
       pairNeedsTwo: 'Pair needs two vertical photos. With one it shows as Single.',
       pairNeedsVerticals: 'Pair is made for two vertical photos, and it opens with a landscape.',

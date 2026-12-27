@@ -1,12 +1,12 @@
 import type { StoredPhoto, StoredSeries } from '../../data/rows';
 import { localisedPath } from '../../domain/language';
-import { isGraded, isLight } from '../../domain/paper';
+import { isGraded } from '../../domain/paper';
 import { openingOf, uprightPhoto, type Opening } from '../../domain/opening';
 import type { Layout } from '../../domain/series';
 import { CreditSummary } from '../credits';
 import { htmlDocument } from '../document';
 import { photoLook } from '../looks';
-import { Nav, NAME_PARTS } from '../nav';
+import { Nav } from '../nav';
 import { Picture } from '../photo';
 import { homeSizes } from '../photo-sizes';
 import { UPRIGHT, WIDE } from '../screens';
@@ -23,7 +23,8 @@ interface Scene extends Opening<StoredPhoto> {
 
 const TITLE_IN_BAR: readonly Layout[] = ['cover', 'pair'];
 
-export function homePage(view: SiteView, rack: readonly StoredSeries[]) {
+/** `open` is the series whose paper is pulled down as the page arrives: the first, on the site. */
+export function homePage(view: SiteView, rack: readonly StoredSeries[], open?: StoredSeries) {
   const words = WORDS[view.language];
   const scenes = rack.flatMap((series) => {
     const opening = openingOf(series.layout, series.photos);
@@ -31,6 +32,11 @@ export function homePage(view: SiteView, rack: readonly StoredSeries[]) {
     return opening && upright ? [{ series, upright, ...opening }] : [];
   });
   const [first] = scenes;
+  const shown = Math.max(
+    0,
+    scenes.findIndex(({ series }) => series.id === open?.id),
+  );
+  const current = scenes[shown];
   return htmlDocument(
     view,
     {
@@ -38,19 +44,24 @@ export function homePage(view: SiteView, rack: readonly StoredSeries[]) {
       description: words.tagline,
       image: shareImage(rack[0], view.language),
       data: photographer(view),
-      className: first ? `home ${view.theme.look(first.series)}` : 'home bare',
+      className: current ? `home ${view.theme.look(current.series)}` : 'home bare',
       script: { src: view.assets.rack, run: 'deferred' },
     },
     <>
-      {first && <Rack view={view} scenes={scenes} />}
+      {first && <Rack view={view} scenes={scenes} shown={shown} />}
       <div class="floor">
         {/* Before the scenes: it is at the top on phones, and the keyboard should find it first. */}
-        <HomeBar view={view} scenes={scenes} />
+        <HomeBar view={view} scenes={scenes} shown={shown} />
         <main>
           {scenes.map((scene, index) => (
-            <SceneView view={view} scene={scene} index={index} count={scenes.length} />
+            <SceneView
+              view={view}
+              scene={scene}
+              index={index}
+              count={scenes.length}
+              current={index === shown}
+            />
           ))}
-          {!first && <Masthead className="masthead-left" />}
         </main>
       </div>
       <p class="visually-hidden" role="status" data-announce></p>
@@ -58,7 +69,14 @@ export function homePage(view: SiteView, rack: readonly StoredSeries[]) {
   );
 }
 
-function Rack({ view, scenes }: { view: SiteView; scenes: readonly Scene[] }) {
+interface Papers {
+  readonly view: SiteView;
+  readonly scenes: readonly Scene[];
+  /** Which of them is open. */
+  readonly shown: number;
+}
+
+function Rack({ view, scenes, shown }: Papers) {
   const { language, theme } = view;
   return (
     <nav class="rack" aria-label={WORDS[language].chooseSeries}>
@@ -67,7 +85,7 @@ function Rack({ view, scenes }: { view: SiteView; scenes: readonly Scene[] }) {
           class={`roll ${theme.look(series)}`}
           href={view.addresses.page(seriesUrl(language, series.slug))}
           data-roll={series.slug}
-          aria-current={index === 0 ? 'true' : undefined}
+          aria-current={index === shown ? 'true' : undefined}
         >
           <span>{series.title[language]}</span>
         </a>
@@ -76,16 +94,21 @@ function Rack({ view, scenes }: { view: SiteView; scenes: readonly Scene[] }) {
   );
 }
 
-function SceneView(props: { view: SiteView; scene: Scene; index: number; count: number }) {
-  const { view, scene, index, count } = props;
+function SceneView(props: {
+  view: SiteView;
+  scene: Scene;
+  index: number;
+  count: number;
+  current: boolean;
+}) {
+  const { view, scene, index, count, current } = props;
   const { language, theme } = view;
   const { series, photos, upright, layout } = scene;
-  const first = index === 0;
   const uprightLook = photoLook(series, upright);
   const classes = [
     'scene',
     `layout-${layout}`,
-    first ? 'first current' : '',
+    current ? 'current' : '',
     theme.look(series, uprightLook),
     theme.segment(index, count),
     // The paper beside the photos, which the title must stay on, depends on their shape.
@@ -102,7 +125,7 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
       data-ink={theme.ink(series.ink, uprightLook.ink)}
       data-look={theme.look(series, uprightLook)}
       aria-labelledby={`scene-${series.slug}`}
-      inert={!first}
+      inert={!current}
     >
       <div class="caption">
         <h2
@@ -116,14 +139,14 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
         </p>
       </div>
       <div class="photos">
-        {shotsOf(scene, first).map(({ photo, sizes, wide, narrow }) => (
+        {shotsOf(scene).map(({ photo, sizes, wide, narrow }) => (
           // One element for each screen a photo is for. The other is not displayed, so it is
           // neither fetched nor read out.
           <picture class={[wide && 'for-wide', narrow && 'for-upright'].filter(Boolean).join(' ')}>
-            {/* The first paper's photos are eager, hidden or not: on the other screens each
+            {/* The open paper's photos are eager, hidden or not: on the other screens each
                 one gives way to nothing. A preload beside a lazy photo would not do: Safari
                 fetches such a photo twice. */}
-            {first && !(wide && narrow) && (
+            {current && !(wide && narrow) && (
               <source media={wide ? UPRIGHT : WIDE} srcset={view.assets.blank} />
             )}
             <Picture
@@ -131,13 +154,12 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
               view={view}
               sizes={sizes}
               className={theme.photo(photo)}
-              // What a screen shows of the first paper is what it is judged by.
-              priority={first ? 'first' : undefined}
+              // What a screen shows of the open paper is what it is judged by.
+              priority={current ? 'first' : undefined}
             />
           </picture>
         ))}
       </div>
-      {first && <Masthead className={mastheadClass(scene)} />}
     </section>
   );
 }
@@ -146,10 +168,10 @@ function SceneView(props: { view: SiteView; scene: Scene; index: number; count: 
  * The photos of a scene: how large each is drawn, and whether it is for wide screens, upright
  * ones or both.
  */
-function shotsOf({ photos, upright, layout }: Scene, first: boolean) {
+function shotsOf({ photos, upright, layout }: Scene) {
   const shot = (photo: StoredPhoto, wide: boolean, narrow: boolean) => ({
     photo,
-    sizes: homeSizes({ photo, layout, opening: photos, first }),
+    sizes: homeSizes({ photo, layout, opening: photos }),
     wide,
     narrow,
   });
@@ -157,32 +179,11 @@ function shotsOf({ photos, upright, layout }: Scene, first: boolean) {
   return photos.includes(upright) ? shots : [...shots, shot(upright, false, true)];
 }
 
-/**
- * Over a cover photo the name takes the side away from the focus point, and lets dark hair
- * pass in front of it on a light paper.
- */
-function mastheadClass({ series, photos, layout }: Scene): string {
-  if (layout !== 'cover') return 'masthead-left';
-  const side = (photos[0]?.focus.x ?? 50) < 50 ? 'masthead-right' : 'masthead-left';
-  return isLight(series.paper) ? `${side} multiply` : side;
-}
-
-/** The name, very large. It repeats the heading of the page, so it is hidden from readers. */
-function Masthead({ className }: { className: string }) {
-  return (
-    <p class={`masthead ${className}`} aria-hidden="true">
-      {`${NAME_PARTS[0]} `}
-      <br />
-      {NAME_PARTS[1]}
-    </p>
-  );
-}
-
 /** The name, the credits of the series on show and the navigation. */
-function HomeBar({ view, scenes }: { view: SiteView; scenes: readonly Scene[] }) {
+function HomeBar({ view, scenes, shown }: Papers) {
   const { language, theme } = view;
-  const [first] = scenes;
-  const ink = first ? theme.ink(first.series.ink, photoLook(first.series, first.upright).ink) : '';
+  const open = scenes[shown];
+  const ink = open ? theme.ink(open.series.ink, photoLook(open.series, open.upright).ink) : '';
   return (
     <header class={`bar ${ink}`}>
       <h1>
@@ -190,7 +191,7 @@ function HomeBar({ view, scenes }: { view: SiteView; scenes: readonly Scene[] })
       </h1>
       <div class="bar-credits">
         {scenes.map(({ series, layout }, index) => (
-          <div data-credits={series.slug} hidden={index > 0}>
+          <div data-credits={series.slug} hidden={index !== shown}>
             {/* Photos that reach the sides leave no paper for the title, so it comes here. */}
             {TITLE_IN_BAR.includes(layout) && (
               <strong class="bar-title">{series.title[language]}</strong>
@@ -204,8 +205,8 @@ function HomeBar({ view, scenes }: { view: SiteView; scenes: readonly Scene[] })
       <Nav
         view={view}
         extra={
-          first && (
-            <a href={view.addresses.page(seriesUrl(language, first.series.slug))} data-this-series>
+          open && (
+            <a href={view.addresses.page(seriesUrl(language, open.series.slug))} data-this-series>
               {WORDS[language].thisSeries}
             </a>
           )

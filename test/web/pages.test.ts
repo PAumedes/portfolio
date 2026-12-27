@@ -7,6 +7,7 @@ import { settingsRepository } from '../../src/data/settings';
 import { createPaper, flatPaper } from '../../src/domain/paper';
 import type { PhotoInput } from '../../src/domain/photo';
 import type { SeriesInput } from '../../src/domain/series';
+import { textOf } from '../support/admin-client';
 import { colour, person, photo, series } from '../support/builders';
 import { freshDatabase } from '../support/database';
 import { valueOf } from '../support/result';
@@ -180,29 +181,43 @@ describe('what every page says about itself and where it is', () => {
   });
 });
 
-describe('the large name over a cover', () => {
-  const mastheadOver = async (focus: number, paper: string) => {
-    await addSeries(
-      'Lilac',
-      { homePosition: 0, layout: 'cover', paper: flatPaper(colour(paper)) },
-      [{ width: 3000, height: 2000, focus: { x: focus, y: 30 } }],
-    );
-    const tag = tags(await page('/'), 'p').find((one) => one.includes('masthead'));
-    return attribute(tag ?? '', 'class')?.split(' ');
-  };
+describe('the name of the site', () => {
+  /** What is set large on a page would be the name as text of its own, outside its header. */
+  const named = (body: string) =>
+    textOf(body.slice(body.indexOf('<body'))).match(/Patricio\s+Aumedes/g) ?? [];
 
-  it.each([
-    [20, 'masthead-right'],
-    [50, 'masthead-left'],
-    [80, 'masthead-left'],
-  ])('takes the side away from a focus at %i percent', async (focus, side) => {
-    expect(await mastheadOver(focus, '#fde9fb')).toContain(side);
+  it.each(['cover', 'single', 'pair', 'framed'] as const)(
+    'is on a home page that opens with %s only as the heading of the bar',
+    async (layout) => {
+      await addSeries('Lilac', { homePosition: 0, layout }, [{ width: 3000, height: 2000 }, {}]);
+
+      const body = await page('/');
+
+      expect(named(body)).toHaveLength(1);
+      expect(body).toMatch(/<h1><a href="\/">Patricio Aumedes<\/a><\/h1>/);
+      expect(body).not.toContain('masthead');
+    },
+  );
+
+  it('is all there is of a home page without a series, and small', async () => {
+    const body = await page('/');
+
+    expect(named(body)).toHaveLength(1);
+    expect(body).not.toContain('masthead');
   });
 
-  it('lets dark hair pass in front of it on a light paper only', async () => {
-    expect(await mastheadOver(50, '#fde9fb')).toContain('multiply');
-    await freshDatabase();
-    expect(await mastheadOver(50, '#1a0a12')).not.toContain('multiply');
+  it.each([
+    ['/work', 'Todo el trabajo'],
+    ['/about', 'Sobre mí'],
+    ['/en/about', 'About'],
+  ])('leads home from the top of %s, whose heading is for screen readers', async (path, h1) => {
+    await addSeries('Lilac');
+
+    const body = await page(path);
+
+    expect(named(body)).toHaveLength(1);
+    expect(tags(body, 'a').some((tag) => attribute(tag, 'class') === 'site-name')).toBe(true);
+    expect(body).toContain(`<h1 class="visually-hidden">${h1}</h1>`);
   });
 });
 
@@ -211,12 +226,12 @@ describe('All work photos', () => {
     await addSeries(
       'Lilac',
       {},
-      Array.from({ length: 9 }, () => ({})),
+      Array.from({ length: 12 }, () => ({})),
     );
 
     const loading = tags(await page('/work'), 'img').map((tag) => attribute(tag, 'loading'));
 
-    expect(loading).toEqual([...Array<string>(7).fill('eager'), 'lazy', 'lazy']);
+    expect(loading).toEqual([...Array<string>(10).fill('eager'), 'lazy', 'lazy']);
   });
 });
 
@@ -478,7 +493,7 @@ describe('about and contact', () => {
   ])('%s shows the name and one line while the settings are empty', async (path, line) => {
     const body = await page(path);
 
-    expect(body).toContain('<h1>Patricio Aumedes</h1>');
+    expect(body).toContain('Patricio Aumedes');
     expect(body).toContain(line);
     expect(body).not.toContain('id="contact"');
     expect(body).not.toContain('mailto:');
@@ -625,8 +640,8 @@ describe('the size each photo is said to have', () => {
   it.each([
     ['cover', [wide], 'max(100vw, (max(100vh, 34rem) - 48px - 3.75rem) * 1.5000)'],
     ['single', [{}], 'calc((max(100vh, 34rem) - 48px - 3.75rem) * 0.6667)'],
-    ['pair', [{}, {}], 'min(50vw, (max(100vh, 34rem) - 48px - 3.75rem - 7vw - 56px) * 0.8547)'],
-    ['framed', [{}], 'min((max(100vh, 34rem) - 48px - 3.75rem) * 0.5867, 60vw * 1.0000)'],
+    ['pair', [{}, {}], 'min(50vw, (max(100vh, 34rem) - 48px - 3.75rem) * 0.8547)'],
+    ['framed', [{}], 'min((max(100vh, 34rem) - 48px - 3.75rem) * 0.5867, 76vw * 1.0000)'],
   ] as const)('on a wide home page depends on the %s layout', async (layout, photos, expected) => {
     await addSeries('Lilac', { homePosition: 0, layout }, [...photos]);
 

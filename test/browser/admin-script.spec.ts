@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 
 import { ADMIN } from './admin-server';
-import { newSeries, picture, seriesWithPhoto } from './admin-pages';
+import { framesLoaded, newSeries, picture, seriesWithPhoto, upload } from './admin-pages';
 import sharp from 'sharp';
 import { expect, PHONE, test } from './fixtures';
 
@@ -170,6 +170,24 @@ test.describe('a row added and left empty', () => {
     await expect.poll(() => asked).toEqual(['beforeunload']);
   });
 });
+
+const CHOSEN = 'The look of this series was chosen meanwhile, so it was not changed.';
+
+/** The look saved by hand in another tab. */
+async function chooseElsewhere(page: Page, id: string): Promise<void> {
+  const response = await page.request.post(`/admin/series/${id}/look`, {
+    headers: { Origin: ADMIN },
+    form: {
+      layout: 'framed',
+      direction: 'vertical',
+      colour0: '#fde9fb',
+      position0: '0',
+      ink: '#14110f',
+      feather: '3',
+    },
+  });
+  expect(response.ok()).toBe(true);
+}
 
 test.describe('uploading', () => {
   test.use({ viewport: PHONE });
@@ -383,6 +401,7 @@ test.describe('uploading', () => {
     await look.getByRole('button', { name: 'Suggest colours' }).click();
     await expect(look.getByRole('button', { name: 'Use this paper' })).toBeVisible();
 
+    await framesLoaded(page);
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.target.join(' ')}`)).toEqual([]);
 
@@ -546,5 +565,289 @@ test.describe('creating a series', () => {
     await page.goBack();
 
     await expect(page.getByRole('button', { name: 'Create the series' })).toBeEnabled();
+  });
+});
+
+test.describe('a series that gets its first photos', () => {
+  const TAKEN = 'Colours taken from your photo. Change them if you like.';
+  const upright = async (name: string) => ({
+    name,
+    mimeType: 'image/jpeg',
+    buffer: await picture(600, 900, '#02080a'),
+  });
+  const note = (page: Page) => page.locator('#look [data-own-look-said]');
+
+  test('takes its look from them, and keeps it', async ({ page }) => {
+    await newSeries(page, 'Own look');
+    const asked = leaving(page);
+
+    await page.getByLabel(/^Add photos/).setInputFiles([await upright('a'), await upright('b')]);
+
+    await expect(note(page)).toHaveText(TAKEN);
+    const look = page.locator('#look');
+    await expect(look.locator('[value="pair"]')).toBeChecked();
+    await expect(look.locator('[name="colour0"]')).toHaveValue(/^#0[0-9a-f]0[0-9a-f]0[0-9a-f]$/);
+    await expect(look.locator('[name="ink"]')).not.toHaveValue('#14110f');
+    await expect(page.locator('[data-head]')).not.toHaveCSS(
+      'background-color',
+      'rgb(255, 255, 255)',
+    );
+    // It is saved: nothing is lost by leaving, and it is there on coming back.
+    await page.reload();
+    expect(asked).toEqual([]);
+    await expect(look.locator('[value="pair"]')).toBeChecked();
+    await expect(look.locator('[name="colour0"]')).not.toHaveValue('#ffffff');
+    await expect(note(page)).toBeEmpty();
+  });
+
+  test('leaves alone a look that is being chosen by hand', async ({ page }) => {
+    await newSeries(page, 'Chosen by hand');
+    await page.locator('#look [value="framed"]').check();
+
+    await page.getByLabel(/^Add photos/).setInputFiles([await upright('a')]);
+
+    await expect(page.locator('#upload, .upload')).toContainText('1 of 1 added');
+    await expect(page.locator('#sheet li')).toHaveCount(1);
+    await expect(note(page)).toBeEmpty();
+    await expect(page.locator('#look [value="framed"]')).toBeChecked();
+    await expect(page.locator('#look [name="colour0"]')).toHaveValue('#ffffff');
+  });
+
+  /** Holds the automatic look on its way until `release`. */
+  async function holdLook(page: Page) {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const asked: string[] = [];
+    await page.route('**/look/auto', async (route) => {
+      asked.push(route.request().url());
+      await held;
+      await route.continue();
+    });
+    return {
+      asked,
+      release: () => {
+        release();
+      },
+    };
+  }
+
+  test('fills what was not touched while its look was on the way', async ({ page }) => {
+    await newSeries(page, 'Chosen meanwhile');
+    const look = page.locator('#look');
+    const automatic = await holdLook(page);
+    await page.getByLabel(/^Add photos/).setInputFiles([await upright('a'), await upright('b')]);
+    await expect.poll(() => automatic.asked.length).toBe(1);
+
+    await look.getByLabel(/^Ink \(/).fill('#ffd0e0');
+    automatic.release();
+
+    await expect(note(page)).toHaveText(TAKEN);
+    await expect(look.locator('[name="ink"]')).toHaveValue('#ffd0e0');
+    await expect(look.locator('[name="colour0"]')).not.toHaveValue('#ffffff');
+    await expect(look.locator('[value="pair"]')).toBeChecked();
+    await look.getByRole('button', { name: 'Save look' }).click();
+    await expect(look.getByRole('status').first()).toHaveText('Saved');
+    await expect(look.locator('[name="colour0"]')).not.toHaveValue('#ffffff');
+    await expect(look.locator('[name="ink"]')).toHaveValue('#ffd0e0');
+  });
+
+  test('takes it once, when the last upload of the first batch is in', async ({ page }) => {
+    await newSeries(page, 'Once a batch');
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    // The second, wider than the first, waits for a size that the first does not have.
+    await page.route('**/sizes/800', async (route) => {
+      await held;
+      await route.continue();
+    });
+    const asked: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/look/')) asked.push(request.url());
+    });
+
+    await page
+      .getByLabel(/^Add photos/)
+      .setInputFiles([
+        await upright('a'),
+        { name: 'b', mimeType: 'image/jpeg', buffer: await picture(900, 1350, '#02080a') },
+      ]);
+    await expect(page.locator('#sheet li')).toHaveCount(1);
+    expect(asked).toEqual([]);
+    release();
+
+    await expect(note(page)).toHaveText(TAKEN);
+    await page.getByLabel(/^Add photos/).setInputFiles([await upright('c')]);
+    await expect(page.locator('#sheet li')).toHaveCount(3);
+    await expect(page.locator('.upload')).toContainText('3 of 3 added');
+    expect(asked).toHaveLength(1);
+  });
+
+  test('shows the look chosen in another tab meanwhile, and keeps it', async ({
+    page,
+    problems,
+  }) => {
+    const id = await newSeries(page, 'Two tabs');
+    const look = page.locator('#look');
+    const automatic = await holdLook(page);
+    await page.getByLabel(/^Add photos/).setInputFiles([await upright('a')]);
+    await expect.poll(() => automatic.asked.length).toBe(1);
+
+    await chooseElsewhere(page, id);
+    automatic.release();
+
+    await expect(note(page)).toHaveText(CHOSEN);
+    await expect(look.locator('[name="colour0"]')).toHaveValue('#fde9fb');
+    await expect(look.locator('[value="framed"]')).toBeChecked();
+    await expect(look.locator('[name="feather"]')).toHaveValue('3');
+    // The browser reports the 409 itself.
+    problems.splice(0);
+  });
+
+  test('asks nothing of a series that had photos', async ({ page }) => {
+    await seriesWithPhoto(page, 'Had photos');
+    const asked: string[] = [];
+    page.on('request', (request) => asked.push(request.url()));
+
+    await page.getByLabel(/^Add photos/).setInputFiles([await upright('b')]);
+
+    await expect(page.locator('#sheet li')).toHaveCount(2);
+    await expect(page.locator('.upload')).toContainText('1 of 1 added');
+    expect(asked.filter((url) => url.includes('/look/'))).toEqual([]);
+  });
+
+  test('keeps the photos when its look cannot be saved', async ({ page, problems }) => {
+    await newSeries(page, 'Look failed');
+    await page.route('**/look/auto', (route) => route.abort());
+
+    await page.getByLabel(/^Add photos/).setInputFiles([await upright('a')]);
+
+    await expect(note(page)).toContainText('nothing was changed');
+    await expect(page.locator('#sheet li')).toHaveCount(1);
+    await expect(page.locator('#look [name="colour0"]')).toHaveValue('#ffffff');
+    await expect(
+      page.locator('#look').getByRole('button', { name: 'Suggest colours' }),
+    ).toBeVisible();
+    // The browser reports the aborted request itself.
+    problems.splice(0);
+  });
+});
+
+test.describe('the home page inside the editor', () => {
+  for (const [device, viewport, width, height] of [
+    ['a laptop', { width: 1440, height: 900 }, 1280, 800],
+    ['a small laptop', { width: 1280, height: 680 }, 1280, 800],
+    ['a tablet', { width: 820, height: 1180 }, 1280, 800],
+    ['a phone', PHONE, 390, 844],
+  ] as const) {
+    test(`is shaped for ${device}, scaled to fit, and out of the way`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      // WebKit reports these as errors of the page; Chromium only tells who listens.
+      await page.addInitScript(() => {
+        window.addEventListener('error', (event) => {
+          console.error(event.message);
+        });
+      });
+      await seriesWithPhoto(page, `Framed for ${device}`);
+      const frame = page.locator('#publish iframe');
+
+      await frame.scrollIntoViewIfNeeded();
+      const inside = page.frameLocator('#publish iframe');
+      await expect(inside.locator('.scene.current')).toBeVisible();
+      await expect(inside.locator('.scene.current h2')).toHaveText(`Framed for ${device}`);
+      expect(await inside.locator('html').evaluate(() => [innerWidth, innerHeight])).toEqual([
+        width,
+        height,
+      ]);
+
+      // All of it shows, within its column, and no wider than the page.
+      const [shown, box, column] = await Promise.all([
+        frame.boundingBox(),
+        page.locator('#publish .home-preview .screen').boundingBox(),
+        page.locator('#publish').boundingBox(),
+      ]);
+      expect(shown?.width).toBeCloseTo(box?.width ?? 0, -1);
+      expect(shown?.height).toBeCloseTo(box?.height ?? 0, -1);
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(
+        (column?.x ?? 0) + (column?.width ?? 0) + 1,
+      );
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        viewport.width,
+      );
+
+      // The keyboard goes past it: from what is before the frame straight to what is after.
+      await page.locator('#publish .warnings').getByRole('link', { name: 'Look' }).focus();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('link', { name: 'Change the order' })).toBeFocused();
+    });
+  }
+});
+
+test.describe('a series still on white', () => {
+  const warning = (page: Page) => page.locator('#publish li', { hasText: 'still white' });
+  const button = (page: Page) => page.getByRole('button', { name: 'Use the colours of my photo' });
+
+  test('takes the colours of its photo from the warning, and saves them', async ({ page }) => {
+    await seriesWithPhoto(page, 'Still white', await picture(600, 900, '#02080a'));
+    const asked = leaving(page);
+    const look = page.locator('#look');
+    await look.locator('[value="framed"]').check();
+
+    await button(page).click();
+
+    await expect(warning(page)).toHaveCount(0);
+    await expect(page.locator('#publish [data-colours-said]')).toContainText('Colours taken');
+    await expect(look.locator('[name="colour0"]')).not.toHaveValue('#ffffff');
+    // The layout being chosen is neither saved nor lost.
+    await expect(look.locator('[value="framed"]')).toBeChecked();
+    await page.getByRole('link', { name: 'People', exact: true }).click();
+    await expect.poll(() => asked).toEqual(['beforeunload']);
+    await look.locator('[value="single"]').check();
+    await page.reload();
+    expect(asked).toHaveLength(1);
+    await expect(look.locator('[name="colour0"]')).not.toHaveValue('#ffffff');
+    await expect(warning(page)).toHaveCount(0);
+  });
+
+  test('leaves a look chosen in another tab, and shows it', async ({ page, problems }) => {
+    const id = await seriesWithPhoto(page, 'Chosen in a tab', await picture(600, 900, '#02080a'));
+    await chooseElsewhere(page, id);
+
+    await button(page).click();
+
+    await expect(page.locator('#publish [data-colours-said]')).toHaveText(CHOSEN);
+    await expect(page.locator('#look [name="colour0"]')).toHaveValue('#fde9fb');
+    await expect(page.locator('[data-head]')).toHaveCSS('background-color', 'rgb(253, 233, 251)');
+    await expect(warning(page)).toHaveCount(0);
+    // The browser reports the 409 itself.
+    problems.splice(0);
+  });
+
+  test('says when they could not be taken', async ({ page, problems }) => {
+    await seriesWithPhoto(page, 'White and failing');
+    await page.route('**/look/colours', (route) => route.abort());
+
+    await button(page).click();
+
+    await expect(page.locator('#publish [data-colours-said]')).toContainText('nothing was changed');
+    await expect(warning(page)).toHaveCount(1);
+    // The browser reports the aborted request itself.
+    problems.splice(0);
+  });
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('leads to Look, with no button that could not work', async ({ page }) => {
+      const id = await newSeries(page, 'White without script');
+      await upload(page, id, await picture(600, 900, '#f4d9e8'));
+      await page.reload();
+
+      await expect(warning(page).getByRole('link', { name: 'Look' })).toBeVisible();
+      await expect(button(page)).toBeHidden();
+    });
   });
 });

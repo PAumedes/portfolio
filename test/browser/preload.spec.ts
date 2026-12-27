@@ -27,7 +27,7 @@ async function opened(page: Page, path: string) {
   await page.goto(path, { waitUntil: 'load' });
   await page.waitForTimeout(UNTIL_WARNED);
   const photos = await page
-    .locator('.scene.first .photos img')
+    .locator('.scene.current .photos img')
     .evaluateAll((images: HTMLImageElement[]) =>
       images.map((image) => ({
         shown: image.checkVisibility(),

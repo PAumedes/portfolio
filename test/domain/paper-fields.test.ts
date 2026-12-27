@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { paperFromFields } from '../../src/domain/paper-fields';
+import { createPaper, flatPaper } from '../../src/domain/paper';
+import { fieldsOfPaper, paperFromFields } from '../../src/domain/paper-fields';
+import { colour } from '../support/builders';
+import { valueOf } from '../support/result';
 
 const read = (fields: Record<string, string>) => paperFromFields(new URLSearchParams(fields));
 
@@ -35,6 +38,27 @@ describe('a paper from the fields of a form', () => {
       ok: false,
       field,
       problem,
+    });
+  });
+});
+
+describe('the fields of a paper', () => {
+  it.each([
+    ['flat', flatPaper(colour('#02080a'))],
+    [
+      'graded',
+      valueOf(
+        createPaper('horizontal', [
+          { colour: colour('#112233'), position: 0 },
+          { colour: colour('#445566'), position: 35 },
+          { colour: colour('#778899'), position: 100 },
+        ]),
+      ),
+    ],
+  ])('read back as the same %s paper', (_what, paper) => {
+    expect(paperFromFields(new URLSearchParams(fieldsOfPaper(paper)))).toEqual({
+      ok: true,
+      value: paper,
     });
   });
 });

@@ -3,7 +3,13 @@ import type { StoredSeries } from '../../data/rows';
 import type { SeriesRepository } from '../../data/series';
 import { parseColour } from '../../domain/colour';
 import { MOST_CHARACTERS } from '../../domain/limits';
-import { createSeries, LAYOUTS, MAXIMUM_FEATHER, type SeriesInput } from '../../domain/series';
+import {
+  createSeries,
+  LAYOUTS,
+  MAXIMUM_FEATHER,
+  type Series,
+  type SeriesInput,
+} from '../../domain/series';
 import { parseSlug, slugFromName } from '../../domain/slug';
 import type { Admin } from '../app';
 import { checkLengths } from '../lengths';
@@ -14,7 +20,7 @@ import { editorAnswers, type EditorServices } from './editor';
 import { isCategory, titlesOf } from './titles';
 
 export interface SectionServices extends EditorServices {
-  readonly series: Pick<SeriesRepository, 'findById' | 'update'>;
+  readonly series: EditorServices['series'] & Pick<SeriesRepository, 'update' | 'appendToRack'>;
 }
 
 /** A change to a series: what to write, or what is wrong with which fields. */
@@ -50,17 +56,25 @@ function lookChange(values: URLSearchParams): Change {
   return { changes: { layout, paper: paper.value, ink: ink.value, feather } };
 }
 
+/**
+ * Writes `changes` to a series, which its rules must allow. What is not changed is not written,
+ * so that a save made since the series was read stays.
+ */
+export const writerOf =
+  (series: Pick<SeriesRepository, 'update'>) =>
+  (found: StoredSeries, changes: Partial<SeriesInput>) => {
+    const made = createSeries({ ...found, ...changes });
+    if (!made.ok) throw new Error(made.error);
+    const written = Object.keys(changes).map((key) => [key, made.value[key as keyof Series]]);
+    return series.update(found.id, Object.fromEntries(written) as Partial<Series>);
+  };
+
 export function addSectionPages(admin: Admin, services: SectionServices): void {
   const { series } = services;
   const editor = editorAnswers(services);
   const path = '/admin/series/:id{[0-9]+}';
 
-  /** Writes the series with `changes`, which the rules of a series must allow. */
-  const write = async (found: StoredSeries, changes: Partial<SeriesInput>) => {
-    const made = createSeries({ ...found, ...changes });
-    if (!made.ok) throw new Error(made.error);
-    return series.update(found.id, made.value);
-  };
+  const write = writerOf(series);
 
   admin.get(path, async (c) => {
     const found = await editor.find(c);
@@ -91,12 +105,14 @@ export function addSectionPages(admin: Admin, services: SectionServices): void {
     admin.post(`${path}/${published ? 'publish' : 'unpublish'}`, async (c) => {
       const found = await editor.find(c);
       if (!found) return c.notFound();
+      const values = await formOf(c);
       if (published && found.photos.length === 0) {
         const errors = { publish: WORDS.errors.publishNeedsPhoto };
-        return editor.refuse(c, found, 'publish', { values: new URLSearchParams(), errors });
+        return editor.refuse(c, found, 'publish', { values, errors });
       }
       const written = await write(found, { published });
       if (!written.ok) throw new Error(written.error);
+      if (published && values.has('home')) await series.appendToRack(found.id);
       return editor.saved(c, found.id, 'publish');
     });
   }

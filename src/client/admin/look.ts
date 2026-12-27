@@ -82,7 +82,7 @@ function offerSuggestions(suggest: HTMLElement, form: HTMLFormElement, fieldset:
   });
 }
 
-async function pixelsOf(url: string): Promise<ImageData> {
+export async function pixelsOf(url: string): Promise<ImageData> {
   const photo = new Image();
   photo.src = url;
   await photo.decode();
@@ -136,6 +136,24 @@ function swatches(
   return [...said.map((text) => element('p', text)), row];
 }
 
+/** Fills the form of the look, and has what shows it look again. */
+export function showLook(
+  form: HTMLFormElement,
+  { paper, ink, layout, feather }: { paper: Paper; ink: Colour; layout?: string; feather?: number },
+): void {
+  const fieldset = form.querySelector('[data-paper]');
+  if (fieldset) setPaper(fieldset, paper);
+  const field = form.querySelector<HTMLInputElement>('input[name="ink"]');
+  if (field) field.value = ink;
+  // Without a layout the one chosen stays.
+  const radio =
+    layout && form.querySelector<HTMLInputElement>(`input[name="layout"][value="${layout}"]`);
+  if (radio) radio.checked = true;
+  const width = form.querySelector<HTMLInputElement>('input[name="feather"]');
+  if (width && feather !== undefined) width.value = String(feather);
+  form.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 /** Fills the fields of a paper, taking into use the colours it has and no other. */
 function setPaper(fieldset: Element, { direction, stops }: Paper): void {
   const folded = fieldset.querySelector('details');
@@ -157,4 +175,15 @@ function setPaper(fieldset: Element, { direction, stops }: Paper): void {
     if (position) position.value = String(stop.position);
     if (folded?.contains(place)) folded.before(place);
   }
+}
+
+/** Puts back what the fields of these names held, as `values` has it. */
+export function putBack(form: HTMLFormElement, values: URLSearchParams, names: RegExp): void {
+  for (const field of form.querySelectorAll('input')) {
+    if (!names.test(field.name)) continue;
+    if (field.type === 'radio') field.checked = values.get(field.name) === field.value;
+    else if (field.type === 'checkbox') field.checked = values.has(field.name);
+    else field.value = values.get(field.name) ?? field.value;
+  }
+  form.dispatchEvent(new Event('input', { bubbles: true }));
 }

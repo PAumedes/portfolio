@@ -18,7 +18,14 @@ export interface AdminView {
   readonly theme: Theme;
 }
 
-export type AdminContext = Context<{ Variables: SecureHeadersVariables }>;
+export interface AdminEnv {
+  Variables: SecureHeadersVariables & {
+    /** Set by the page that shows the preview in a frame. */
+    framesPreview?: boolean;
+  };
+}
+
+export type AdminContext = Context<AdminEnv>;
 
 export const viewOf = (c: AdminContext, assets: AdminAssets): AdminView => ({
   path: c.req.path,

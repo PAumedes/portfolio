@@ -12,6 +12,8 @@ import { PublishSection } from './publish';
 
 export interface EditorState {
   readonly series: StoredSeries;
+  /** The papers of the home page once it is published, in their order. */
+  readonly rack: readonly StoredSeries[];
   /** The names of the people known, to suggest. */
   readonly names: readonly string[];
   /** What was just saved, from the address. */

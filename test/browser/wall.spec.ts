@@ -60,3 +60,20 @@ test.describe('on a touch screen without JavaScript', () => {
     for (const tile of await page.locator('.tile').all()) await developed(tile);
   });
 });
+
+for (const size of [{ width: 1440, height: 900 }, { width: 820, height: 1180 }, PHONE]) {
+  test(`at ${size.width}x${size.height}, the tiles start under a slim row`, async ({ page }) => {
+    await page.setViewportSize(size);
+
+    const header = await page.locator('.site-header').boundingBox();
+    const tiles = await page
+      .locator('.tile')
+      .evaluateAll((nodes) =>
+        nodes.map((node) => node.getBoundingClientRect().top + window.scrollY),
+      );
+
+    expect(header?.height).toBeLessThanOrEqual(80);
+    expect(Math.min(...tiles)).toBeCloseTo((header?.y ?? 0) + (header?.height ?? 0), 0);
+    await expect(page.getByRole('heading', { level: 1, name: 'Todo el trabajo' })).toHaveCount(1);
+  });
+}

@@ -138,6 +138,15 @@ section {
   content: '\2713  ';
 }
 
+/* There, empty, until the script has something to say. */
+.saved:empty {
+  margin: 0;
+}
+
+.saved:empty::before {
+  content: none;
+}
+
 .warning {
   border-left: 3px solid #14110f;
   padding-left: 0.75rem;
@@ -896,6 +905,62 @@ main.photo {
 }
 
 .previews a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/*
+ * The home page inside the editor: a laptop's screen, or a phone's on a phone, drawn at its
+ * full size and scaled down. The box takes the column and the screen the room of the scaled one.
+ */
+.home-preview {
+  --scale: 0.4;
+  --screen-width: 1280px;
+  --screen-height: 800px;
+  margin-bottom: 1rem;
+}
+
+.home-preview .screen {
+  overflow: hidden;
+  box-sizing: content-box;
+  width: calc(var(--screen-width) * var(--scale));
+  height: calc(var(--screen-height) * var(--scale));
+  border: 1px solid #14110f;
+}
+
+.home-preview iframe {
+  display: block;
+  width: var(--screen-width);
+  height: var(--screen-height);
+  border: 0;
+  transform: scale(var(--scale));
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+@media (width <= 600px) {
+  .home-preview {
+    --scale: 0.7;
+    --screen-width: 390px;
+    --screen-height: 844px;
+  }
+}
+
+/* Under the words of a warning, its ways out. The button shows once the script can press it. */
+.take-colours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
+  margin: 0.5rem 0;
+}
+
+.take-colours button[hidden] {
+  display: none;
+}
+
+.take-colours a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;

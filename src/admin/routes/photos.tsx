@@ -1,7 +1,6 @@
 /** The photos of a series that is being edited: their details, their order and their end. */
 import type { PhotoRepository } from '../../data/photos';
 import type { StoredPhoto, StoredSeries } from '../../data/rows';
-import type { SeriesRepository } from '../../data/series';
 import type { PhotoStore } from '../../media/photo-store';
 import { parseColour } from '../../domain/colour';
 import { createFocus } from '../../domain/focus';
@@ -23,7 +22,7 @@ import { WORDS } from '../words';
 import { editorAnswers, type EditorServices } from './editor';
 
 export interface PhotoServices extends EditorServices {
-  readonly series: Pick<SeriesRepository, 'findById'>;
+  readonly series: EditorServices['series'];
   readonly photos: Pick<PhotoRepository, 'findById' | 'update' | 'delete' | 'reorder'>;
   readonly store: Pick<PhotoStore, 'delete'>;
 }

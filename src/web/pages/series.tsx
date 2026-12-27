@@ -31,7 +31,9 @@ export function seriesPage(view: SiteView, series: StoredSeries, next: StoredSer
           <div class="series-title">
             <SiteHeader view={view} />
             <div>
-              <h1 class={`display ${theme.longestWord(title)}`}>{title}</h1>
+              <div class="series-name">
+                <h1 class={`display ${theme.longestWord(title)}`}>{title}</h1>
+              </div>
               <CreditList series={series} language={language} />
             </div>
           </div>

@@ -2,11 +2,13 @@
 import { legibility, type Paper } from './paper';
 import type { Colour } from './colour';
 import { openingPhotos } from './opening';
+import { hasNeutralColours } from './own-look';
 import { isLandscape, type Photo } from './photo';
 import type { Layout } from './series';
 
 export type PublishWarning =
   | 'noPhotos'
+  | 'neutralColours'
   | 'coverNeedsLandscape'
   | 'pairNeedsTwo'
   | 'pairNeedsVerticals'
@@ -24,6 +26,7 @@ export interface Candidate {
   readonly paper: Paper;
   readonly ink: Colour;
   readonly homePosition: number | null;
+  readonly published: boolean;
   readonly photos: readonly Photo[];
   readonly credits: readonly unknown[];
 }
@@ -32,6 +35,8 @@ export function publishWarnings(series: Candidate): PublishWarning[] {
   const { layout, paper, ink, photos } = series;
   const found: PublishWarning[] = photos.length === 0 ? ['noPhotos'] : [];
   if (photos.length > 0) {
+    // First, as it is what the whole page looks like.
+    if (hasNeutralColours(series)) found.push('neutralColours');
     const layoutLacks = lacking(layout, photos);
     if (layoutLacks) found.push(layoutLacks);
     if (photos.every(isLandscape)) found.push('noVertical');
@@ -43,7 +48,8 @@ export function publishWarnings(series: Candidate): PublishWarning[] {
   }
   if (photos.some(({ alt }) => !alt.es.trim() || !alt.en.trim())) found.push('noAlt');
   if (series.credits.length === 0) found.push('noCredits');
-  if (series.homePosition === null) found.push('notOnHome');
+  // A draft is asked beside the button that publishes it.
+  if (series.homePosition === null && series.published) found.push('notOnHome');
   return found;
 }
 

@@ -13,14 +13,19 @@ export interface HomeServices {
   readonly assets: AdminAssets;
 }
 
+/** The series of the rack, in its order, drafts included. */
+export const rackOf = <T extends { readonly homePosition: number | null }>(
+  all: readonly T[],
+): T[] =>
+  all
+    .filter(({ homePosition }) => homePosition !== null)
+    .toSorted((a, b) => (a.homePosition ?? 0) - (b.homePosition ?? 0));
+
 export function addHomePages(admin: Admin, { series, assets }: HomeServices): void {
   /** Every series, and those of the rack in its order. */
   const read = async () => {
     const all = await series.listAll();
-    const rack = all
-      .filter(({ homePosition }) => homePosition !== null)
-      .toSorted((a, b) => (a.homePosition ?? 0) - (b.homePosition ?? 0));
-    return { all, rack };
+    return { all, rack: rackOf(all) };
   };
 
   const page = async (c: AdminContext, status: 200 | 422 = 200) => {

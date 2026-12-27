@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { DESKTOP_ONLY, expect, test } from './fixtures';
 
 test.describe('a series that opens with a vertical, on a desktop', () => {
@@ -85,3 +86,100 @@ for (const [width, size] of [
     await expect(line).toHaveCSS('text-wrap-style', 'balance');
   });
 }
+
+test.describe('a series that opens with a landscape', () => {
+  /** Where the first photo begins, and how much of the first screen is photo. */
+  const firstScreen = (page: Page) =>
+    page.locator('main img').evaluateAll((images) => {
+      const boxes = images.map((image) => image.getBoundingClientRect());
+      const shown = boxes.map(({ top, bottom }) =>
+        Math.max(0, Math.min(bottom, window.innerHeight) - Math.max(top, 0)),
+      );
+      // Photos of a pair share their rows, so each row counts once.
+      const rows = new Map(boxes.map(({ top }, at) => [Math.round(top), shown[at] ?? 0]));
+      const covered = [...rows.values()].reduce((sum, height) => sum + height, 0);
+      return { top: boxes[0]?.top ?? Infinity, part: covered / window.innerHeight };
+    });
+
+  for (const [width, height] of [
+    [1440, 900],
+    [1280, 680],
+    [820, 1180],
+  ] as const) {
+    test(`at ${width}x${height}, half of the first screen is photo`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto('/series/lila');
+
+      expect((await firstScreen(page)).part).toBeGreaterThanOrEqual(0.5);
+    });
+  }
+
+  for (const [width, height] of [
+    [390, 844],
+    [360, 640],
+  ] as const) {
+    test(`at ${width}x${height}, the photo starts within the first screen`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto('/series/lila');
+
+      expect((await firstScreen(page)).top).toBeLessThan(height * 0.85);
+    });
+  }
+
+  /** The size of the title in root ems, and whether it and the credits are within the page. */
+  const titleAt = (page: Page, root: number) =>
+    page.evaluate((size) => {
+      document.documentElement.style.fontSize = `${String(size)}px`;
+      const title = document.querySelector('h1');
+      if (!title) throw new Error('No title');
+      const page = document.documentElement;
+      return {
+        rems: parseFloat(getComputedStyle(title).fontSize) / size,
+        overflow: page.scrollWidth - page.clientWidth,
+      };
+    }, root);
+
+  // With the last three, what is left of a screen zoomed to twice its size.
+  for (const [width, height] of [
+    [1440, 900],
+    [1280, 680],
+    [820, 1180],
+    [640, 400],
+    [640, 340],
+    [720, 450],
+    [410, 590],
+  ] as const) {
+    test(`at ${width}x${height}, the title keeps its size with large text`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto('/series/lila');
+
+      for (const root of [16, 24, 32]) {
+        const { rems, overflow } = await titleAt(page, root);
+
+        expect(rems, `${String(root)} px text`).toBeGreaterThanOrEqual(2.5);
+        expect(overflow, `${String(root)} px text`).toBeLessThanOrEqual(0);
+      }
+    });
+  }
+
+  test('long credits leave the photo on the first screen of a small laptop', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 680 });
+    await page.goto('/series/lila');
+    await page.locator('.credits').evaluate((list) => {
+      const roles = ['Model', 'Agency', 'Makeup', 'Hair', 'Styling', 'Retouch', 'Publication'];
+      list.replaceChildren(
+        ...roles.flatMap((role) => {
+          const [term, names] = [document.createElement('dt'), document.createElement('dd')];
+          term.textContent = role;
+          names.textContent = `Invented ${role} One, Invented ${role} Two`;
+          return [term, names];
+        }),
+      );
+    });
+
+    const { top, part } = await firstScreen(page);
+
+    expect(top).toBeLessThan(680 * 0.6);
+    expect(part).toBeGreaterThanOrEqual(0.4);
+  });
+});

@@ -31,6 +31,8 @@ export interface View {
   readonly addresses: Addresses;
   /** Set when a page is shown in the admin before it is on the site. */
   readonly preview?: { readonly css: string; readonly bar: Child };
+  /** Set when a page is only to be looked at, such as inside a frame of the admin. */
+  readonly still?: boolean;
 }
 
 /** A view of a page that has the navigation. */

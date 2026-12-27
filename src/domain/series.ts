@@ -12,7 +12,7 @@ export const LAYOUTS = ['cover', 'single', 'pair', 'framed'] as const;
 export type Category = (typeof CATEGORIES)[number];
 export type Layout = (typeof LAYOUTS)[number];
 
-const DEFAULT_FEATHER = 8;
+export const DEFAULT_FEATHER = 8;
 export const MAXIMUM_FEATHER = 30;
 
 export interface Series {

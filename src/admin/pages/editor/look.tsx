@@ -1,4 +1,5 @@
 import { openingPhotos } from '../../../domain/opening';
+import { isUntouchedLook } from '../../../domain/own-look';
 import { LAYOUTS, MAXIMUM_FEATHER, type Layout } from '../../../domain/series';
 import { ColourField, NumberField, Problem } from '../../fields';
 import { Contrast, smallestOf, Suggest } from '../../look-helpers';
@@ -18,9 +19,19 @@ export function LookSection({ state }: SectionProps) {
   }));
   const opening = series.photos.findIndex(({ id }) => id === cover?.id) + 1;
   return (
-    <section id="look" aria-labelledby="look-heading">
+    <section
+      id="look"
+      aria-labelledby="look-heading"
+      // The script gives a series its look from its first photos.
+      data-own-look={
+        series.photos.length === 0 && isUntouchedLook(series)
+          ? `/admin/series/${series.id}/look`
+          : undefined
+      }
+    >
       <h2 id="look-heading">{WORDS.editor.look}</h2>
       <Saved when={state.saved === 'look'} />
+      <p class="saved" aria-live="polite" data-own-look-said></p>
       <form method="post" action={`/admin/series/${series.id}/look#look`} data-look>
         <fieldset class="layouts">
           <legend>{words.layout}</legend>

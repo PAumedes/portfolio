@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio, relativeLuminance, type Colour } from '../../src/domain/colour';
 import { legibility } from '../../src/domain/paper';
-import { suggestLook, type Pixels } from '../../src/domain/suggest-look';
+import { lookToTake, suggestLook, type Pixels } from '../../src/domain/suggest-look';
 
 type Rgb = readonly [number, number, number];
 
@@ -57,6 +57,30 @@ function expectGoodInks({ paper, inks }: ReturnType<typeof suggestLook>) {
 }
 
 const PINK: Rgb = [244, 217, 232];
+
+/** Black at the top to white at the bottom. */
+const fade = picture((_x, y) => {
+  const light = Math.round((y * 255) / (HEIGHT - 1));
+  return [light, light, light];
+});
+
+describe('the look that is saved without being looked at', () => {
+  it('is flat where no colour can be read on the gradient, with an ink that reads', () => {
+    const { paper, ink } = lookToTake(fade);
+
+    expect(paper.stops).toHaveLength(1);
+    expect(legibility(ink, paper).warning).toBe(false);
+  });
+
+  it('keeps a gradient that can be written on, and takes its first ink', () => {
+    const pale = picture((_x, y) => shaken([250, 250, 250], -Math.round((y * 60) / HEIGHT)));
+
+    const { paper, ink } = lookToTake(pale);
+
+    expect(paper.stops.length).toBeGreaterThan(1);
+    expect(ink).toBe(suggestLook(pale).inks[0]);
+  });
+});
 
 describe('the paper suggested', () => {
   it('is flat where the edges agree, grain and all', () => {
@@ -213,13 +237,130 @@ describe('the inks suggested', () => {
   });
 
   it('are none where no colour can be read all the way down', () => {
-    const found = suggestLook(
-      picture((_x, y) => {
-        const light = Math.round((y * 255) / (HEIGHT - 1));
-        return [light, light, light];
-      }),
+    expect(suggestLook(fade).inks).toEqual([]);
+  });
+});
+
+describe('a photo on a black backdrop', () => {
+  const NIGHT: Rgb = [2, 8, 10];
+  const SKIN: Rgb = [178, 132, 112];
+  const ICE: Rgb = [150, 196, 210];
+  /** The light on skin and hair falls away to the backdrop: each row a little brighter. */
+  const lit = (from: Rgb, to: Rgb, part: number): Rgb => [
+    from[0] + (to[0] - from[0]) * part,
+    from[1] + (to[1] - from[1]) * part,
+    from[2] + (to[2] - from[2]) * part,
+  ];
+  const backdrop = (x: number, y: number) => shaken(NIGHT, Math.abs(grain(x, y)) / 2);
+  const head = (x: number, y: number): Rgb | null => {
+    if (inside(x, y, [40, 20, 85, 55])) return ICE;
+    if (inside(x, y, [45, 55, 75, 115])) return SKIN;
+    if (inside(x, y, [55, 92, 68, 98])) return [176, 74, 96];
+    return null;
+  };
+
+  /** Shoulders that fill the width under the head, coming out of the dark. */
+  const shoulders = picture((x, y) => {
+    if (y >= 120) return lit(NIGHT, SKIN, Math.min(1, (y - 120) / 30));
+    return head(x, y) ?? backdrop(x, y);
+  });
+  /** Hair down one side and a shoulder to the other edge. */
+  const hair = picture((x, y) => {
+    if (y >= 60 && x < 30) return [62, 36, 26];
+    if (y >= 135 && x >= 60) return SKIN;
+    return head(x, y) ?? backdrop(x, y);
+  });
+
+  it.each([
+    ['shoulders', shoulders],
+    ['hair and a shoulder', hair],
+  ])('takes a near black paper, not brown, under %s', (_what, photo) => {
+    const { paper, busy } = suggestLook(photo);
+
+    expect(busy).toBe(false);
+    for (const { colour } of paper.stops) expect(near(colour, NIGHT, 12), colour).toBe(true);
+  });
+
+  it('offers first a light ink with a colour of the photo', () => {
+    const found = suggestLook(shoulders);
+    const [first] = found.inks;
+
+    expectGoodInks(found);
+    expect(relativeLuminance(first as Colour)).toBeGreaterThan(0.45);
+    const [r, g, b] = channels(first as Colour);
+    expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeGreaterThan(30);
+  });
+});
+
+describe('the inks on a black paper', () => {
+  it('are not made up from the black itself', () => {
+    const { inks } = suggestLook(picture(() => [2, 8, 10]));
+
+    expect(inks).toEqual(['#ffffff']);
+  });
+});
+
+describe('the lights of a photo on black', () => {
+  const NIGHT: Rgb = [2, 8, 10];
+  /** Skin over much of it, and specks of pale glitter too many shades to count one by one. */
+  const glitter = picture((x, y) => {
+    if (inside(x, y, [40, 20, 80, 45])) {
+      const shade = (x * 5 + y * 3) % 40;
+      return [130 + shade, 170 + shade, 190 + shade];
+    }
+    return inside(x, y, [30, 50, 90, 180]) ? [178, 140, 128] : NIGHT;
+  });
+
+  it('come before its skin, however the shades of them are spread', () => {
+    const [first] = suggestLook(glitter).inks;
+    const [r, , b] = channels(first as Colour);
+
+    expect(b).toBeGreaterThan(r + 20);
+  });
+
+  it('are those of its skin where there is nothing else', () => {
+    const photo = picture((x, y) => (inside(x, y, [30, 50, 90, 180]) ? [178, 140, 128] : NIGHT));
+    const [first] = suggestLook(photo).inks;
+    const [r, , b] = channels(first as Colour);
+
+    expect(r).toBeGreaterThan(b + 20);
+    expect(relativeLuminance(first as Colour)).toBeGreaterThan(0.45);
+  });
+});
+
+describe('a backdrop that is black in places only', () => {
+  const WHITE: Rgb = [238, 238, 236];
+  const BLACK: Rgb = [6, 6, 8];
+
+  it.each([
+    ['a black floor', (_x: number, y: number) => y >= 75],
+    ['a black dress reaching both sides', (x: number, y: number) => y >= 60 && (x < 40 || x >= 80)],
+  ])('is not a black paper for %s under a white one', (_what, isBlack) => {
+    const { paper, busy } = suggestLook(
+      picture((x, y) => shaken(isBlack(x, y) ? BLACK : WHITE, Math.abs(grain(x, y)) / 2)),
     );
 
-    expect(found.inks).toEqual([]);
+    expect(busy).toBe(false);
+
+    for (const { colour } of paper.stops) expect(near(colour, WHITE, 16), colour).toBe(true);
+  });
+
+  it('keeps its grey where black is the smaller part of it', () => {
+    const grey: Rgb = [130, 130, 130];
+
+    const { paper } = suggestLook(picture((_x, y) => (y < 60 ? BLACK : grey)));
+
+    expect(paper.stops.some(({ colour }) => near(colour, grey, 16))).toBe(true);
+  });
+
+  it('keeps the gradient of a dark backdrop with nothing lit at its edges', () => {
+    const shade = (y: number): Rgb => {
+      const light = y < 110 ? 8 : 8 + Math.round(((y - 110) * 30) / (HEIGHT - 111));
+      return [light, light, light];
+    };
+
+    const { paper } = suggestLook(picture((_x, y) => shade(y)));
+
+    expect(paper.stops.length).toBeGreaterThan(1);
   });
 });

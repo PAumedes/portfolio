@@ -8,9 +8,10 @@ const wide = (name: string) => photo(name, { width: 3, height: 2 });
 
 const ready: Candidate = {
   layout: 'single',
-  paper: flatPaper(colour('#ffffff')),
+  paper: flatPaper(colour('#fde9fb')),
   ink: colour('#14110f'),
   homePosition: 0,
+  published: false,
   photos: [tall('a')],
   credits: [{}],
 };
@@ -40,6 +41,14 @@ describe('publishWarnings', () => {
     expect(warnings({ layout: 'cover', photos: [wide('a')] })).toEqual(['noVertical']);
   });
 
+  it('says first of all that the colours are still those of a new series', () => {
+    const fresh = { paper: flatPaper(colour('#ffffff')), credits: [] };
+
+    expect(warnings(fresh)).toEqual(['neutralColours', 'noCredits']);
+    expect(warnings({ ...fresh, ink: colour('#000000') })).toEqual(['noCredits']);
+    expect(warnings({ ...fresh, photos: [] })).toEqual(['noPhotos', 'noCredits']);
+  });
+
   it('says the ink is hard to read, on the series or on the paper of a photo', () => {
     expect(warnings({ ink: colour('#eeeeee') })).toEqual(['lowContrast']);
 
@@ -53,6 +62,12 @@ describe('publishWarnings', () => {
   });
 
   it('says there are no credits, and that the home page does not show it', () => {
-    expect(warnings({ credits: [], homePosition: null })).toEqual(['noCredits', 'notOnHome']);
+    const published = warnings({ credits: [], homePosition: null, published: true });
+
+    expect(published).toEqual(['noCredits', 'notOnHome']);
+  });
+
+  it('leaves the home page of a draft to the box beside Publish', () => {
+    expect(warnings({ homePosition: null })).toEqual([]);
   });
 });

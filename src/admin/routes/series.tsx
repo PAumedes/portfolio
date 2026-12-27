@@ -1,9 +1,8 @@
 /** The series: their list, a new one and their end; the sections of the editor are apart. */
 import type { SeriesRepository } from '../../data/series';
 import type { PhotoStore } from '../../media/photo-store';
-import { parseColour } from '../../domain/colour';
-import { flatPaper } from '../../domain/paper';
 import { moved } from '../../domain/move';
+import { NEUTRAL, NEW_LAYOUT } from '../../domain/own-look';
 import { createSeries } from '../../domain/series';
 import { slugFromName, withNumber } from '../../domain/slug';
 import type { Admin } from '../app';
@@ -67,9 +66,6 @@ function addList(admin: Admin, { series, assets }: SeriesServices): void {
   );
 }
 
-/** White paper and near-black ink, until the look is chosen from the photos. */
-const NEUTRAL = { paper: '#ffffff', ink: '#14110f' };
-
 function addNew(admin: Admin, { series, assets }: SeriesServices): void {
   const page = (c: AdminContext, refused: Refused | null) =>
     show(
@@ -95,9 +91,8 @@ function addNew(admin: Admin, { series, assets }: SeriesServices): void {
         slug: await freeSlug(series, title.es),
         title,
         category,
-        paper: flatPaper(colourOf(NEUTRAL.paper)),
-        ink: colourOf(NEUTRAL.ink),
-        layout: 'single',
+        ...NEUTRAL,
+        layout: NEW_LAYOUT,
       });
       if (!made.ok) throw new Error(made.error);
       return series.create(made.value);
@@ -108,12 +103,6 @@ function addNew(admin: Admin, { series, assets }: SeriesServices): void {
     if (!id.ok) throw new Error(id.error);
     return redirect(c, `/admin/series/${id.value}`);
   });
-}
-
-function colourOf(hex: string) {
-  const colour = parseColour(hex);
-  if (!colour.ok) throw new Error(colour.error);
-  return colour.value;
 }
 
 /** The address made from a title, with a number after it while another series has it. */

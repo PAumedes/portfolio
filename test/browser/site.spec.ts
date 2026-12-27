@@ -141,11 +141,13 @@ test('the icons and the manifest are served, made from the favicon', async ({ pa
   }
 });
 
-test('with empty settings the about page is the name and one line', async ({ page }) => {
+test('with empty settings the about page is one line under a heading for readers', async ({
+  page,
+}) => {
   await page.goto('/about');
 
   await expect(page.locator('main')).toHaveText(
-    'Patricio AumedesFotografía de belleza, tests de modelos y editoriales en Buenos Aires.',
+    'Sobre míFotografía de belleza, tests de modelos y editoriales en Buenos Aires.',
   );
   await expect(page.getByRole('link', { name: 'Contacto' })).toHaveCount(0);
 });

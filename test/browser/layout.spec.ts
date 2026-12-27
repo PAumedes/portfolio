@@ -40,26 +40,24 @@ for (const size of SIZES) {
       });
     }
 
-    test('the name stays off the photos of an opening without a cover', async ({ page }) => {
+    test('the first paper is treated as the others, with no large name', async ({ page }) => {
       for (const { slug } of OPENINGS) {
         await page.goto(openingUrl(slug));
-        await expect(page.locator('.scene.first')).toHaveAttribute('data-scene', slug);
-        if (size.width <= 600) {
-          await expect(page.locator('.masthead')).toBeHidden();
-          continue;
+        const first = scene(page, slug);
+        await expect(first).toHaveClass(/current/);
+        const [stage] = await boxes(page, `[data-scene="${slug}"]`);
+        const [title] = await boxes(page, `[data-scene="${slug}"] h2`);
+        const [photos] = await boxes(page, `[data-scene="${slug}"] .photos`);
+
+        // A pair reaches both sides, so its title is in the bar; the others show theirs.
+        const inBar = desktop && slug === 'menta-y-manteca';
+        expect((title?.right ?? 0) - (title?.left ?? 0) > 1, slug).toBe(!inBar);
+        if (desktop) {
+          // The photos have the whole height of the stage, and no column of it is set aside.
+          expect(photos?.top, slug).toBeCloseTo(stage?.top ?? 0, 0);
+          await expect(first.locator('.photos')).toHaveCSS('padding-left', '0px');
         }
-        const [name] = await boxes(page, '.masthead');
-        for (const photo of await boxes(page, `[data-scene="${slug}"] img`)) {
-          const hidden = photo.right === photo.left;
-          const apart =
-            !name ||
-            hidden ||
-            name.right <= photo.left ||
-            name.left >= photo.right ||
-            name.bottom <= photo.top;
-          expect(apart, `${slug}: ${JSON.stringify({ name, photo })}`).toBe(true);
-          expect(name?.right).toBeLessThanOrEqual(size.width);
-        }
+        await expect(page.getByText(/Patricio\s*Aumedes/).filter({ visible: true })).toHaveCount(1);
       }
     });
 
@@ -95,11 +93,3 @@ test(
     await expect(photos).toHaveCSS('background-image', /^linear-gradient/);
   },
 );
-
-test('the name keeps its space when it sits on one line', async ({ page }) => {
-  // A phone does not show the name there.
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(openingUrl('menta-y-manteca'));
-
-  expect(await page.locator('.masthead').innerText()).toBe('Patricio Aumedes');
-});
