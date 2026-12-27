@@ -85,6 +85,7 @@ export const WORDS = {
     heading: 'Preview',
     back: 'Back to the editor',
     noPhotos: 'No photos yet, so the home page leaves it out.',
+    leftOff: 'Not on the home page.',
   },
   rack: {
     intro: 'These are the papers across the top of the home page, from left to right.',
@@ -254,7 +255,18 @@ export const WORDS = {
     warnings: 'Worth a look first',
     none: 'Nothing left to check.',
     preview: 'Preview',
-    homePreview: (title: string) => `The home page, opening with ${title}`,
+    homePreview: (title: string) => `The home page, open on ${title}`,
+    place: (at: number, papers: number, opener = '') => {
+      if (papers === 1) return 'The only paper on the home page.';
+      const which = at === 0 ? 'First' : at === papers - 1 ? 'Last' : null;
+      const where = which ? `${which} of ${papers} papers` : `Paper ${at + 1} of ${papers}`;
+      return `${where}; the home page opens with ${opener}.`;
+    },
+    offPapers: (opener: string | undefined) =>
+      opener === undefined
+        ? 'The home page has no papers.'
+        : `Not among the papers of the home page, which opens with ${opener}.`,
+    order: 'Change the order',
     previews: {
       home: 'Home page, Spanish',
       series: 'Series page, Spanish',

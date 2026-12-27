@@ -2,13 +2,14 @@
 import type { PeopleRepository } from '../../data/people';
 import type { StoredSeries } from '../../data/rows';
 import type { SeriesRepository } from '../../data/series';
+import { rackWith } from '../../domain/rack';
 import type { Refused } from '../fields';
 import { Editor, type EditorState } from '../pages/editor/editor';
 import { savedAt, redirect, show } from '../respond';
 import type { AdminAssets, AdminContext } from '../view';
 
 export interface EditorServices {
-  readonly series: Pick<SeriesRepository, 'findById'>;
+  readonly series: Pick<SeriesRepository, 'findById' | 'listAll'>;
   readonly people: Pick<PeopleRepository, 'list'>;
   readonly assets: AdminAssets;
 }
@@ -22,6 +23,7 @@ export function editorAnswers({ series, people, assets }: EditorServices) {
     const names = (await people.list()).map(({ name }) => name);
     const state = {
       series: found,
+      rack: rackWith(await series.listAll(), found),
       names,
       saved: c.req.query('saved'),
       ...(refused && { refused }),

@@ -1,3 +1,4 @@
+import type { StoredSeries } from '../../../data/rows';
 import { publishWarnings } from '../../../domain/publish-warnings';
 import { LANGUAGES } from '../../../domain/language';
 import { Checkbox, Problem } from '../../fields';
@@ -52,6 +53,7 @@ export function PublishSection({ state }: SectionProps) {
                 tabindex={-1}
               ></iframe>
             </div>
+            <Place series={series} rack={state.rack} />
           </div>
         )}
       </div>
@@ -84,6 +86,20 @@ export function PublishSection({ state }: SectionProps) {
         <Problem form={form} name="publish" />
       </form>
     </section>
+  );
+}
+
+/** Where among the papers of the home page the series will be, as the preview shows. */
+function Place({ series, rack }: { series: StoredSeries; rack: readonly StoredSeries[] }) {
+  const words = WORDS.publishing;
+  const at = rack.findIndex(({ id }) => id === series.id);
+  const [first] = rack;
+  const opener = first?.title.en;
+  return (
+    <p class="place">
+      {at < 0 ? words.offPapers(opener) : words.place(at, rack.length, opener)}{' '}
+      <a href="/admin/home">{words.order}</a>
+    </p>
   );
 }
 

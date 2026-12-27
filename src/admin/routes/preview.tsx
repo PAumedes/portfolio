@@ -7,6 +7,7 @@ import type { StoredSeries } from '../../data/rows';
 import type { SettingsRepository } from '../../data/settings';
 import { contactOf } from '../../domain/contact';
 import { LANGUAGES, localisedPath, type Language } from '../../domain/language';
+import { rackWith } from '../../domain/rack';
 import { followingSeries } from '../../domain/series';
 import { homePage } from '../../web/pages/home';
 import { seriesPage } from '../../web/pages/series';
@@ -20,14 +21,14 @@ import type { AdminContext } from '../view';
 import { WORDS } from '../words';
 
 export interface PreviewServices {
-  readonly series: Pick<SeriesRepository, 'listAll' | 'listRack'>;
+  readonly series: Pick<SeriesRepository, 'listAll'>;
   readonly settings: Pick<SettingsRepository, 'read'>;
   readonly assets: Assets & { readonly previewCss: string };
   /** The public address of the site, without a trailing slash. */
   readonly origin: string;
 }
 
-/** The pages of a series, and the home page as if it opened with it, lead to their previews. */
+/** The pages of a series, and the home page open on it, lead to their previews. */
 function addressesOf(slug: string): Addresses {
   return {
     photo: ({ storageKey }, width) => photoUrl(storageKey, width),
@@ -66,6 +67,7 @@ export function addPreviewPages(admin: Admin, services: PreviewServices): void {
       <aside class="preview-bar" lang="en">
         <strong>{WORDS.preview.heading}</strong>
         {found.photos.length === 0 && <span>{WORDS.preview.noPhotos}</span>}
+        {found.published && found.homePosition === null && <span>{WORDS.preview.leftOff}</span>}
         <a href={`/admin/series/${found.id}`}>{WORDS.preview.back}</a>
       </aside>
     ),
@@ -78,8 +80,8 @@ export function addPreviewPages(admin: Admin, services: PreviewServices): void {
       const all = await series.listAll();
       const found = all.find(({ slug }) => slug === c.req.param('slug'));
       if (!found) return c.notFound();
-      const others = (await series.listRack()).filter(({ id }) => id !== found.id);
-      return c.html(homePage(await view(c, language, '/', found), [found, ...others]));
+      const shown = await view(c, language, '/', found);
+      return c.html(homePage(shown, rackWith(all, found), found));
     });
 
     admin.get(at('/series/:slug'), async (c) => {

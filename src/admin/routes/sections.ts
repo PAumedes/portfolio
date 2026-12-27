@@ -20,7 +20,7 @@ import { editorAnswers, type EditorServices } from './editor';
 import { isCategory, titlesOf } from './titles';
 
 export interface SectionServices extends EditorServices {
-  readonly series: Pick<SeriesRepository, 'findById' | 'update' | 'appendToRack'>;
+  readonly series: EditorServices['series'] & Pick<SeriesRepository, 'update' | 'appendToRack'>;
 }
 
 /** A change to a series: what to write, or what is wrong with which fields. */

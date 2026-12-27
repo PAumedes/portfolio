@@ -658,10 +658,9 @@ test.describe('a series that gets its first photos', () => {
     const held = new Promise<void>((resolve) => {
       release = resolve;
     });
-    // The second waits to be added.
-    let sizes = 0;
-    await page.route('**/sizes/480', async (route) => {
-      if (++sizes === 2) await held;
+    // The second, wider than the first, waits for a size that the first does not have.
+    await page.route('**/sizes/800', async (route) => {
+      await held;
       await route.continue();
     });
     const asked: string[] = [];
@@ -669,7 +668,12 @@ test.describe('a series that gets its first photos', () => {
       if (request.url().includes('/look/')) asked.push(request.url());
     });
 
-    await page.getByLabel(/^Add photos/).setInputFiles([await upright('a'), await upright('b')]);
+    await page
+      .getByLabel(/^Add photos/)
+      .setInputFiles([
+        await upright('a'),
+        { name: 'b', mimeType: 'image/jpeg', buffer: await picture(900, 1350, '#02080a') },
+      ]);
     await expect(page.locator('#sheet li')).toHaveCount(1);
     expect(asked).toEqual([]);
     release();

@@ -88,12 +88,16 @@ describe('the preview', () => {
   it.each([
     ['', 'es'],
     ['/en', 'en'],
-  ])('of the home page%s opens with the draft, on files of the admin', async (prefix, lang) => {
+  ])('of the home page%s is open on the draft, put last', async (prefix, lang) => {
     const body = await signed(`/admin/preview${prefix}/home/secret`);
     const rolls = tags(body, 'a').filter((tag) => tag.includes('data-roll'));
+    const current = tags(body, 'section').filter((tag) => /class="[^"]* current /.test(tag));
 
     expect(body).toContain(`<html lang="${lang}"`);
-    expect(rolls.map((tag) => attribute(tag, 'data-roll'))).toEqual(['secret', 'shown']);
+    expect(rolls.map((tag) => attribute(tag, 'data-roll'))).toEqual(['shown', 'secret']);
+    expect(rolls.map((tag) => attribute(tag, 'aria-current'))).toEqual([undefined, 'true']);
+    expect(current.map((tag) => attribute(tag, 'data-scene'))).toEqual(['secret']);
+    expect(current[0]).not.toContain('inert');
     expect(body).toContain('/admin/files/secret/480.webp');
     expect(body).not.toContain('"/photos/');
     expect(links(body)).toContain(`/admin/preview${prefix}/series/secret`);
@@ -130,6 +134,16 @@ describe('the preview', () => {
     }
   });
 
+  it('of the home page leaves off a published series that was left off', async () => {
+    await add('Off', { published: true });
+
+    const body = await signed('/admin/preview/home/off');
+    const rolls = tags(body, 'a').filter((tag) => tag.includes('data-roll'));
+
+    expect(rolls.map((tag) => attribute(tag, 'data-roll'))).toEqual(['shown']);
+    expect(textOf(body)).toContain('Not on the home page');
+  });
+
   it('is of a series that exists', async () => {
     expect((await get('/admin/preview/home/nothing', true)).status).toBe(404);
     expect((await get('/admin/preview/series/nothing', true)).status).toBe(404);
@@ -149,9 +163,43 @@ describe('the home page inside the editor', () => {
 
     expect(others).toEqual([]);
     expect(attribute(frame, 'src')).toBe('/admin/preview/home/secret?framed');
-    expect(attribute(frame, 'title')).toBe('The home page, opening with Secret');
+    expect(attribute(frame, 'title')).toBe('The home page, open on Secret');
     expect(attribute(frame, 'loading')).toBe('lazy');
     expect(attribute(frame, 'tabindex')).toBe('-1');
+  });
+
+  const line = async (id: number) => {
+    const body = await signed(`/admin/series/${id}`);
+    const start = body.indexOf('<p class="place"');
+    return textOf(body.slice(start, body.indexOf('</p>', start))).trim();
+  };
+  const ORDER = 'Change the order';
+
+  it('says where among the papers the series will be, and leads to their order', async () => {
+    expect(await line(2)).toBe(`Last of 2 papers; the home page opens with Shown. ${ORDER}`);
+    const body = await signed('/admin/series/2');
+    expect(links(body)).toContain('/admin/home');
+
+    valueOf(await seriesRepository(env.DB).setRack([2, 1]));
+    expect(await line(2)).toBe(`First of 2 papers; the home page opens with Secret. ${ORDER}`);
+
+    await add('Third', { published: true });
+    valueOf(await seriesRepository(env.DB).setRack([1, 2, 3]));
+    expect(await line(2)).toBe(`Paper 2 of 3; the home page opens with Shown. ${ORDER}`);
+
+    valueOf(await seriesRepository(env.DB).setRack([2]));
+    expect(await line(2)).toBe(`The only paper on the home page. ${ORDER}`);
+  });
+
+  it('says that a published series left off is not there', async () => {
+    const id = await add('Off', { published: true });
+
+    expect(await line(id)).toBe(
+      `Not among the papers of the home page, which opens with Shown. ${ORDER}`,
+    );
+
+    valueOf(await seriesRepository(env.DB).setRack([]));
+    expect(await line(id)).toBe(`The home page has no papers. ${ORDER}`);
   });
 
   it('is not there for a series with no photo to show', async () => {
