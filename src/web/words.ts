@@ -22,8 +22,11 @@ export interface Words {
   readonly contact: string;
   readonly chooseSeries: string;
   readonly nextSeries: string;
-  readonly publication: string;
-  readonly publicationFor: string;
+  readonly publishedIn: string;
+  /** The label of a category that stands among the credits. */
+  readonly category: string;
+  /** Between the last two of a list. */
+  readonly and: string;
   readonly email: string;
   readonly categories: Record<Category, string>;
   readonly roles: Record<Role, string>;
@@ -50,8 +53,9 @@ export const WORDS: Record<Language, Words> = {
     contact: 'Contacto',
     chooseSeries: 'Elegí una serie',
     nextSeries: 'Serie siguiente',
-    publication: 'Publicación',
-    publicationFor: 'para',
+    publishedIn: 'Publicado en',
+    category: 'Categoría',
+    and: 'y',
     email: 'Email',
     categories: { beauty: 'Beauty', test: 'Test shot', editorial: 'Editorial' },
     roles: {
@@ -78,8 +82,9 @@ export const WORDS: Record<Language, Words> = {
     contact: 'Contact',
     chooseSeries: 'Choose a series',
     nextSeries: 'Next series',
-    publication: 'Publication',
-    publicationFor: 'for',
+    publishedIn: 'Published in',
+    category: 'Category',
+    and: 'and',
     email: 'Email',
     categories: { beauty: 'Beauty', test: 'Test shot', editorial: 'Editorial' },
     roles: {

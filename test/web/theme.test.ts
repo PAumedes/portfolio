@@ -27,7 +27,9 @@ describe('Theme', () => {
     const name = theme.look(look('#111111'), look('#222222'));
 
     expect(ruleOf(theme, name)).toContain('background:#111111');
-    expect(theme.css()).toContain(`@media ${UPRIGHT}{.${name}{background:#222222;color:#000000;--quiet:1}}`);
+    expect(theme.css()).toContain(
+      `@media ${UPRIGHT}{.${name}{background:#222222;color:#000000;--quiet:1}}`,
+    );
   });
 
   it('has no rule for upright screens where nothing differs', () => {

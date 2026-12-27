@@ -35,6 +35,7 @@ const EVERY_ENGINE = [
   'stage',
   'sizes',
   'fit',
+  'credits',
   'layout',
   'preload',
   'robust',

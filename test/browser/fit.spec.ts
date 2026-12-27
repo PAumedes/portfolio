@@ -72,8 +72,10 @@ for (const [width, height] of [
             image.checkVisibility(),
           );
           if (!bar) return ['no bar'];
-          const outside = [...document.querySelectorAll('.bar h1, .bar p, .bar a')]
-            .filter((element) => element.checkVisibility())
+          const outside = [...document.querySelectorAll('.bar h1, .bar dt, .bar dd, .bar a')]
+            .filter((element) => element.checkVisibility({ visibilityProperty: true }))
+            // Kept for screen readers alone.
+            .filter((element) => !element.matches('.visually-hidden, .visually-hidden *'))
             .filter((element) => {
               const box = element.getBoundingClientRect();
               return box.top < bar.top - 1 || box.bottom > bar.bottom + 1 || box.right > bar.right;

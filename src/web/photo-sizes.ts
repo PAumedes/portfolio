@@ -21,15 +21,14 @@ const list = (screens: readonly (readonly [query: string, length: string])[], ot
 
 /** The height of the home page, under which it scrolls. */
 const HOME = 'max(100vh, 34rem)';
-/** Under the rack of 48 px and above the bar, which takes two lines on a compact screen. */
-const STAGE = `${HOME} - 48px - 3.75rem`;
-const COMPACT_STAGE = `${HOME} - 48px - 6.25rem`;
+/** Under the rack of 48 px and above the bar, which holds the two lines of the credits. */
+const STAGE = `${HOME} - 48px - 4.5rem`;
 /**
  * The height of the photo on an upright screen, which what is left by the title decides: these
  * are on the generous side.
  */
 const PHONE_PHOTO = `${HOME} - 210px`;
-const TABLET_PHOTO = `${HOME} - 310px`;
+const TABLET_PHOTO = `${HOME} - 340px`;
 /** The part of a cropped photo that stays in sight at least. */
 const IN_SIGHT = 0.78;
 
@@ -46,7 +45,6 @@ export function homeSizes(shot: HomeShot): string {
     [
       [PHONE, uprightLength(PHONE_PHOTO, ratio)],
       [TABLET, uprightLength(TABLET_PHOTO, ratio)],
-      [COMPACT, wideLength(COMPACT_STAGE, shot)],
     ],
     wideLength(STAGE, shot),
   );

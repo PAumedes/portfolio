@@ -37,7 +37,7 @@ test('a long title leaves the credits readable', async ({ page }) => {
 
   const bar = await boxOf(page, '.bar');
   const title = await boxOf(page, '[data-credits="lila"] .bar-title');
-  const credits = await boxOf(page, '[data-credits="lila"] p');
+  const credits = await boxOf(page, '[data-credits="lila"] dl');
   expect(title.width).toBeLessThanOrEqual(bar.width / 2);
   expect(credits.width).toBeGreaterThanOrEqual(title.width * 0.9);
   await expect(page.locator('[data-credits="lila"] .bar-title')).toHaveCSS(

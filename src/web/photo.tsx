@@ -11,6 +11,8 @@ interface Props {
   readonly className?: string;
   /** `first` is the one the page is judged by; `eager` is also visible at once. */
   readonly priority?: 'first' | 'eager' | undefined;
+  /** For a photo inside a link that its words already name: its text is not read with them. */
+  readonly unread?: boolean;
 }
 
 /** The width for what does not choose by itself. */
@@ -26,7 +28,7 @@ function sourcesOf(photo: Photo, addresses: Addresses) {
   };
 }
 
-export function Picture({ photo, view, sizes, className, priority }: Props) {
+export function Picture({ photo, view, sizes, className, priority, unread }: Props) {
   const { src, srcset } = sourcesOf(photo, view.addresses);
   return (
     <img
@@ -37,6 +39,7 @@ export function Picture({ photo, view, sizes, className, priority }: Props) {
       width={photo.width}
       height={photo.height}
       alt={photo.alt[view.language]}
+      aria-hidden={unread ? 'true' : undefined}
       decoding="async"
       loading={priority ? 'eager' : 'lazy'}
       fetchpriority={priority === 'first' ? 'high' : undefined}

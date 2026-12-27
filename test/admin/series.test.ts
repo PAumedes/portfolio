@@ -52,7 +52,7 @@ describe('the list of series', () => {
     // A draft stands out by more than its word.
     expect(body.match(/class="draft"/g)).toHaveLength(1);
     expect(body).toContain('src="/admin/files/one/480.webp"');
-    expect(body).toMatch(/\.t\d+\{background:#fde9fb;color:#a3125f\}/);
+    expect(body).toMatch(/\.t\d+\{background:#fde9fb;color:#a3125f[;}]/);
     expect(body).toContain('href="/admin/series/new"');
     expect(body).not.toMatch(/ style="/);
   });

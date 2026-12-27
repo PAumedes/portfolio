@@ -3,7 +3,7 @@ import { localisedPath } from '../../domain/language';
 import { isGraded } from '../../domain/paper';
 import { openingOf, uprightPhoto, type Opening } from '../../domain/opening';
 import type { Layout } from '../../domain/series';
-import { CreditSummary } from '../credits';
+import { Credits } from '../credits';
 import { htmlDocument } from '../document';
 import { photoLook } from '../looks';
 import { Nav } from '../nav';
@@ -134,9 +134,7 @@ function SceneView(props: {
         >
           {series.title[language]}
         </h2>
-        <p>
-          <CreditSummary series={series} language={language} />
-        </p>
+        <Credits series={series} language={language} />
       </div>
       <div class="photos">
         {shotsOf(scene).map(({ photo, sizes, wide, narrow }) => (
@@ -196,9 +194,7 @@ function HomeBar({ view, scenes, shown }: Papers) {
             {TITLE_IN_BAR.includes(layout) && (
               <strong class="bar-title">{series.title[language]}</strong>
             )}
-            <p>
-              <CreditSummary series={series} language={language} />
-            </p>
+            <Credits series={series} language={language} />
           </div>
         ))}
       </div>

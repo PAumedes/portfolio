@@ -38,8 +38,9 @@ const crossings = (page: Page, slug: string) =>
     const found: string[] = [];
     const texts = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
     for (let text = texts.nextNode(); text; text = texts.nextNode()) {
-      const owner = text.parentElement?.closest('h2, p');
-      if (!owner?.checkVisibility()) continue;
+      const owner = text.parentElement?.closest('h2, dt, dd');
+
+      if (!owner?.checkVisibility({ visibilityProperty: true })) continue;
       // Text kept for screen readers alone is clipped away.
       if (getComputedStyle(owner).clipPath !== 'none') continue;
       const range = document.createRange();
@@ -124,7 +125,7 @@ for (const size of SIZES) {
 
           if (TITLE_IN_BAR.includes(slug)) {
             await expect(title).toBeVisible();
-            await expect(title).toHaveCSS('font-size', '24px');
+            await expect(title).toHaveCSS('font-size', '36px');
             await expect(title).toHaveCSS('font-weight', '500');
           } else {
             await expect(title).toHaveCount(0);
