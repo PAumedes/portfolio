@@ -74,6 +74,6 @@ for (const size of [{ width: 1440, height: 900 }, { width: 820, height: 1180 }, 
 
     expect(header?.height).toBeLessThanOrEqual(80);
     expect(Math.min(...tiles)).toBeCloseTo((header?.y ?? 0) + (header?.height ?? 0), 0);
-    await expect(page.getByRole('heading', { level: 1, name: 'Todo el trabajo' })).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 1, name: 'Portfolio' })).toHaveCount(1);
   });
 }

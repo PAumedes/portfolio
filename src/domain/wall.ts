@@ -1,4 +1,4 @@
-/** The swatch wall of All work. */
+/** The swatch wall of the portfolio. */
 import { serialisePaper, type Paper } from './paper';
 
 interface Tile {

@@ -25,7 +25,7 @@ export const WORDS = {
       'The order was not saved. Your sign-in may have ended: open the admin in a new tab, sign in, and drag again.',
     serverFailed: 'The order was not saved: the server failed. Drag again to try.',
   },
-  categories: { beauty: 'Beauty', test: 'Model test', editorial: 'Editorial' } satisfies Record<
+  categories: { beauty: 'Beauty', test: 'Test shot', editorial: 'Editorial' } satisfies Record<
     Category,
     string
   >,
@@ -176,7 +176,7 @@ export const WORDS = {
     focusHint: 'The part of the photo that stays in sight when it is cropped.',
     focusX: 'Across (0 is left, 100 is right)',
     focusY: 'Down (0 is top, 100 is bottom)',
-    developed: 'Starts as a photo on the All work wall',
+    developed: 'Starts as a photo on the Portfolio wall',
     own: 'Own title and colours',
     titleHint: 'Leave empty to use those of the series.',
     titleEs: 'Tile title in Spanish',

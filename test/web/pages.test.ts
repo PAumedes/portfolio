@@ -13,8 +13,8 @@ import { freshDatabase } from '../support/database';
 import { valueOf } from '../support/result';
 
 const ORIGIN = 'https://patricioaumedes.ar';
-const TAGLINE_EN = 'Beauty, model tests and editorial photography in Buenos Aires.';
-const TAGLINE_ES = 'Fotografía de belleza, tests de modelos y editoriales en Buenos Aires.';
+const TAGLINE_EN = 'Beauty, test shots and editorial photography in Buenos Aires.';
+const TAGLINE_ES = 'Fotografía de beauty, test shots y editoriales en Buenos Aires.';
 
 const get = (path: string) => exports.default.fetch(`https://example.com${path}`);
 const page = async (path: string) => (await get(path)).text();
@@ -207,7 +207,7 @@ describe('the name of the site', () => {
   });
 
   it.each([
-    ['/work', 'Todo el trabajo'],
+    ['/work', 'Portfolio'],
     ['/about', 'Sobre mí'],
     ['/en/about', 'About'],
   ])('leads home from the top of %s, whose heading is for screen readers', async (path, h1) => {
@@ -221,7 +221,38 @@ describe('the name of the site', () => {
   });
 });
 
-describe('All work photos', () => {
+describe('the words of the trade, which Spanish does not translate', () => {
+  it.each([
+    ['/', ['Portfolio', 'Ver serie']],
+    ['/en/', ['Portfolio', 'View series']],
+  ])('%s links to the portfolio and to the series', async (path, names) => {
+    await addSeries('Lilac', { homePosition: 0 });
+
+    const text = textOf(await page(path));
+
+    for (const name of names) expect(text).toContain(name);
+    expect(text).not.toMatch(/Todo el trabajo|All work|Esta serie|This series/);
+  });
+
+  it.each([
+    ['/work', 'beauty', 'Beauty'],
+    ['/work', 'test', 'Test shot'],
+    ['/en/work', 'test', 'Test shot'],
+    ['/work', 'editorial', 'Editorial'],
+  ])('%s names the category %s as %s', async (path, category, name) => {
+    await addSeries('Lilac', { category });
+
+    expect(await page(path)).toContain(`<span class="tile-category">${name}</span>`);
+  });
+
+  it('asks for an Email', async () => {
+    await settingsRepository(env.DB).write({ email: 'hola@example.com' });
+
+    expect(await page('/about')).toContain('<dt>Email</dt>');
+  });
+});
+
+describe('the photos of the portfolio', () => {
   it('are fetched at once only for the tiles seen before scrolling', async () => {
     await addSeries(
       'Lilac',
@@ -317,7 +348,7 @@ describe('home', () => {
   });
 });
 
-describe('All work', () => {
+describe('the portfolio', () => {
   beforeEach(async () => {
     await addSeries('Lilac', {}, [
       { width: 3000, height: 2000, startsDeveloped: true },
@@ -382,7 +413,7 @@ describe('the opening of a series on an upright screen', () => {
   });
 });
 
-describe('All work tiles of one paper', () => {
+describe('tiles of one paper', () => {
   it('are never two plain ones in a row', async () => {
     await addSeries('Lilac', {}, [{}, {}, {}]);
 

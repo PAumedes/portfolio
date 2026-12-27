@@ -57,6 +57,12 @@ describe('the list of series', () => {
     expect(body).not.toMatch(/ style="/);
   });
 
+  it('calls a test shot by its name', async () => {
+    await add('Lilac', { category: 'test' });
+
+    expect(textOf(await page('/admin'))).toMatch(/Lilac Test shot Draft/);
+  });
+
   it('names each button of a move after its series', async () => {
     await add('Lilac');
     await add('Gloss');
