@@ -198,7 +198,7 @@ test.describe('the contact sheet', () => {
     // The number of a photo stands under its middle, and a field is no wider than is read.
     await expect(page.locator('#sheet a').first()).toHaveCSS('text-align', 'center');
     await page.setViewportSize({ width: 1440, height: 900 });
-    const field = await page.locator('#details').getByLabel('Publication').boundingBox();
+    const field = await page.locator('#details').getByLabel('Address').boundingBox();
     expect(field?.width).toBeLessThanOrEqual(640);
     await page.setViewportSize(PHONE);
     // Whole photos, never cropped to fill their place.

@@ -135,7 +135,9 @@ export const WORDS = {
     titleEs: 'Title in Spanish',
     titleEn: 'Title in English',
     category: 'Category',
-    publication: 'Publication (optional)',
+    publication: 'Magazine',
+    publicationHint:
+      'Only if a magazine published it: its name, and the issue if you like. It is shown in the credits.',
     slug: 'Address',
     slugHint: 'The end of the address of its page. Leave it empty to make one from the title.',
     slugPublished:

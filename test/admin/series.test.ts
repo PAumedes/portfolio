@@ -604,6 +604,20 @@ describe('credits', () => {
   });
 });
 
+describe('where a series was published', () => {
+  it('is asked for as the magazine, with what that means', async () => {
+    const id = await add('Lilac');
+
+    const body = textOf(await page(`/admin/series/${id}`));
+
+    expect(body).toContain(
+      'Magazine Only if a magazine published it: its name, and the issue if you like.',
+    );
+    expect(body).toContain('It is shown in the credits.');
+    expect(body).not.toContain('Publication (optional)');
+  });
+});
+
 describe('publishing', () => {
   let id: number;
 

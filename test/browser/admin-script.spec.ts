@@ -23,9 +23,9 @@ test.describe('unsaved changes', () => {
   test.use({ viewport: PHONE });
 
   test('are asked about before leaving, and not after saving them', async ({ page }) => {
-    await newSeries(page, 'Unsaved');
+    await newSeries(page, 'Unsaved', 'Editorial');
     const asked = leaving(page);
-    const address = page.locator('#details').getByLabel('Publication');
+    const address = page.locator('#details').getByLabel('Magazine');
 
     await address.fill('Invented Magazine');
     await page.getByRole('link', { name: 'People', exact: true }).click();
@@ -40,9 +40,9 @@ test.describe('unsaved changes', () => {
   });
 
   test('of one section are asked about when another is saved', async ({ page }) => {
-    await newSeries(page, 'Two sections');
+    await newSeries(page, 'Two sections', 'Editorial');
     const asked = leaving(page);
-    await page.locator('#details').getByLabel('Publication').fill('Invented Magazine');
+    await page.locator('#details').getByLabel('Magazine').fill('Invented Magazine');
 
     await page.getByRole('button', { name: 'Save look' }).click();
 
@@ -206,8 +206,8 @@ test.describe('uploading', () => {
   test('adds many files, shows them without a reload and keeps what was typed', async ({
     page,
   }) => {
-    await newSeries(page, 'Uploaded');
-    const publication = page.locator('#details').getByLabel('Publication');
+    await newSeries(page, 'Uploaded', 'Editorial');
+    const publication = page.locator('#details').getByLabel('Magazine');
     await publication.fill('Typed before');
     // The first is held back, to show that they join in the order chosen.
     await page.route('**/sizes/*', async (route) => {
@@ -499,6 +499,42 @@ test.describe('the focus point', () => {
     await expect(page.locator('.picker .mark-point')).toHaveCSS('touch-action', 'none');
     const mark = await page.locator('.picker .mark-point').boundingBox();
     expect(mark?.width).toBeGreaterThanOrEqual(44);
+  });
+});
+
+test.describe('the magazine', () => {
+  const field = (page: Page) => page.locator('#details').getByLabel('Magazine');
+  const choose = (page: Page, category: string) =>
+    page.locator('#details').getByLabel('Category').selectOption(category);
+  const save = async (page: Page) => {
+    await page.getByRole('button', { name: 'Save details' }).click();
+    await expect(page.locator('#details').getByRole('status')).toHaveText('Saved');
+  };
+
+  test('is asked for on an editorial alone, and keeps what it had', async ({ page }) => {
+    await newSeries(page, 'Magazine asked');
+    await expect(field(page)).toBeHidden();
+
+    await choose(page, 'Editorial');
+    await field(page).fill('Invented Magazine');
+    await choose(page, 'Beauty');
+    await expect(field(page)).toBeHidden();
+    await save(page);
+
+    await expect(field(page)).toBeHidden();
+    await choose(page, 'Editorial');
+    await expect(field(page)).toHaveValue('Invented Magazine');
+  });
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('is always there, saying what it is for', async ({ page }) => {
+      await newSeries(page, 'Magazine unscripted');
+
+      await expect(field(page)).toBeVisible();
+      await expect(field(page)).toHaveAccessibleDescription(/Only if a magazine published it/);
+    });
   });
 });
 
