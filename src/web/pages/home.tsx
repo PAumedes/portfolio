@@ -207,7 +207,7 @@ function HomeBar({ view, scenes, shown }: Papers) {
         extra={
           open && (
             <a href={view.addresses.page(seriesUrl(language, open.series.slug))} data-this-series>
-              {WORDS[language].thisSeries}
+              {WORDS[language].viewSeries}
             </a>
           )
         }

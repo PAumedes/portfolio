@@ -42,7 +42,7 @@ function ContactSection({ contact, view }: { contact: Contact; view: SiteView })
   return (
     <section id="contact" aria-labelledby="contact-heading">
       <h2 id="contact-heading">{words.contact}</h2>
-      <dl class="credits">
+      <dl class="details">
         {contact.email && (
           <>
             <dt>{words.email}</dt>

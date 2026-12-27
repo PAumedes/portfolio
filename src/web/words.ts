@@ -16,8 +16,8 @@ export interface Words {
   readonly homeTitle: string;
   readonly navigation: string;
   readonly menu: string;
-  readonly allWork: string;
-  readonly thisSeries: string;
+  readonly portfolio: string;
+  readonly viewSeries: string;
   readonly about: string;
   readonly contact: string;
   readonly chooseSeries: string;
@@ -44,8 +44,8 @@ export const WORDS: Record<Language, Words> = {
     homeTitle: 'Fotografía',
     navigation: 'Principal',
     menu: 'Menú',
-    allWork: 'Todo el trabajo',
-    thisSeries: 'Esta serie',
+    portfolio: 'Todo el trabajo',
+    viewSeries: 'Esta serie',
     about: 'Sobre mí',
     contact: 'Contacto',
     chooseSeries: 'Elegí una serie',
@@ -72,8 +72,8 @@ export const WORDS: Record<Language, Words> = {
     homeTitle: 'Photography',
     navigation: 'Main',
     menu: 'Menu',
-    allWork: 'All work',
-    thisSeries: 'This series',
+    portfolio: 'All work',
+    viewSeries: 'This series',
     about: 'About',
     contact: 'Contact',
     chooseSeries: 'Choose a series',

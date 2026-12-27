@@ -31,7 +31,7 @@ export function workPage(view: SiteView, series: readonly StoredSeries[]) {
   return htmlDocument(
     view,
     {
-      title: pageTitle(words.allWork),
+      title: pageTitle(words.portfolio),
       description: words.tagline,
       image: shareImage(firstInRack(series), view.language),
       className: 'work',
@@ -40,7 +40,7 @@ export function workPage(view: SiteView, series: readonly StoredSeries[]) {
     <>
       <SiteHeader view={view} />
       <main class="wall">
-        <h1 class="visually-hidden">{words.allWork}</h1>
+        <h1 class="visually-hidden">{words.portfolio}</h1>
         {tiles.map(({ series: one, photo }, index) => (
           <Tile
             view={view}

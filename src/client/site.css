@@ -823,14 +823,16 @@ img.failed {
   }
 }
 
-.credits {
+.credits,
+.details {
   display: grid;
   grid-template-columns: 110px minmax(0, 1fr);
   gap: 6px 20px;
   margin: 32px 0 0;
 }
 
-.credits dd {
+.credits dd,
+.details dd {
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -957,7 +959,8 @@ img.failed {
     font-size: min(132px, calc(100cqw / (var(--longest, 8) * 0.55)));
   }
 
-  .credits {
+  .credits,
+  .details {
     grid-template-columns: 90px minmax(0, 1fr);
     gap: 2px 16px;
     margin-top: 24px;
@@ -1038,7 +1041,7 @@ img.failed {
   letter-spacing: -0.03em;
 }
 
-.prose .credits {
+.prose .details {
   margin-top: 16px;
 }
 

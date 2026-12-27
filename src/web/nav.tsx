@@ -14,7 +14,7 @@ export function Nav({ view, extra }: { view: SiteView; extra?: Child }) {
   return (
     <nav class="nav" aria-label={words.navigation}>
       <a href={to('/work')} aria-current={path === '/work' ? 'page' : undefined}>
-        {words.allWork}
+        {words.portfolio}
       </a>
       <button type="button" class="menu-button" popovertarget="menu">
         {words.menu}
