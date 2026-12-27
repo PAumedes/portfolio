@@ -25,8 +25,9 @@ phone as on your laptop.
    Or open one and use Move earlier and Move later.
 4. **Credits.** A role and a name for each person; Add a person gives another row. Names you
    have used before are suggested, and are the same person. Save credits.
-5. **Publish.** Read "Worth a look first" and look at the home page drawn there, open the other
-   previews if you like, then press Publish. "Show it on the home page too" is ticked: it puts
+5. **Publish.** Read "Worth a look first" and look at the home page drawn there, open on this
+   series, with where it will be written under it. Open the other previews if you like, then
+   press Publish. "Show it on the home page too" is ticked: it puts
    the series last of the papers across the top. Unpublish takes it off the site without
    deleting anything, and keeps its place.
 

@@ -37,7 +37,7 @@ This is the one memorable thing. Everything around it stays quiet.
 
 Large title in ink on paper, the full credit list, then the photos large, edge to edge, in the order set in the admin. It ends with a link to the next series in that series' colours.
 
-A vertical first photo stands beside the title, which fills the screen's height. Before a landscape the title block is only as high as what it holds, the credits beside the title on wide screens: at least half of the first screen is photo, and on a phone the photo starts within it. (A single 3:2 landscape on an upright tablet cannot reach half without being cropped.)
+A vertical first photo stands beside the title, which fills the screen's height. Before a landscape the title block is only as high as what it holds, the credits beside the title where each has room (else under it), in two columns where they fit, and the title never under 2.5rem: at least half of the first screen is photo, and on a phone the photo starts within it. (A single 3:2 landscape on an upright tablet cannot reach half without being cropped.)
 
 ## About
 
@@ -53,12 +53,12 @@ A quiet tool for one person, on a laptop and a phone, to get a series looking ri
 - Warnings never block, except that a series without photos cannot be published. Deleting the last photo of a published series makes it a draft.
 - The photos of a series are a contact sheet: five columns on wide screens, three on phones and two on the narrowest, each photo whole, with its number and, in words, whether it opens the home page or lacks a description. Its fields are on a page of their own, beside it at full size.
 - A draft says so in words, outlined. Facts about a series are set apart by space, not by dots.
-- A series gets its look by itself from its first photos: paper and ink from the opening photo, and a layout (busy edges, `framed`; a landscape first, `cover`; two verticals first, `pair`; else `single`). It says so in the Look section. It never touches a look saved by hand or a series that had photos.
-- On a black backdrop the paper is that black, whatever of the sitter reaches its edges, and the inks are light ones: from makeup and clothes before skin.
+- A series gets its look by itself from its first photos: paper and ink from the opening photo, and a layout (busy edges, `framed`; a landscape first, `cover`; two verticals first, `pair`; else `single`). It says so in the Look section. It never touches a look saved by hand or a series that had photos; what is being chosen while it is on its way stays, and the rest is filled. Where no ink can be read on a gradient, the saved paper is the one colour of it.
+- On a black backdrop (black at most of its edges, their top included) the paper is that black, whatever of the sitter reaches its edges, and the inks are light ones: from makeup and clothes before skin.
 - Colours suggested from a photo are swatches to tap, beside a live sample. A tap saves nothing.
 - A series still on white is warned about first, with a button that takes the colours of its photo.
 - Publishing puts a series last on the home page, unless the box beside the button is cleared.
-- The Publish section shows the home page as it will be, this series first, on a laptop's screen or a phone's.
+- The Publish section shows the home page as it will be: the papers in the order they will have (a series new to them last), open on this series, on a laptop's screen or a phone's. A line under it says where the series will be and leads to their order. It is to be looked at, not used.
 - Whatever dragging does, a button does too.
 
 ## Credits
