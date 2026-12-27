@@ -811,14 +811,14 @@ img.failed {
 
 /* The title stays while the photo scrolls, where the screen is tall enough to hold it. */
 @media (--roomy) and (min-height: 40rem) and (min-aspect-ratio: 1/1) {
-  .series-title {
+  .has-lead .series-title {
     position: sticky;
     top: 0;
     align-self: start;
     min-height: 100svh;
   }
 
-  .series-title .display {
+  .has-lead .series-title .display {
     font-size: min(13vw, 188px, 16vh, calc(100cqw / (var(--longest, 8) * 0.55)));
   }
 }
@@ -833,6 +833,32 @@ img.failed {
 .credits dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+/*
+ * With no photo beside it the title block is only as high as what it holds, the credits beside
+ * the title, so that the first screen is mostly the photo below.
+ */
+@media (--roomy) {
+  .series-head:not(.has-lead) .series-title {
+    gap: 12px;
+  }
+
+  .series-head:not(.has-lead) .series-title > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+    align-items: end;
+    gap: 32px;
+    margin-bottom: 32px;
+  }
+
+  .series-head:not(.has-lead) .display {
+    font-size: min(132px, 15vh, calc((100cqw - 20rem - 32px) / (var(--longest, 8) * 0.55)));
+  }
+
+  .series-head:not(.has-lead) .credits {
+    margin-top: 0;
+  }
 }
 
 .lead {
@@ -1015,7 +1041,7 @@ img.failed {
 
   .prose .tagline,
   .about .prose .tagline {
-    font-size: 1.375rem;
+    font-size: 1.25rem;
   }
 }
 

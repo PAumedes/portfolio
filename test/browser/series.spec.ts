@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { DESKTOP_ONLY, expect, test } from './fixtures';
 
 test.describe('a series that opens with a vertical, on a desktop', () => {
@@ -85,3 +86,43 @@ for (const [width, size] of [
     await expect(line).toHaveCSS('text-wrap-style', 'balance');
   });
 }
+
+test.describe('a series that opens with a landscape', () => {
+  /** Where the first photo begins, and how much of the first screen is photo. */
+  const firstScreen = (page: Page) =>
+    page.locator('main img').evaluateAll((images) => {
+      const boxes = images.map((image) => image.getBoundingClientRect());
+      const shown = boxes.map(({ top, bottom }) =>
+        Math.max(0, Math.min(bottom, window.innerHeight) - Math.max(top, 0)),
+      );
+      // Photos of a pair share their rows, so each row counts once.
+      const rows = new Map(boxes.map(({ top }, at) => [Math.round(top), shown[at] ?? 0]));
+      const covered = [...rows.values()].reduce((sum, height) => sum + height, 0);
+      return { top: boxes[0]?.top ?? Infinity, part: covered / window.innerHeight };
+    });
+
+  for (const [width, height] of [
+    [1440, 900],
+    [1280, 680],
+    [820, 1180],
+  ] as const) {
+    test(`at ${width}x${height}, half of the first screen is photo`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto('/series/lila');
+
+      expect((await firstScreen(page)).part).toBeGreaterThanOrEqual(0.5);
+    });
+  }
+
+  for (const [width, height] of [
+    [390, 844],
+    [360, 640],
+  ] as const) {
+    test(`at ${width}x${height}, the photo starts within the first screen`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto('/series/lila');
+
+      expect((await firstScreen(page)).top).toBeLessThan(height * 0.85);
+    });
+  }
+});
