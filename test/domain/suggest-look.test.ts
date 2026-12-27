@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio, relativeLuminance, type Colour } from '../../src/domain/colour';
 import { legibility } from '../../src/domain/paper';
-import { suggestLook, type Pixels } from '../../src/domain/suggest-look';
+import { lookToTake, suggestLook, type Pixels } from '../../src/domain/suggest-look';
 
 type Rgb = readonly [number, number, number];
 
@@ -57,6 +57,30 @@ function expectGoodInks({ paper, inks }: ReturnType<typeof suggestLook>) {
 }
 
 const PINK: Rgb = [244, 217, 232];
+
+/** Black at the top to white at the bottom. */
+const fade = picture((_x, y) => {
+  const light = Math.round((y * 255) / (HEIGHT - 1));
+  return [light, light, light];
+});
+
+describe('the look that is saved without being looked at', () => {
+  it('is flat where no colour can be read on the gradient, with an ink that reads', () => {
+    const { paper, ink } = lookToTake(fade);
+
+    expect(paper.stops).toHaveLength(1);
+    expect(legibility(ink, paper).warning).toBe(false);
+  });
+
+  it('keeps a gradient that can be written on, and takes its first ink', () => {
+    const pale = picture((_x, y) => shaken([250, 250, 250], -Math.round((y * 60) / HEIGHT)));
+
+    const { paper, ink } = lookToTake(pale);
+
+    expect(paper.stops.length).toBeGreaterThan(1);
+    expect(ink).toBe(suggestLook(pale).inks[0]);
+  });
+});
 
 describe('the paper suggested', () => {
   it('is flat where the edges agree, grain and all', () => {
@@ -213,14 +237,7 @@ describe('the inks suggested', () => {
   });
 
   it('are none where no colour can be read all the way down', () => {
-    const found = suggestLook(
-      picture((_x, y) => {
-        const light = Math.round((y * 255) / (HEIGHT - 1));
-        return [light, light, light];
-      }),
-    );
-
-    expect(found.inks).toEqual([]);
+    expect(suggestLook(fade).inks).toEqual([]);
   });
 });
 
@@ -308,5 +325,42 @@ describe('the lights of a photo on black', () => {
 
     expect(r).toBeGreaterThan(b + 20);
     expect(relativeLuminance(first as Colour)).toBeGreaterThan(0.45);
+  });
+});
+
+describe('a backdrop that is black in places only', () => {
+  const WHITE: Rgb = [238, 238, 236];
+  const BLACK: Rgb = [6, 6, 8];
+
+  it.each([
+    ['a black floor', (_x: number, y: number) => y >= 75],
+    ['a black dress reaching both sides', (x: number, y: number) => y >= 60 && (x < 40 || x >= 80)],
+  ])('is not a black paper for %s under a white one', (_what, isBlack) => {
+    const { paper, busy } = suggestLook(
+      picture((x, y) => shaken(isBlack(x, y) ? BLACK : WHITE, Math.abs(grain(x, y)) / 2)),
+    );
+
+    expect(busy).toBe(false);
+
+    for (const { colour } of paper.stops) expect(near(colour, WHITE, 16), colour).toBe(true);
+  });
+
+  it('keeps its grey where black is the smaller part of it', () => {
+    const grey: Rgb = [130, 130, 130];
+
+    const { paper } = suggestLook(picture((_x, y) => (y < 60 ? BLACK : grey)));
+
+    expect(paper.stops.some(({ colour }) => near(colour, grey, 16))).toBe(true);
+  });
+
+  it('keeps the gradient of a dark backdrop with nothing lit at its edges', () => {
+    const shade = (y: number): Rgb => {
+      const light = y < 110 ? 8 : 8 + Math.round(((y - 110) * 30) / (HEIGHT - 111));
+      return [light, light, light];
+    };
+
+    const { paper } = suggestLook(picture((_x, y) => shade(y)));
+
+    expect(paper.stops.length).toBeGreaterThan(1);
   });
 });

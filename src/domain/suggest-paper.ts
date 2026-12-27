@@ -30,6 +30,8 @@ const DRIFT = 20;
 const BLACK = 32;
 /** With this share of the pieces of the edges black, the backdrop is black. */
 const MOSTLY = 0.5;
+/** The top of a black backdrop is black too: a black floor or dress leaves it light. */
+const TOP = BANDS / 4;
 /** Further than this from a black backdrop, a colour at its edge is of what stands before it. */
 const NOT_ITS_SHADE = 60;
 
@@ -63,6 +65,10 @@ function edgesOf(pixels: Pixels): Edges {
 }
 
 const isBackdrop = ({ uniformity }: Piece) => uniformity >= UNIFORM;
+const isBlack = (piece: Piece) => isBackdrop(piece) && Math.max(...piece.colour) <= BLACK;
+/** Whether black is most of these pieces. */
+const mostlyBlack = (pieces: readonly Piece[]) =>
+  pieces.filter(isBlack).length >= pieces.length * MOSTLY;
 
 /** The colour of a band where both sides show the same backdrop; null elsewhere. */
 function agreed([left, right]: readonly [Piece, Piece]): Rgb | null {
@@ -178,32 +184,58 @@ function backdropOf(edges: Edges): { bands: Rgb[]; busy: boolean } {
   return { bands: smoothed(bands), busy };
 }
 
+const topOf = (edges: Edges) => edges.slice(0, TOP).flat();
+
+/**
+ * Black that is most of the edges but not their top is a floor or a dress, not the backdrop: it
+ * is left out, as anything else is that stands before it.
+ */
+function withoutBlackInFront(edges: Edges): Edges {
+  if (!mostlyBlack(edges.flat()) || mostlyBlack(topOf(edges))) return edges;
+  const hidden = (piece: Piece) => (isBlack(piece) ? { ...piece, uniformity: 0 } : piece);
+  return edges.map(([left, right]) => [hidden(left), hidden(right)] as const);
+}
+
 /**
  * The black of a black backdrop that hair, shoulders or skin reach into, coming out of the dark
  * so gently that band by band they would pass for a gradient. Null where the edges are not so.
  */
 function blackBehind(edges: Edges): Rgb | null {
   const pieces = edges.flat();
-  const black = pieces.filter((piece) => isBackdrop(piece) && Math.max(...piece.colour) <= BLACK);
-  if (black.length < pieces.length * MOSTLY) return null;
-  const colour = median(black.map((piece) => piece.colour));
+  if (!mostlyBlack(pieces) || !mostlyBlack(topOf(edges))) return null;
+  const colour = median(pieces.filter(isBlack).map((piece) => piece.colour));
   const lit = pieces.some((piece) => distance(piece.colour, colour) > NOT_ITS_SHADE);
   return lit ? colour : null;
 }
 
-export function paperOfEdges(pixels: Pixels): { paper: Paper; busy: boolean } {
+export interface Edged {
+  readonly paper: Paper;
+  /** The one colour of the backdrop, for where `paper` leaves nothing to write with. */
+  readonly flat: Paper;
+  readonly busy: boolean;
+}
+
+export function paperOfEdges(pixels: Pixels): Edged {
   const edges = edgesOf(pixels);
   const black = blackBehind(edges);
-  if (black) return { paper: flatPaper(colourOf(black)), busy: false };
-  const { bands, busy } = backdropOf(edges);
+  if (black) {
+    const paper = flatPaper(colourOf(black));
+    return { paper, flat: paper, busy: false };
+  }
+  const seen = backdropOf(edges);
+  const behind = withoutBlackInFront(edges);
+  // What is left out stands before the backdrop, and makes its edges no busier.
+  const bands = behind === edges ? seen.bands : backdropOf(behind).bands;
+  const { busy } = seen;
   const whole = median(bands);
+  const flat = flatPaper(colourOf(whole));
   // Edges that are no backdrop make no gradient worth having: busy places take a flat paper.
   if (busy || bands.every((band) => distance(band, whole) <= FLAT)) {
-    return { paper: flatPaper(colourOf(whole)), busy };
+    return { paper: flat, flat, busy };
   }
   const paper = createPaper('vertical', stopsFor(bands));
   if (!paper.ok) throw new Error(paper.error);
-  return { paper: paper.value, busy };
+  return { paper: paper.value, flat, busy };
 }
 
 /** The first and last bands, and then whichever the blend between the chosen ones misses most. */

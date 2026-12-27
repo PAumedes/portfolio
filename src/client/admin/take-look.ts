@@ -1,10 +1,9 @@
 /** Reads the look of a photo and has it saved: the part of it that needs no page. */
 import type { Colour } from '../../domain/colour';
-import { inkFor } from '../../domain/own-look';
 import type { Paper } from '../../domain/paper';
 import { fieldsOfPaper } from '../../domain/paper-fields';
 import type { Layout } from '../../domain/series';
-import { suggestLook, type Pixels } from '../../domain/suggest-look';
+import { lookToTake, type Pixels } from '../../domain/suggest-look';
 import { ask, type Send } from './ask';
 
 /** A look as it was saved. */
@@ -27,8 +26,7 @@ export async function takeLook(options: {
   } catch {
     return null;
   }
-  const { paper, busy, inks } = suggestLook(pixels);
-  const ink = inkFor(inks, paper);
+  const { paper, busy, ink } = lookToTake(pixels);
   const body = new URLSearchParams({ ...fieldsOfPaper(paper), ink, ...(busy && { busy: '1' }) });
   const reply = await ask<{ layout: Layout }>(send, address, { body });
   return reply.ok ? { paper, ink, layout: reply.body.layout } : null;
