@@ -5,6 +5,7 @@
 import { WORDS } from '../../admin/words';
 import { element } from './dom';
 import { limiter, refusalOf, turns } from './queue';
+import { refresh } from './refresh';
 import { createUpload, type Step } from './upload';
 
 const AT_ONCE = 2;
@@ -40,8 +41,6 @@ export function uploads(): () => boolean {
   const count = () => {
     summary.textContent = queue.children.length ? words.added(added, queue.children.length) : '';
   };
-  const refresh = refresher();
-
   const add = (file: File) => {
     const item = element('li');
     const status = element('span', words.waiting);
@@ -198,27 +197,4 @@ function dropArea(take: (files: readonly File[]) => void): HTMLElement {
     if (area.contains(event.target as Node)) take([...(event.dataTransfer?.files ?? [])]);
   });
   return area;
-}
-
-/** Takes anew, one request after another, each part of the page that a new photo changes. */
-function refresher(): () => Promise<void> {
-  let last = Promise.resolve();
-  const refresh = async () => {
-    const answer = await fetch(location.pathname);
-    if (!answer.ok) return;
-    const fresh = new DOMParser().parseFromString(await answer.text(), 'text/html');
-    for (const part of document.querySelectorAll<HTMLElement>('[data-refresh]')) {
-      const now = fresh.querySelector(`[data-refresh="${part.dataset.refresh ?? ''}"]`);
-      if (now) part.replaceWith(document.adoptNode(now));
-    }
-    // The colours are looked at again, with the photos there now are.
-    for (const form of document.querySelectorAll('[data-look]')) {
-      form.dispatchEvent(new Event('input'));
-    }
-  };
-  return () => {
-    // A page that could not be read is left as it is: the photo is added all the same.
-    last = last.then(refresh).catch(() => undefined);
-    return last;
-  };
 }
