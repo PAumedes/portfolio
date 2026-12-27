@@ -2,7 +2,7 @@
 import type { SeriesRepository } from '../../data/series';
 import type { PhotoStore } from '../../media/photo-store';
 import { moved } from '../../domain/move';
-import { NEUTRAL } from '../../domain/own-look';
+import { NEUTRAL, NEW_LAYOUT } from '../../domain/own-look';
 import { createSeries } from '../../domain/series';
 import { slugFromName, withNumber } from '../../domain/slug';
 import type { Admin } from '../app';
@@ -92,7 +92,7 @@ function addNew(admin: Admin, { series, assets }: SeriesServices): void {
         title,
         category,
         ...NEUTRAL,
-        layout: 'single',
+        layout: NEW_LAYOUT,
       });
       if (!made.ok) throw new Error(made.error);
       return series.create(made.value);
