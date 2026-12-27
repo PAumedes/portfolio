@@ -12,11 +12,16 @@ export function fitPreview(): void {
   const fit = (box: Element, width: number) => {
     const frame = box.querySelector('iframe');
     if (!frame || width === 0) return;
-    const scale = Math.min(MOST, (width - RULE) / frame.offsetWidth);
-    (box as HTMLElement).style.setProperty('--scale', String(scale));
+    const scale = String(Math.min(MOST, (width - RULE) / frame.offsetWidth));
+    const { style } = box as HTMLElement;
+    if (style.getPropertyValue('--scale') !== scale) style.setProperty('--scale', scale);
   };
   const observer = new ResizeObserver((entries) => {
-    for (const { target, contentRect } of entries) fit(target, contentRect.width);
+    // The scale changes the height of what is observed, which within this report is an error of
+    // the page: so in the next frame.
+    requestAnimationFrame(() => {
+      for (const { target, contentRect } of entries) fit(target, contentRect.width);
+    });
   });
   const watch = () => {
     observer.disconnect();

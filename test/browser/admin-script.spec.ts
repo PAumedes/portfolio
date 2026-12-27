@@ -745,6 +745,12 @@ test.describe('the home page inside the editor', () => {
   ] as const) {
     test(`is shaped for ${device}, scaled to fit, and out of the way`, async ({ page }) => {
       await page.setViewportSize(viewport);
+      // WebKit reports these as errors of the page; Chromium only tells who listens.
+      await page.addInitScript(() => {
+        window.addEventListener('error', (event) => {
+          console.error(event.message);
+        });
+      });
       await seriesWithPhoto(page, `Framed for ${device}`);
       const frame = page.locator('#publish iframe');
 
