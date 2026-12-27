@@ -5,9 +5,10 @@
  */
 import { WORDS } from '../../admin/words';
 import { paperToCss } from '../../domain/paper';
-import { pixelsOf, showLook } from './look';
+import { fieldsOf } from './dom';
+import { pixelsOf, putBack, showLook } from './look';
 import { refresh } from './refresh';
-import { takeLook, type Taken } from './take-look';
+import { takeLook, type Chosen, type Taken } from './take-look';
 import type { Forms } from './unsaved';
 
 export function ownLook(forms: Forms): { afterUpload: () => Promise<void> } {
@@ -28,9 +29,9 @@ export function ownLook(forms: Forms): { afterUpload: () => Promise<void> } {
         said.textContent = WORDS.ownLook.failed;
         return;
       }
-      // What was typed meanwhile is the owner's, and still to be saved.
-      if (!forms.unsaved(form)) apply(forms, form, taken);
-      said.textContent = WORDS.ownLook.taken;
+      // What was touched meanwhile is the owner's, and still to be saved.
+      const touched = PARTS.filter((part) => forms.changed(form, part));
+      said.textContent = show(forms, form, taken, touched);
       await refresh();
     },
   };
@@ -64,9 +65,23 @@ async function take(forms: Forms, button: HTMLButtonElement): Promise<void> {
     return;
   }
   // The layout was not saved: the one chosen in the form stays.
-  apply(forms, form, { paper: taken.paper, ink: taken.ink });
-  said.textContent = WORDS.ownLook.taken;
+  const colours = 'chosen' in taken ? taken : { paper: taken.paper, ink: taken.ink };
+  // The colours were asked for, so those typed give way to them; not so to a look found stored.
+  const touched = 'chosen' in taken ? PARTS.filter((part) => forms.changed(form, part)) : [];
+  said.textContent = show(forms, form, colours, touched);
   await refresh();
+}
+
+/** Shows what is stored, keeping the `touched` parts, and returns what to say of it. */
+function show(
+  forms: Forms,
+  form: HTMLFormElement,
+  result: (Pick<Taken, 'paper' | 'ink'> & { layout?: Taken['layout'] }) | Chosen,
+  touched: readonly RegExp[],
+): string {
+  const chosen = 'chosen' in result;
+  apply(forms, form, chosen ? result.chosen : result, touched);
+  return chosen ? WORDS.ownLook.chosen : WORDS.ownLook.taken;
 }
 
 const lookForm = () => document.querySelector<HTMLFormElement>('form[data-look]');
@@ -84,20 +99,26 @@ const takeFrom = (photo: string, address: string) =>
     address,
   });
 
-const COLOUR_FIELDS = /^(direction|colour\d+|position\d+|use\d+|ink)$/;
-const LOOK_FIELDS = /^(direction|colour\d+|position\d+|use\d+|ink|layout)$/;
+/** The choices of a look, each of them one or several fields. */
+const PAPER = /^(direction|colour\d+|position\d+|use\d+)$/;
+const PARTS = [PAPER, /^ink$/, /^layout$/, /^feather$/];
 
 /**
- * Shows a saved look in the form and at the head of the page. What was saved is nothing to lose;
- * what else was being chosen still is.
+ * Shows a stored look in the form and at the head of the page. What is stored is nothing to lose;
+ * the `touched` parts stay as they were being chosen.
  */
 function apply(
   forms: Forms,
   form: HTMLFormElement,
-  look: Pick<Taken, 'paper' | 'ink'> & { layout?: Taken['layout'] },
+  look: Pick<Taken, 'paper' | 'ink'> & { layout?: Taken['layout']; feather?: number },
+  touched: readonly RegExp[],
 ): void {
+  const typed = fieldsOf(form);
   showLook(form, look);
-  forms.saved(form, look.layout ? LOOK_FIELDS : COLOUR_FIELDS);
+  const shown = [PAPER, /^ink$/, ...(look.layout ? [/^layout$/] : [])];
+  if (look.feather !== undefined) shown.push(/^feather$/);
+  for (const part of shown) forms.saved(form, part);
+  for (const part of touched) putBack(form, typed, part);
   const head = document.querySelector<HTMLElement>('[data-head]');
   head?.style.setProperty('background', paperToCss(look.paper));
   head?.style.setProperty('color', look.ink);

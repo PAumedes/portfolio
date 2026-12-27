@@ -64,8 +64,20 @@ describe('the look read from a photo', () => {
     expect(asked[0]?.body.busy).toBe('1');
   });
 
+  it('is the one stored, when a look was chosen meanwhile', async () => {
+    const stored = {
+      paper: { direction: 'vertical', stops: [{ colour: '#fde9fb', position: 0 }] },
+      ink: '#14110f',
+      layout: 'framed',
+      feather: 3,
+    };
+    const { send } = server(() => Response.json({ error: 'No', look: stored }, { status: 409 }));
+
+    expect(await takeLook({ read: night, send, address: ADDRESS })).toEqual({ chosen: stored });
+  });
+
   it.each([
-    ['refused', () => Response.json({ error: 'No' }, { status: 409 })],
+    ['refused', () => Response.json({ error: 'No' }, { status: 422 })],
     ['not answered', () => Promise.reject(new TypeError('offline'))],
     ['answered with a page', () => new Response('<html>', { status: 200 })],
   ])('is nothing when it is %s', async (_what, answer) => {

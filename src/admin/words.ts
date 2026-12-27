@@ -244,6 +244,7 @@ export const WORDS = {
     taken: 'Colours taken from your photo. Change them if you like.',
     take: 'Use the colours of my photo',
     look: 'Look',
+    chosen: 'The look of this series was chosen meanwhile, so it was not changed.',
     notTaken:
       'The colours could not be taken from your photo, so nothing was changed. Choose them in Look.',
     failed:

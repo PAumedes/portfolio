@@ -26,6 +26,12 @@ function namedRows(fields: URLSearchParams): string {
   return JSON.stringify(rows.filter(([, name]) => name.trim() !== ''));
 }
 
+/** The fields of these names among those of `contents`. */
+const named = (contents: string, names: RegExp) =>
+  new URLSearchParams(
+    [...new URLSearchParams(contents)].filter(([name]) => names.test(name)),
+  ).toString();
+
 /** What the server sent back because it would not save it. */
 const refused = (form: HTMLFormElement) =>
   form.querySelector('[aria-invalid="true"], .error') !== null;
@@ -33,6 +39,8 @@ const refused = (form: HTMLFormElement) =>
 export interface Forms {
   /** Whether leaving would lose something of this form. */
   unsaved(form: HTMLFormElement): boolean;
+  /** Whether any field of these names has been changed by hand. */
+  changed(form: HTMLFormElement, names: RegExp): boolean;
   /** What the form holds now in the fields of these names is stored: the script saved it. */
   saved(form: HTMLFormElement, names: RegExp): void;
 }
@@ -55,6 +63,7 @@ export function guardUnsaved(busy: () => boolean): Forms {
   });
   return {
     unsaved,
+    changed: (form, names) => named(contents(form), names) !== named(loaded.get(form) ?? '', names),
     saved: (form, names) => {
       loaded.set(form, withSaved(loaded.get(form) ?? '', form, names));
     },

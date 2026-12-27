@@ -171,6 +171,24 @@ test.describe('a row added and left empty', () => {
   });
 });
 
+const CHOSEN = 'The look of this series was chosen meanwhile, so it was not changed.';
+
+/** The look saved by hand in another tab. */
+async function chooseElsewhere(page: Page, id: string): Promise<void> {
+  const response = await page.request.post(`/admin/series/${id}/look`, {
+    headers: { Origin: ADMIN },
+    form: {
+      layout: 'framed',
+      direction: 'vertical',
+      colour0: '#fde9fb',
+      position0: '0',
+      ink: '#14110f',
+      feather: '3',
+    },
+  });
+  expect(response.ok()).toBe(true);
+}
+
 test.describe('uploading', () => {
   test.use({ viewport: PHONE });
 
@@ -594,6 +612,96 @@ test.describe('a series that gets its first photos', () => {
     await expect(page.locator('#look [name="colour0"]')).toHaveValue('#ffffff');
   });
 
+  /** Holds the automatic look on its way until `release`. */
+  async function holdLook(page: Page) {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const asked: string[] = [];
+    await page.route('**/look/auto', async (route) => {
+      asked.push(route.request().url());
+      await held;
+      await route.continue();
+    });
+    return {
+      asked,
+      release: () => {
+        release();
+      },
+    };
+  }
+
+  test('fills what was not touched while its look was on the way', async ({ page }) => {
+    await newSeries(page, 'Chosen meanwhile');
+    const look = page.locator('#look');
+    const automatic = await holdLook(page);
+    await page.getByLabel(/^Add photos/).setInputFiles([await upright('a'), await upright('b')]);
+    await expect.poll(() => automatic.asked.length).toBe(1);
+
+    await look.getByLabel(/^Ink \(/).fill('#ffd0e0');
+    automatic.release();
+
+    await expect(note(page)).toHaveText(TAKEN);
+    await expect(look.locator('[name="ink"]')).toHaveValue('#ffd0e0');
+    await expect(look.locator('[name="colour0"]')).not.toHaveValue('#ffffff');
+    await expect(look.locator('[value="pair"]')).toBeChecked();
+    await look.getByRole('button', { name: 'Save look' }).click();
+    await expect(look.getByRole('status').first()).toHaveText('Saved');
+    await expect(look.locator('[name="colour0"]')).not.toHaveValue('#ffffff');
+    await expect(look.locator('[name="ink"]')).toHaveValue('#ffd0e0');
+  });
+
+  test('takes it once, when the last upload of the first batch is in', async ({ page }) => {
+    await newSeries(page, 'Once a batch');
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    // The second waits to be added.
+    let sizes = 0;
+    await page.route('**/sizes/480', async (route) => {
+      if (++sizes === 2) await held;
+      await route.continue();
+    });
+    const asked: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/look/')) asked.push(request.url());
+    });
+
+    await page.getByLabel(/^Add photos/).setInputFiles([await upright('a'), await upright('b')]);
+    await expect(page.locator('#sheet li')).toHaveCount(1);
+    expect(asked).toEqual([]);
+    release();
+
+    await expect(note(page)).toHaveText(TAKEN);
+    await page.getByLabel(/^Add photos/).setInputFiles([await upright('c')]);
+    await expect(page.locator('#sheet li')).toHaveCount(3);
+    await expect(page.locator('.upload')).toContainText('3 of 3 added');
+    expect(asked).toHaveLength(1);
+  });
+
+  test('shows the look chosen in another tab meanwhile, and keeps it', async ({
+    page,
+    problems,
+  }) => {
+    const id = await newSeries(page, 'Two tabs');
+    const look = page.locator('#look');
+    const automatic = await holdLook(page);
+    await page.getByLabel(/^Add photos/).setInputFiles([await upright('a')]);
+    await expect.poll(() => automatic.asked.length).toBe(1);
+
+    await chooseElsewhere(page, id);
+    automatic.release();
+
+    await expect(note(page)).toHaveText(CHOSEN);
+    await expect(look.locator('[name="colour0"]')).toHaveValue('#fde9fb');
+    await expect(look.locator('[value="framed"]')).toBeChecked();
+    await expect(look.locator('[name="feather"]')).toHaveValue('3');
+    // The browser reports the 409 itself.
+    problems.splice(0);
+  });
+
   test('asks nothing of a series that had photos', async ({ page }) => {
     await seriesWithPhoto(page, 'Had photos');
     const asked: string[] = [];
@@ -693,6 +801,20 @@ test.describe('a series still on white', () => {
     expect(asked).toHaveLength(1);
     await expect(look.locator('[name="colour0"]')).not.toHaveValue('#ffffff');
     await expect(warning(page)).toHaveCount(0);
+  });
+
+  test('leaves a look chosen in another tab, and shows it', async ({ page, problems }) => {
+    const id = await seriesWithPhoto(page, 'Chosen in a tab', await picture(600, 900, '#02080a'));
+    await chooseElsewhere(page, id);
+
+    await button(page).click();
+
+    await expect(page.locator('#publish [data-colours-said]')).toHaveText(CHOSEN);
+    await expect(page.locator('#look [name="colour0"]')).toHaveValue('#fde9fb');
+    await expect(page.locator('[data-head]')).toHaveCSS('background-color', 'rgb(253, 233, 251)');
+    await expect(warning(page)).toHaveCount(0);
+    // The browser reports the 409 itself.
+    problems.splice(0);
   });
 
   test('says when they could not be taken', async ({ page, problems }) => {

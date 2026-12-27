@@ -139,7 +139,7 @@ function swatches(
 /** Fills the form of the look, and has what shows it look again. */
 export function showLook(
   form: HTMLFormElement,
-  { paper, ink, layout }: { paper: Paper; ink: Colour; layout?: string },
+  { paper, ink, layout, feather }: { paper: Paper; ink: Colour; layout?: string; feather?: number },
 ): void {
   const fieldset = form.querySelector('[data-paper]');
   if (fieldset) setPaper(fieldset, paper);
@@ -149,6 +149,8 @@ export function showLook(
   const radio =
     layout && form.querySelector<HTMLInputElement>(`input[name="layout"][value="${layout}"]`);
   if (radio) radio.checked = true;
+  const width = form.querySelector<HTMLInputElement>('input[name="feather"]');
+  if (width && feather !== undefined) width.value = String(feather);
   form.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
@@ -173,4 +175,15 @@ function setPaper(fieldset: Element, { direction, stops }: Paper): void {
     if (position) position.value = String(stop.position);
     if (folded?.contains(place)) folded.before(place);
   }
+}
+
+/** Puts back what the fields of these names held, as `values` has it. */
+export function putBack(form: HTMLFormElement, values: URLSearchParams, names: RegExp): void {
+  for (const field of form.querySelectorAll('input')) {
+    if (!names.test(field.name)) continue;
+    if (field.type === 'radio') field.checked = values.get(field.name) === field.value;
+    else if (field.type === 'checkbox') field.checked = values.has(field.name);
+    else field.value = values.get(field.name) ?? field.value;
+  }
+  form.dispatchEvent(new Event('input', { bubbles: true }));
 }
