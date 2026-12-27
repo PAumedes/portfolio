@@ -431,17 +431,34 @@ describe('credits', () => {
     valueOf(await peopleRepository(env.DB).create(person('Ada Invented')));
   });
 
-  const save = (rows: [role: string, name: string][], action = 'save') =>
+  /** A row of the form: the roles ticked, apart with spaces, and the name. */
+  type Row = [roles: string, name: string];
+  const save = (rows: Row[], action = 'save') =>
     submit(`/admin/series/${id}/credits`, {
-      role: rows.map(([role]) => role),
+      row: rows.map((_, at) => String(at)),
       name: rows.map(([, name]) => name),
+      ...Object.fromEntries(
+        rows.map(([roles], at) => [`roles-${at}`, roles.split(' ').filter(Boolean)]),
+      ),
       action,
     });
   const credits = async () =>
     (await stored(id)).credits.map(({ role, person: who }) => `${role}:${who.name}`);
-  const rows: [string, string][] = [
+  const editor = async () => page(`/admin/series/${id}`);
+  /** The roles ticked in each row of a page. */
+  const ticked = (body: string) =>
+    [...body.matchAll(/<li data-row[^>]*>([\s\S]*?)<\/li>/g)].map(([, row = '']) =>
+      tags(row, 'input')
+        .filter((tag) => attribute(tag, 'type') === 'checkbox' && / checked/.test(tag))
+        .map((tag) => attribute(tag, 'value') ?? ''),
+    );
+  const names = (body: string) =>
+    tags(body, 'input')
+      .filter((tag) => attribute(tag, 'name') === 'name')
+      .map((tag) => attribute(tag, 'value') ?? '');
+  const rows: Row[] = [
     ['model', 'ada invented'],
-    ['makeup', 'Bo Invented'],
+    ['makeup hair', 'Bo Invented'],
     ['hair', ''],
   ];
 
@@ -449,34 +466,58 @@ describe('credits', () => {
     const response = await save(rows);
 
     expect(response.headers.get('Location')).toBe(`/admin/series/${id}?saved=credits#credits`);
-    expect(await credits()).toEqual(['model:Ada Invented', 'makeup:Bo Invented']);
+    expect(await credits()).toEqual([
+      'model:Ada Invented',
+      'makeup:Bo Invented',
+      'hair:Bo Invented',
+    ]);
     expect(await peopleRepository(env.DB).list()).toHaveLength(2);
   });
 
+  it('load as one row for each person with all their roles, in the order kept', async () => {
+    const bo = valueOf(await peopleRepository(env.DB).create(person('Bo Invented')));
+    // As they were saved before a row could have several roles.
+    valueOf(
+      await all().setCredits(id, [
+        { personId: bo, role: 'hair' },
+        { personId: 1, role: 'model' },
+        { personId: bo, role: 'makeup' },
+      ]),
+    );
+
+    const body = await editor();
+
+    expect(names(body)).toEqual(['Bo Invented', 'Ada Invented', '']);
+    expect(ticked(body)).toEqual([['makeup', 'hair'], ['model'], []]);
+  });
+
   it.each([
-    ['up:1', ['makeup:Bo Invented', 'model:Ada Invented']],
-    ['down:0', ['makeup:Bo Invented', 'model:Ada Invented']],
-    ['remove:0', ['makeup:Bo Invented']],
-  ])('move and go as asked: %s', async (action, expected) => {
+    ['up:1', ['makeup', 'hair', 'model']],
+    ['down:0', ['makeup', 'hair', 'model']],
+    ['remove:0', ['makeup', 'hair']],
+  ])('move and go as asked: %s', async (action, roles) => {
     await save(rows, action);
 
-    expect(await credits()).toEqual(expected);
+    expect((await stored(id)).credits.map(({ role }) => role)).toEqual(roles);
   });
 
   it('are offered with the names known, and one empty row to add to', async () => {
     await save(rows);
-    const body = await page(`/admin/series/${id}`);
+    const body = await editor();
 
     expect(body).toContain('<datalist id="people">');
-    const names = tags(body, 'input').filter((tag) => attribute(tag, 'name') === 'name');
-    expect(names.map((tag) => attribute(tag, 'list'))).toEqual(['people', 'people', 'people']);
+    const inputs = tags(body, 'input').filter((tag) => attribute(tag, 'name') === 'name');
+    expect(inputs.map((tag) => attribute(tag, 'list'))).toEqual(['people', 'people', 'people']);
     expect(body).toContain('<option value="Bo Invented">');
-    expect(valuesOf(body, 'name')).toEqual(['Ada Invented', 'Bo Invented', '']);
-    const labels = [...body.matchAll(/<label for="credits-\d-(?:role|name)">([\s\S]*?)<\/label>/g)];
-    expect(labels.map(([, label]) => textOf(label ?? '').trim())).toEqual(
-      [1, 2, 3].flatMap((row) => [`Role of person ${row}`, `Name of person ${row}`]),
-    );
-    expect(chosenIn(body, 'role').slice(0, 2)).toEqual(['model', 'makeup']);
+    expect(names(body)).toEqual(['Ada Invented', 'Bo Invented', '']);
+    // Nothing is chosen for a person who is not there yet.
+    expect(ticked(body)).toEqual([['model'], ['makeup', 'hair'], []]);
+    const said = textOf(body);
+    for (const row of [1, 2, 3]) {
+      expect(said).toContain(`Name of person ${row}`);
+      expect(said).toContain(`Roles of person ${row}`);
+    }
+    expect(said).toContain('Model Agency Makeup Hair Styling Retouch');
   });
 
   it.each([
@@ -484,22 +525,51 @@ describe('credits', () => {
     [
       [
         ['model', 'Bo'],
-        ['model', 'bo'],
+        ['model hair', 'bo'],
       ],
       'twice',
     ],
-    [[['chef', 'Bo']], 'Choose one'],
-  ] as [[string, string][], string][])('are refused as a whole for %o', async (bad, message) => {
+    [[['chef', 'Bo']], 'Tick at least one role'],
+    [[['', 'Bo']], 'Tick at least one role'],
+  ] as [Row[], string][])('are refused as a whole for %o', async (bad, message) => {
     await save([['retouch', 'Ada Invented']]);
 
-    const response = await save([['hair', 'Cy Invented'], ...bad]);
+    const response = await save([['hair styling', 'Cy Invented'], ...bad]);
     const body = await response.text();
 
     expect(response.status).toBe(422);
     expect(textOf(body)).toContain(message);
-    expect(valuesOf(body, 'name')[0]).toBe('Cy Invented');
+    expect(names(body)[0]).toBe('Cy Invented');
+    expect(ticked(body)[0]).toEqual(['hair', 'styling']);
     expect(await credits()).toEqual(['retouch:Ada Invented']);
     expect(await peopleRepository(env.DB).list()).toHaveLength(1);
+  });
+
+  it('says what is missing beside the row that lacks it', async () => {
+    const body = await (
+      await save([
+        ['model', 'Bo'],
+        ['', 'Cy'],
+      ])
+    ).text();
+
+    const [first = '', second = ''] = [...body.matchAll(/<li data-row[\s\S]*?<\/li>/g)].map(String);
+    expect(first).not.toContain('class="error"');
+    expect(second).toContain('Tick at least one role');
+  });
+
+  it('refuses the form of a page opened before this one, and keeps what is stored', async () => {
+    await save([['retouch', 'Ada Invented']]);
+
+    // That form sent a role and a name for each row, and nothing else.
+    const response = await submit(`/admin/series/${id}/credits`, {
+      role: ['model', 'makeup'],
+      name: ['Ada Invented', ''],
+      action: 'save',
+    });
+
+    expect(response.status).toBe(422);
+    expect(await credits()).toEqual(['retouch:Ada Invented']);
   });
 
   it('can be saved twice at once with a new name, which makes one person', async () => {
@@ -522,15 +592,15 @@ describe('credits', () => {
 
     expect(response.headers.get('Location')).toBe(`/admin/series/${id}?saved=credits#credits`);
     expect(await credits()).toEqual(['model:Cy Invented']);
-    const body = await page(`/admin/series/${id}`);
+    const body = await editor();
     expect(textOf(body)).toContain('Add a person');
-    expect(valuesOf(body, 'name')).toEqual(['Cy Invented', '']);
+    expect(names(body)).toEqual(['Cy Invented', '']);
   });
 
   it('escape a name', async () => {
     await save([['model', `Zed ${HOSTILE}`]]);
 
-    expect(unescaped(await page(`/admin/series/${id}`))).toBe(false);
+    expect(unescaped(await editor())).toBe(false);
   });
 });
 

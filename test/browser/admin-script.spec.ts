@@ -151,7 +151,7 @@ test.describe('a row added and left empty', () => {
     const credits = page.locator('#credits');
 
     await credits.getByRole('button', { name: 'Add a person' }).click();
-    await credits.getByRole('combobox', { name: 'Role of person 2' }).selectOption('Hair');
+    await credits.getByRole('group', { name: 'Roles of person 2' }).getByLabel('Hair').check();
     await page.getByRole('link', { name: 'People', exact: true }).click();
 
     await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
@@ -508,12 +508,18 @@ test.describe('credits', () => {
     const credits = page.locator('#credits');
     await credits.getByRole('combobox', { name: 'Name of person 1' }).fill('Ada Added');
     const address = page.url();
+    await credits.getByRole('group', { name: 'Roles of person 1' }).getByLabel('Model').check();
 
     await credits.getByRole('button', { name: 'Add a person' }).click();
     const second = credits.getByRole('combobox', { name: 'Name of person 2' });
     await expect(second).toBeFocused();
     await second.fill('Bo Added');
-    await credits.getByRole('combobox', { name: 'Role of person 2' }).selectOption('Makeup');
+    const roles = (person: number) =>
+      credits.getByRole('group', { name: `Roles of person ${person}` });
+    // A row added has nothing ticked, whatever the one it was copied from has.
+    await expect(roles(2).getByRole('checkbox', { checked: true })).toHaveCount(0);
+    await roles(2).getByLabel('Makeup').check();
+    await roles(2).getByLabel('Hair').check();
     await credits.getByRole('button', { name: 'Add a person' }).click();
     await credits.getByRole('button', { name: 'Remove: person 3' }).click();
     await expect(credits.locator('[data-row]')).toHaveCount(2);
@@ -525,7 +531,15 @@ test.describe('credits', () => {
     await expect(credits.locator('[data-row]')).toHaveCount(3);
     await expect(credits.locator('[name="name"]').nth(0)).toHaveValue('Ada Added');
     await expect(credits.locator('[name="name"]').nth(1)).toHaveValue('Bo Added');
-    await expect(credits.locator('[name="role"]').nth(1)).toHaveValue('makeup');
+    for (const [role, ticked] of [
+      ['Makeup', true],
+      ['Hair', true],
+      ['Model', false],
+    ] as const) {
+      await expect(
+        credits.getByRole('group', { name: 'Roles of person 2' }).getByLabel(role),
+      ).toBeChecked({ checked: ticked });
+    }
   });
 });
 

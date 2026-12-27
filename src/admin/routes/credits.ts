@@ -1,7 +1,7 @@
-/** The credits of a series: rows of a role and a name, saved together. */
+/** The credits of a series: rows of a name and its roles, saved together. */
 import type { PeopleRepository } from '../../data/people';
 import type { SeriesRepository } from '../../data/series';
-import { resolveCredits } from '../../domain/credit-rows';
+import { resolveCredits, type CreditRow } from '../../domain/credit-rows';
 import { moved } from '../../domain/move';
 import type { Admin } from '../app';
 import { formOf } from '../request';
@@ -21,8 +21,7 @@ export function addCreditPages(admin: Admin, services: CreditServices): void {
     const found = await editor.find(c);
     if (!found) return c.notFound();
     const values = withAction(await formOf(c));
-    const names = values.getAll('name');
-    const rows = values.getAll('role').map((role, row) => ({ role, name: names[row] ?? '' }));
+    const rows = rowsOf(values);
     const refuse = (errors: Record<string, string>) =>
       editor.refuse(c, found, 'credits', { values, errors });
     /** Saves the rows with the people there are now; answers only when they are refused. */
@@ -43,12 +42,22 @@ export function addCreditPages(admin: Admin, services: CreditServices): void {
   });
 }
 
-/** The rows of a credits form after the button pressed: one moved or taken out, or none. */
+/**
+ * The rows of a credits form. Each sends its number, which its ticked roles are named after. A
+ * form that sends no roles so named is refused for every name in it, and so changes nothing.
+ */
+function rowsOf(values: URLSearchParams): CreditRow[] {
+  const numbers = values.getAll('row');
+  return values.getAll('name').map((name, at) => ({
+    name,
+    roles: values.getAll(`roles-${numbers[at] ?? at}`),
+  }));
+}
+
+/** The form after the button pressed: a row moved or taken out, or none, numbered in order. */
 function withAction(values: URLSearchParams): URLSearchParams {
   const [action, at] = (values.get('action') ?? '').split(':');
-  const names = values.getAll('name');
-  const roles = values.getAll('role');
-  const rows = names.map((name, row) => ({ name, role: roles[row] ?? '' }));
+  const rows = rowsOf(values);
   const row = rows[Number(at)];
   let result = rows;
   if (row && action === 'remove') result = rows.filter((one) => one !== row);
@@ -56,9 +65,10 @@ function withAction(values: URLSearchParams): URLSearchParams {
     result = moved(rows, row, action === 'up' ? -1 : 1);
   }
   const kept = new URLSearchParams();
-  for (const one of result) {
-    kept.append('role', one.role);
-    kept.append('name', one.name);
+  for (const [number, { name, roles }] of result.entries()) {
+    kept.append('row', String(number));
+    kept.append('name', name);
+    for (const role of roles) kept.append(`roles-${number}`, role);
   }
   return kept;
 }

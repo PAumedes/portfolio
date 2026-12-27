@@ -904,6 +904,55 @@ main.photo {
   margin-bottom: 0.75rem;
 }
 
+/* A person on each row: the name, and then their roles, as toggles. */
+[data-credits] .rows li {
+  display: block;
+}
+
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+
+.roles legend {
+  margin-bottom: 0.25rem;
+  font-weight: 400;
+}
+
+.role {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #14110f;
+  padding: 0 0.875rem;
+  cursor: pointer;
+}
+
+/* The box is the whole toggle: it takes the taps, and is not seen. */
+.role input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.role:has(:checked) {
+  background: #14110f;
+  color: #ffffff;
+}
+
+.role:has(:focus-visible) {
+  outline: 2px solid #14110f;
+  outline-offset: 3px;
+}
+
 .previews a {
   display: inline-flex;
   align-items: center;

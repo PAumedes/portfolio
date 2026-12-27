@@ -1,5 +1,6 @@
+import { rowsOfCredits, type CreditRow } from '../../../domain/credit-rows';
 import { ROLES } from '../../../domain/credits';
-import { Problem, SelectField, TextField, type Form } from '../../fields';
+import { Problem, TextField, type Form } from '../../fields';
 import { Saved } from '../../respond';
 import { WORDS } from '../../words';
 import { formOfSection, type SectionProps } from './editor';
@@ -7,14 +8,12 @@ import { formOfSection, type SectionProps } from './editor';
 /** The empty row below the credits, to add to them. */
 const BLANK_ROWS = 1;
 
-const ROLE_OPTIONS = ROLES.map((role) => [role, WORDS.roles[role]] as const);
-
 export function CreditsSection({ state }: SectionProps) {
   const { series, names } = state;
   const words = WORDS.credits;
   const form = formOfSection(state, 'credits');
   const typed = state.refused?.section === 'credits' ? state.refused.refused.values : null;
-  const stored = series.credits.map(({ role, person }) => ({ role, name: person.name }));
+  const stored = rowsOfCredits(series.credits);
   const rows = typed ? typed.getAll('name').length : stored.length + BLANK_ROWS;
   return (
     <section id="credits" aria-labelledby="credits-heading">
@@ -28,7 +27,12 @@ export function CreditsSection({ state }: SectionProps) {
         </button>
         <ol class="rows">
           {Array.from({ length: rows }, (_, row) => (
-            <CreditRow form={form} row={row} credit={stored[row]} />
+            <Row
+              form={form}
+              row={row}
+              credit={stored[row]}
+              ticked={typed ? typed.getAll(`roles-${row}`) : (stored[row]?.roles ?? [])}
+            />
           ))}
         </ol>
         <datalist id="people">
@@ -60,12 +64,13 @@ function InRow({ label, row }: { label: string; row: number }) {
   );
 }
 
-function CreditRow(props: {
+function Row(props: {
   form: Form;
   row: number;
-  credit: { role: string; name: string } | undefined;
+  credit: CreditRow | undefined;
+  ticked: readonly string[];
 }) {
-  const { form, row, credit } = props;
+  const { form, row, credit, ticked } = props;
   const words = WORDS.credits;
   // Each row is a form of its own to the fields, for ids and errors that do not repeat.
   const fields = form.row(row);
@@ -76,13 +81,7 @@ function CreditRow(props: {
   ] as const;
   return (
     <li data-row>
-      <SelectField
-        form={fields}
-        name="role"
-        label={<InRow label={words.role} row={row} />}
-        stored={credit?.role ?? 'model'}
-        options={ROLE_OPTIONS}
-      />
+      <input type="hidden" name="row" value={String(row)} />
       <TextField
         form={fields}
         name="name"
@@ -90,6 +89,26 @@ function CreditRow(props: {
         stored={credit?.name ?? ''}
         list="people"
       />
+      <fieldset
+        class="roles"
+        aria-describedby={fields.error('credit') ? `${fields.idOf('credit')}-error` : undefined}
+      >
+        <legend>
+          <InRow label={words.roles} row={row} />
+        </legend>
+        {ROLES.map((role) => (
+          <label class="role" for={`${fields.idOf('roles')}-${role}`}>
+            <input
+              type="checkbox"
+              id={`${fields.idOf('roles')}-${role}`}
+              name={`roles-${row}`}
+              value={role}
+              checked={ticked.includes(role)}
+            />
+            <span>{WORDS.roles[role]}</span>
+          </label>
+        ))}
+      </fieldset>
       <Problem form={fields} name="credit" />
       {credit && (
         <span class="moves">

@@ -1,12 +1,26 @@
-/** Credits as they are typed, a role and a name on each row. */
-import { parseRole, type Role } from './credits';
+/** Credits as they are typed: on each row a person's name and what they did. */
+import { parseRole, ROLES, type Credit, type Role } from './credits';
 import { charactersIn, MOST_CHARACTERS } from './limits';
 import { cleanName, createPerson, personKey, type Person } from './person';
 import { slugFromName, withNumber, type Slug } from './slug';
 
 export interface CreditRow {
-  readonly role: string;
+  readonly roles: readonly string[];
   readonly name: string;
+}
+
+/**
+ * The rows that stored credits are typed as: one for each person, where they are first credited,
+ * with all their roles.
+ */
+export function rowsOfCredits(credits: readonly Credit<Person>[]): CreditRow[] {
+  const rows = new Map<Slug, { name: string; roles: Role[] }>();
+  for (const { role, person } of credits) {
+    const row = rows.get(person.slug) ?? { name: person.name, roles: [] };
+    rows.set(person.slug, row);
+    row.roles.push(role);
+  }
+  return [...rows.values()];
 }
 
 export interface NewCredits {
@@ -32,10 +46,11 @@ export function resolveCredits(rows: readonly CreditRow[], known: readonly Perso
   const newPeople: Person[] = [];
   const credits: { role: Role; slug: Slug }[] = [];
 
-  for (const [row, { role: typed, name }] of rows.entries()) {
+  for (const [row, { roles: ticked, name }] of rows.entries()) {
     if (!name.trim()) continue;
-    const role = parseRole(typed);
-    if (!role.ok) return { ok: false, problem: 'role', row };
+    if (ticked.length === 0 || !ticked.every((role) => parseRole(role).ok)) {
+      return { ok: false, problem: 'role', row };
+    }
 
     if (charactersIn(cleanName(name)) > MOST_CHARACTERS.name) {
       return { ok: false, problem: 'long', row };
@@ -51,10 +66,12 @@ export function resolveCredits(rows: readonly CreditRow[], known: readonly Perso
       taken.add(made.slug);
     }
     const { slug } = person;
-    if (credits.some((one) => one.role === role.value && one.slug === slug)) {
-      return { ok: false, problem: 'twice', row };
+    for (const role of ROLES.filter((one) => ticked.includes(one))) {
+      if (credits.some((one) => one.role === role && one.slug === slug)) {
+        return { ok: false, problem: 'twice', row };
+      }
+      credits.push({ role, slug });
     }
-    credits.push({ role: role.value, slug });
   }
   return { ok: true, newPeople, credits };
 }

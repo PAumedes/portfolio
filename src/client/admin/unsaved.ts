@@ -19,10 +19,12 @@ function withSaved(loaded: string, form: HTMLFormElement, names: RegExp): string
   return fields.toString();
 }
 
-/** The rows of credits that have a name: an empty one is nothing, whatever its role says. */
+/** The rows of credits that have a name: an empty one is nothing, whatever is ticked in it. */
 function namedRows(fields: URLSearchParams): string {
-  const roles = fields.getAll('role');
-  const rows = fields.getAll('name').map((name, row) => [roles[row], name] as const);
+  const numbers = fields.getAll('row');
+  const rows = fields
+    .getAll('name')
+    .map((name, row) => [fields.getAll(`roles-${numbers[row] ?? ''}`), name] as const);
   return JSON.stringify(rows.filter(([, name]) => name.trim() !== ''));
 }
 

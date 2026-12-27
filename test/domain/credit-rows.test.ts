@@ -3,7 +3,10 @@ import { resolveCredits } from '../../src/domain/credit-rows';
 import { person } from '../support/builders';
 
 const known = [person('Ada Invented'), person('Jose Invented')];
-const row = (role: string, name: string) => ({ role, name });
+const row = (roles: string, name: string) => ({
+  roles: roles.split(' ').filter(Boolean),
+  name,
+});
 
 describe('resolveCredits', () => {
   it('takes any run of white space in a name as one space', () => {
@@ -59,6 +62,36 @@ describe('resolveCredits', () => {
         { name: 'Bo', slug: 'bo' },
       ],
       credits: [{ slug: 'jose-invented-2' }, { slug: 'jose-invented-2' }, { slug: 'bo' }],
+    });
+  });
+
+  it('gives each of the roles of a row a credit, in role order, row after row', () => {
+    const resolved = resolveCredits(
+      [row('hair makeup', 'Bo'), row('model', 'Ada Invented')],
+      known,
+    );
+
+    expect(resolved).toMatchObject({
+      ok: true,
+      newPeople: [{ slug: 'bo' }],
+      credits: [
+        { role: 'makeup', slug: 'bo' },
+        { role: 'hair', slug: 'bo' },
+        { role: 'model', slug: 'ada-invented' },
+      ],
+    });
+  });
+
+  it('refuses a name with no role, saying which row', () => {
+    const resolved = resolveCredits([row('model', 'Bo'), row('', 'Cy')], known);
+
+    expect(resolved).toEqual({ ok: false, problem: 'role', row: 1 });
+  });
+
+  it('ignores a row without a name, whatever is ticked in it', () => {
+    expect(resolveCredits([row('', ''), row('model hair', ' ')], [])).toMatchObject({
+      ok: true,
+      credits: [],
     });
   });
 
