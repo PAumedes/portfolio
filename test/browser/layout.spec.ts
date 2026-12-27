@@ -57,7 +57,9 @@ for (const size of SIZES) {
           expect(photos?.top, slug).toBeCloseTo(stage?.top ?? 0, 0);
           await expect(first.locator('.photos')).toHaveCSS('padding-left', '0px');
         }
-        await expect(page.getByText(/Patricio\s*Aumedes/).filter({ visible: true })).toHaveCount(1);
+        // The name is the heading, for screen readers alone.
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Patricio Aumedes');
+        await expect(page.getByRole('heading', { level: 1 })).toHaveClass('visually-hidden');
       }
     });
 

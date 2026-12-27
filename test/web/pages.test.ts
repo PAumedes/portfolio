@@ -196,14 +196,15 @@ describe('the name of the site', () => {
     textOf(body.slice(body.indexOf('<body'))).match(/Patricio\s+Aumedes/g) ?? [];
 
   it.each(['cover', 'single', 'pair', 'framed'] as const)(
-    'is on a home page that opens with %s only as the heading of the bar',
+    'is on a home page that opens with %s only as its heading, which is not in sight',
     async (layout) => {
       await addSeries('Lilac', { homePosition: 0, layout }, [{ width: 3000, height: 2000 }, {}]);
 
       const body = await page('/');
 
       expect(named(body)).toHaveLength(1);
-      expect(body).toMatch(/<h1><a href="\/">Patricio Aumedes<\/a><\/h1>/);
+      // No link either: one that is not in sight would take the keyboard to nowhere.
+      expect(body).toContain('<h1 class="visually-hidden">Patricio Aumedes</h1>');
       expect(body).not.toContain('masthead');
     },
   );
@@ -212,7 +213,7 @@ describe('the name of the site', () => {
     const body = await page('/');
 
     expect(named(body)).toHaveLength(1);
-    expect(body).not.toContain('masthead');
+    expect(body).toContain('<h1><a href="/">Patricio Aumedes</a></h1>');
   });
 
   it.each([
