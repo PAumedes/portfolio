@@ -610,7 +610,8 @@ describe('publishing', () => {
     expect(await homeBox()).toBeUndefined();
     expect(textOf(await section())).toContain('It is on the home page');
 
-    await submit(`/admin/series/${id}/publish`, { home: 'on' });
+    const again = await submit(`/admin/series/${id}/publish`, { home: 'on' });
+    expect(again.status).toBe(303);
     expect(await rack()).toEqual(['lilac', 'first']);
     await submit(`/admin/series/${id}/unpublish`);
     expect((await stored(id)).homePosition).toBe(0);

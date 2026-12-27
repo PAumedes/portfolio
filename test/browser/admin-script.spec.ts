@@ -778,12 +778,10 @@ test.describe('the home page inside the editor', () => {
         viewport.width,
       );
 
-      // The keyboard goes past it: from the last preview link to what follows.
-      await page.getByRole('link', { name: 'Series page, English' }).focus();
-      for (let press = 0; press < 3; press++) {
-        await page.keyboard.press('Tab');
-        expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('IFRAME');
-      }
+      // The keyboard goes past it: from what is before the frame straight to what is after.
+      await page.locator('#publish .warnings').getByRole('link', { name: 'Look' }).focus();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('link', { name: 'Change the order' })).toBeFocused();
     });
   }
 });
