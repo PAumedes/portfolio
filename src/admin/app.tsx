@@ -10,6 +10,7 @@ import { withoutTrailingSlash } from '../web/trailing-slash';
 import { sameOrigin, signedIn, unlisted, type Verify } from './guard';
 import { show } from './respond';
 import { addHomePages, type HomeServices } from './routes/home';
+import { addOwnLook } from './routes/own-look';
 import { addPeoplePages, type PeopleServices } from './routes/people';
 import { addPhotoPages, type PhotoServices } from './routes/photos';
 import { addPreviewPages, type PreviewServices } from './routes/preview';
@@ -45,8 +46,9 @@ export interface AdminServices
 
 export type Admin = Hono<{ Variables: SecureHeadersVariables }>;
 
-/** The addresses of the steps of an upload. */
-const UPLOAD = /^\/admin\/(photos\/[\w-]+\/(sizes\/\d+|discard)|series\/\d+\/photos(\/[\w-]+)?)$/;
+/** The addresses of what the script sends: the steps of an upload, and a look it read. */
+const SCRIPTED =
+  /^\/admin\/(photos\/[\w-]+\/(sizes\/\d+|discard)|series\/\d+\/(photos(\/[\w-]+)?|look\/(auto|colours)))$/;
 
 export function createAdmin(services: AdminServices): Admin {
   const admin: Admin = new Hono();
@@ -58,6 +60,7 @@ export function createAdmin(services: AdminServices): Admin {
   admin.use(withoutTrailingSlash);
 
   addSeriesPages(admin, services);
+  addOwnLook(admin, services);
   addPhotoPages(admin, services);
   addHomePages(admin, services);
   addPeoplePages(admin, services);
@@ -83,8 +86,8 @@ export function createAdmin(services: AdminServices): Admin {
   admin.onError((error, c) => {
     if (error instanceof HTTPException) return error.getResponse();
     console.error(error);
-    // The script of an upload reads JSON, whatever became of its request.
-    if (UPLOAD.test(c.req.path)) return c.json({ error: WORDS.failed }, 500);
+    // The script reads JSON, whatever became of its request.
+    if (SCRIPTED.test(c.req.path)) return c.json({ error: WORDS.failed }, 500);
     return message(c, WORDS.failed, 500);
   });
 

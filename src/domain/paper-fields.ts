@@ -16,6 +16,16 @@ export type ReadPaper =
   | { readonly ok: true; readonly value: Paper }
   | { readonly ok: false; readonly field: string; readonly problem: PaperProblem };
 
+/** The fields that read back as `paper`, by name. */
+export function fieldsOfPaper({ direction, stops }: Paper): Record<string, string> {
+  const rows = stops.flatMap(({ colour, position }, row) => [
+    ...(row > 0 ? [[`use${row}`, 'on']] : []),
+    [`colour${row}`, colour],
+    [`position${row}`, String(position)],
+  ]);
+  return Object.fromEntries([['direction', direction], ...rows]) as Record<string, string>;
+}
+
 /** The first row is always in use; each other when its `use` box is ticked. */
 export function paperFromFields(values: Fields): ReadPaper {
   const direction = values.get('direction');

@@ -77,6 +77,7 @@ export const WORDS = {
       long: 'A name is at most 120 characters.',
       twice: 'This person is here twice for the same role.',
     } satisfies Record<CreditProblem, string>,
+    lookChosen: 'The look of this series is not the one of a new series, so it stays.',
     publishNeedsPhoto: 'A series needs at least one photo before it can be published.',
     order: 'The list has changed since this page was opened. Reload it and try again.',
   },
