@@ -27,7 +27,7 @@ describe('Theme', () => {
     const name = theme.look(look('#111111'), look('#222222'));
 
     expect(ruleOf(theme, name)).toContain('background:#111111');
-    expect(theme.css()).toContain(`@media ${UPRIGHT}{.${name}{background:#222222;color:#000000}}`);
+    expect(theme.css()).toContain(`@media ${UPRIGHT}{.${name}{background:#222222;color:#000000;--quiet:1}}`);
   });
 
   it('has no rule for upright screens where nothing differs', () => {
@@ -49,5 +49,14 @@ describe('Theme', () => {
 
     expect(theme.ink(colour('#111111'))).toBe(theme.ink(colour('#111111')));
     expect(theme.ink(colour('#111111'), colour('#222222'))).not.toBe(theme.ink(colour('#111111')));
+  });
+
+  it('raises the quiet ink of a paper where 65% would not read, and says nothing where it would', () => {
+    const theme = new Theme();
+    const faint = theme.look({ paper: flatPaper(colour('#ffffff')), ink: colour('#595959') });
+    const strong = theme.look(look('#ffffff'));
+
+    expect(Number(/--quiet:([\d.]+)/.exec(ruleOf(theme, faint) ?? '')?.[1])).toBeGreaterThan(0.65);
+    expect(ruleOf(theme, strong)).not.toContain('--quiet');
   });
 });

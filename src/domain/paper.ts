@@ -16,7 +16,7 @@ export interface Paper {
 }
 
 const CSS_ANGLE: Record<Direction, string> = { horizontal: '90deg', vertical: '180deg' };
-const MINIMUM_CONTRAST = 4.5;
+export const MINIMUM_CONTRAST = 4.5;
 const MAXIMUM_STOPS = 16;
 
 export function createPaper(direction: Direction, stops: readonly Stop[]): Result<Paper> {
