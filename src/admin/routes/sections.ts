@@ -50,17 +50,21 @@ function lookChange(values: URLSearchParams): Change {
   return { changes: { layout, paper: paper.value, ink: ink.value, feather } };
 }
 
+/** Writes a series with `changes`, which the rules of a series must allow. */
+export const writerOf =
+  (series: Pick<SeriesRepository, 'update'>) =>
+  (found: StoredSeries, changes: Partial<SeriesInput>) => {
+    const made = createSeries({ ...found, ...changes });
+    if (!made.ok) throw new Error(made.error);
+    return series.update(found.id, made.value);
+  };
+
 export function addSectionPages(admin: Admin, services: SectionServices): void {
   const { series } = services;
   const editor = editorAnswers(services);
   const path = '/admin/series/:id{[0-9]+}';
 
-  /** Writes the series with `changes`, which the rules of a series must allow. */
-  const write = async (found: StoredSeries, changes: Partial<SeriesInput>) => {
-    const made = createSeries({ ...found, ...changes });
-    if (!made.ok) throw new Error(made.error);
-    return series.update(found.id, made.value);
-  };
+  const write = writerOf(series);
 
   admin.get(path, async (c) => {
     const found = await editor.find(c);
