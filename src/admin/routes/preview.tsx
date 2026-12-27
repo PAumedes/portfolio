@@ -57,8 +57,9 @@ export function addPreviewPages(admin: Admin, services: PreviewServices): void {
     theme: new Theme(),
     addresses: addressesOf(found.slug),
     contact: contactOf(await settings.read()),
-    // Inside the editor the page is shown as it will be, with nothing of the preview over it.
-    ...(c.req.query('framed') === undefined && { preview: bar(found) }),
+    // Inside the editor the page is a picture of what will be, with nothing of the preview over
+    // it and nothing in it to press or read out.
+    ...(c.req.query('framed') === undefined ? { preview: bar(found) } : { still: true }),
   });
 
   const bar = (found: StoredSeries) => ({

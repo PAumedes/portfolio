@@ -52,3 +52,21 @@ export async function seriesWithPhoto(page: Page, title: string, photo?: Buffer)
   await page.reload();
   return id;
 }
+
+/**
+ * Waits for each frame of the page to hold its page. They are lazy, so what looks into them, as
+ * axe does, would otherwise find them empty or not by chance.
+ */
+export async function framesLoaded(page: Page): Promise<void> {
+  for (const frame of await page.locator('iframe').all()) {
+    await frame.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        frame.evaluate((node: HTMLIFrameElement) => {
+          const inside = node.contentDocument;
+          return inside?.readyState === 'complete' && inside.querySelector('main') !== null;
+        }),
+      )
+      .toBe(true);
+  }
+}

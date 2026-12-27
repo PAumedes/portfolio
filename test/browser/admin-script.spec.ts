@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 
 import { ADMIN } from './admin-server';
-import { newSeries, picture, seriesWithPhoto, upload } from './admin-pages';
+import { framesLoaded, newSeries, picture, seriesWithPhoto, upload } from './admin-pages';
 import sharp from 'sharp';
 import { expect, PHONE, test } from './fixtures';
 
@@ -401,6 +401,7 @@ test.describe('uploading', () => {
     await look.getByRole('button', { name: 'Suggest colours' }).click();
     await expect(look.getByRole('button', { name: 'Use this paper' })).toBeVisible();
 
+    await framesLoaded(page);
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.target.join(' ')}`)).toEqual([]);
 

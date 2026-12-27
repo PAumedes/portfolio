@@ -55,7 +55,7 @@ function SharedTags(props: {
 export function htmlDocument(view: View, head: Head, body: { toString(): string }) {
   // The body is rendered first: doing so collects the rules of the style element.
   const content = raw(String(body));
-  const { language, path, origin, assets, nonce, theme, preview } = view;
+  const { language, path, origin, assets, nonce, theme, preview, still } = view;
   const url = `${origin}${localisedPath(language, path)}`;
   return html`<!doctype html>${(
       <html lang={language}>
@@ -109,7 +109,7 @@ export function htmlDocument(view: View, head: Head, body: { toString(): string 
             <script src={head.script.src} defer={head.script.run === 'deferred'}></script>
           )}
         </head>
-        <body class={preview ? `${head.className} previewing` : head.className}>
+        <body class={preview ? `${head.className} previewing` : head.className} inert={still}>
           {content}
           {preview?.bar}
         </body>

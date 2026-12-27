@@ -215,6 +215,14 @@ describe('the home page inside the editor', () => {
     expect(body).not.toContain('previewing');
     expect(body).toContain('/admin/files/secret/480.webp');
   });
+
+  it('is a picture there: nothing of it can be pressed, focused or read out', async () => {
+    const [framed = ''] = tags(await signed('/admin/preview/home/secret?framed'), 'body');
+    const [opened = ''] = tags(await signed('/admin/preview/home/secret'), 'body');
+
+    expect(framed).toContain(' inert');
+    expect(opened).not.toContain(' inert');
+  });
 });
 
 describe('what may be framed', () => {
