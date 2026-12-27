@@ -23,10 +23,11 @@ export function hasNeutralColours({ paper, ink }: Pick<Series, 'paper' | 'ink'>)
   return ink === NEUTRAL.ink && serialisePaper(paper) === serialisePaper(NEUTRAL.paper);
 }
 
+/** What the Look section of a series holds. */
+export type Look = Pick<Series, 'paper' | 'ink' | 'layout' | 'feather'>;
+
 /** Nothing of the look differs from that of a new series. */
-export function isUntouchedLook(
-  series: Pick<Series, 'paper' | 'ink' | 'layout' | 'feather'>,
-): boolean {
+export function isUntouchedLook(series: Look): boolean {
   return (
     hasNeutralColours(series) && series.layout === NEW_LAYOUT && series.feather === DEFAULT_FEATHER
   );

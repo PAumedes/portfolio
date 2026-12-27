@@ -10,7 +10,7 @@ import { framing } from './framing';
 import { sameOrigin, signedIn, unlisted, type Verify } from './guard';
 import { show } from './respond';
 import { addHomePages, type HomeServices } from './routes/home';
-import { addOwnLook } from './routes/own-look';
+import { addOwnLook, type OwnLookServices } from './routes/own-look';
 import { addPeoplePages, type PeopleServices } from './routes/people';
 import { addPhotoPages, type PhotoServices } from './routes/photos';
 import { addPreviewPages, type PreviewServices } from './routes/preview';
@@ -37,7 +37,8 @@ export interface AdminServices
   readonly series: SeriesServices['series'] &
     UploadServices['series'] &
     HomeServices['series'] &
-    PreviewServices['series'];
+    PreviewServices['series'] &
+    OwnLookServices['series'];
   readonly settings: TextServices['settings'] & PreviewServices['settings'];
   readonly photos: PhotoServices['photos'] & UploadServices['photos'];
   readonly people: SeriesServices['people'] & PeopleServices['people'];

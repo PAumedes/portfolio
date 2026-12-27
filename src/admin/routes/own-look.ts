@@ -6,17 +6,17 @@
 import type { StoredSeries } from '../../data/rows';
 import type { SeriesRepository } from '../../data/series';
 import { parseColour, type Colour } from '../../domain/colour';
-import { isUntouchedLook, layoutFor } from '../../domain/own-look';
+import { layoutFor, NEUTRAL, NEW_LAYOUT, type Look } from '../../domain/own-look';
 import type { Paper } from '../../domain/paper';
+import { DEFAULT_FEATHER } from '../../domain/series';
 import type { Admin } from '../app';
 import { readPaper } from '../paper-fields';
 import { formOf } from '../request';
 import type { AdminContext } from '../view';
 import { WORDS } from '../words';
-import { writerOf } from './sections';
 
 export interface OwnLookServices {
-  readonly series: Pick<SeriesRepository, 'findById' | 'update'>;
+  readonly series: Pick<SeriesRepository, 'findById' | 'updateIf'>;
 }
 
 interface Taken {
@@ -33,7 +33,14 @@ function coloursOf(values: URLSearchParams): Taken | { readonly error: string } 
 }
 
 export function addOwnLook(admin: Admin, { series }: OwnLookServices): void {
-  const write = writerOf(series);
+  /** Nothing was saved: says what is stored, for the page to show. */
+  const stays = async (c: AdminContext, id: number) => {
+    const found = await series.findById(id);
+    if (!found) return c.notFound();
+    const { paper, ink, layout, feather } = found;
+    const look: Look = { paper, ink, layout, feather };
+    return c.json({ error: WORDS.errors.lookChosen, look }, 409);
+  };
 
   const add = (
     what: 'auto' | 'colours',
@@ -45,27 +52,25 @@ export function addOwnLook(admin: Admin, { series }: OwnLookServices): void {
     ) => Promise<Response>,
   ) => {
     admin.post(`/admin/series/:id{[0-9]+}/look/${what}`, async (c) => {
+      const values = await formOf(c);
       const found = await series.findById(Number(c.req.param('id')));
       if (!found) return c.notFound();
-      const values = await formOf(c);
       const taken = coloursOf(values);
       return 'error' in taken ? c.json(taken, 422) : save(c, found, taken, values);
     });
   };
 
+  // Each writes only while the look to be replaced is still the one stored.
   add('auto', async (c, found, taken, values) => {
-    if (found.photos.length === 0 || !isUntouchedLook(found)) {
-      return c.json({ error: WORDS.errors.lookChosen }, 409);
-    }
+    if (found.photos.length === 0) return stays(c, found.id);
     const layout = layoutFor(found.photos, values.has('busy'));
-    const written = await write(found, { ...taken, layout });
-    if (!written.ok) throw new Error(written.error);
-    return c.json({ layout });
+    const untouched = { ...NEUTRAL, layout: NEW_LAYOUT, feather: DEFAULT_FEATHER };
+    const written = await series.updateIf(found.id, untouched, { ...taken, layout });
+    return written ? c.json({ layout }) : stays(c, found.id);
   });
 
   add('colours', async (c, found, taken) => {
-    const written = await write(found, taken);
-    if (!written.ok) throw new Error(written.error);
-    return c.json({ layout: found.layout });
+    const written = await series.updateIf(found.id, NEUTRAL, taken);
+    return written ? c.json({ layout: found.layout }) : stays(c, found.id);
   });
 }

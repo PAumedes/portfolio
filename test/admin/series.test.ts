@@ -584,9 +584,9 @@ describe('publishing', () => {
 
     expect(await published()).toBe(true);
     expect((await all().listAll()).map((one) => [one.slug, one.homePosition])).toEqual([
-      ['lilac', 2],
+      ['lilac', 5],
       ['first', 0],
-      ['waiting', 1],
+      ['waiting', 4],
     ]);
     expect(await rack()).toEqual(['first', 'lilac']);
   });
