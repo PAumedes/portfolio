@@ -83,7 +83,7 @@ export default defineConfig({
   },
   webServer: [
     server(8788, SAMPLE, sample(SAMPLE)),
-    // The same sample opening with each other layout: the first paper has the large name.
+    // The same sample opening with each other layout: each layout as the first paper.
     ...OPENINGS.map(({ port, slug }) => {
       const state = `.wrangler/browser-tests/${slug}`;
       return server(port, state, `${sample(state)} --first ${slug}`);

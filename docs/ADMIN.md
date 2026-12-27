@@ -10,7 +10,8 @@ phone as on your laptop.
    as sRGB and at least 2560 px wide: the site never enlarges a photo, so a narrower one looks
    soft on a large screen. Each file says how far it is. If one fails it says why (no connection,
    your sign-in, or the server), and Retry goes on with it. Keep the page open until they say
-   Done.
+   Done. When the first photos of a new series are in, it takes its paper, ink and layout from
+   them by itself, and Look says so.
 3. **Each photo.** Tap a photo to open it, and use Previous photo and Next photo to go through
    them. Under its number, "Home 1" or "Home 2" says it opens the home page, and
    "No description" that it needs one.
@@ -22,17 +23,23 @@ phone as on your laptop.
 
    To change their order, drag them on the sheet. On a phone, hold a photo for a moment first.
    Or open one and use Move earlier and Move later.
-4. **Look.** Choose the layout. Then choose a photo and press Suggest colours: tap "Use this
-   paper" and one of the inks, or choose the colours yourself. The page says whether the ink
-   can be read and shows a sample. A photo with busy edges is said to be, and suits Framed.
-   Press Save look.
-5. **Details.** Check the titles, the category, the publication and the address. Save details.
-6. **Credits.** A role and a name for each person; Add a person gives another row. Names you
+4. **Credits.** A role and a name for each person; Add a person gives another row. Names you
    have used before are suggested, and are the same person. Save credits.
-7. **Publish.** Read "Worth a look first", open the previews on your phone, then press Publish.
-   Unpublish takes it off the site without deleting anything.
-8. **Home page.** Add the series there if it should be one of the papers across the top, and
-   drag it, or use Up and Down, to where you want it.
+5. **Publish.** Read "Worth a look first" and look at the home page drawn there, open the other
+   previews if you like, then press Publish. "Show it on the home page too" is ticked: it puts
+   the series last of the papers across the top. Unpublish takes it off the site without
+   deleting anything, and keeps its place.
+
+Change what you like when you like:
+
+- **Look.** Choose the layout. Choose a photo and press Suggest colours: tap "Use this paper"
+  and one of the inks, or choose the colours yourself. The page says whether the ink can be read
+  and shows a sample. A photo with busy edges is said to be, and suits Framed. Press Save look.
+  If a series is still on white, Publish warns of it and "Use the colours of my photo" takes
+  them and saves them.
+- **Details.** Check the titles, the category, the publication and the address. Save details.
+- **Home page.** Drag the series, or use Up and Down, to where you want it, or remove it. A
+  series that was published without being added can be added here.
 
 Each section has its own Save button. If you leave with something unsaved, the browser asks
 first. If a photo or an order will not save and you are told your sign-in may have ended, open

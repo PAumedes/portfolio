@@ -39,6 +39,10 @@ Cloudflare resources, deploy from GitHub Actions, `patricioaumedes.ar`, redirect
 
 Left to the owner: the steps of the guide, and the real content through the admin.
 
+## After the launch: photos first
+
+Launched on 26 December 2026. No large name anywhere; a series takes its look from its first photos; publishing puts it on the home page and shows that page first; a warning for a series still on white; a series that opens with a landscape shows it on the first screen.
+
 ## Needed from Patricio
 
 - Real credits for each series, including which ones an outside retouch studio retouched.

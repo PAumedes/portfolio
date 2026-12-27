@@ -4,7 +4,7 @@
  */
 
 /** Larger than this it says no more, and pushes what follows off the screen. */
-const MOST = 0.75;
+const MOST = 0.6;
 /** The rule around the screen, on both sides. */
 const RULE = 2;
 

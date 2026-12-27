@@ -11,10 +11,10 @@ These record the owner's decisions. Ask before changing one.
 
 ## Where the plan stands
 
-Phases 1 (foundation), 2 (public site), 3 (photos) and 4 (admin) are merged. Phase 5 (launch) is
-built on `phase-5-launch`; the owner has to merge it, and then launch the site by hand
-([docs/LAUNCH.md](docs/LAUNCH.md)). Merging never creates the database or the photo store.
-Update this section in each PR.
+All five phases are merged, and the site was launched on 26 December 2026. It is live with real
+content: **a merge to `main` deploys to the live site** ([docs/LAUNCH.md](docs/LAUNCH.md)), so
+nothing may change or lose stored data. After the launch: photos first, with no large name, and a
+series that looks right from the start (`clearer-start`). Update this section in each PR.
 
 ## Commands
 
