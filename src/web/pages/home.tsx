@@ -199,7 +199,7 @@ function HomeBar({ view, scenes, shown }: Papers) {
             {TITLE_IN_BAR.includes(layout) && (
               <strong class="bar-title">{series.title[language]}</strong>
             )}
-            <Credits series={series} language={language} />
+            <Credits series={series} language={language} fallback />
           </div>
         ))}
       </div>

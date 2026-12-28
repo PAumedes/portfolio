@@ -309,6 +309,28 @@ img.failed {
   white-space: nowrap;
 }
 
+/* It gives up its place, for those after it. */
+.bar .credits > .left-out,
+.bar .credits > .fallback {
+  display: none;
+}
+
+.bar .credits > .fallback.stands-in {
+  display: block;
+}
+
+/* Without the script a first column too wide is shortened, so that it is not cut off. */
+.bar .credits:not(.fitted) > div:first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.bar .credits:not(.fitted) > div:first-child :is(dt, dd) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* The category alone stands on the line of the names. */
 .bar .credits > .bare {
   padding-top: 1.25rem;

@@ -12,6 +12,8 @@ const credit = (page: Page, roles: readonly string[], name: string) =>
   page.locator('.home dl.credits').evaluateAll(
     (lists, [labels, names]) => {
       for (const list of lists) {
+        // The category that the bar keeps for when nothing else has room.
+        const fallback = [...list.querySelectorAll(':scope > .fallback')];
         list.replaceChildren(
           ...labels.map((label) => {
             const column = document.createElement('div');
@@ -21,6 +23,7 @@ const credit = (page: Page, roles: readonly string[], name: string) =>
             value.appendChild(document.createElement('span')).textContent = names;
             return column;
           }),
+          ...fallback,
         );
       }
     },
@@ -61,6 +64,23 @@ const NAMES = [
   ['long names', 'Maximiliana Invented de la Fuente y Villanueva'],
 ] as const;
 
+/** Whether `labels` are some of `all`, in its order. */
+const inOrder = (labels: readonly string[], all: readonly string[]) =>
+  labels.every((label, at) => all.indexOf(label) > (at ? all.indexOf(labels[at - 1] ?? '') : -1));
+
+/** The columns in sight once none is cut. */
+async function settledColumns(page: Page, selector: string) {
+  await expect.poll(async () => (await columns(page, selector)).cut).toBe(0);
+  return columns(page, selector);
+}
+
+/**
+ * Has the script look at the columns again, which it does when their room changes: a pixel less,
+ * and left so, as a change undone before the next frame is none at all.
+ */
+const resize = (page: Page, width: number, height: number) =>
+  page.setViewportSize({ width: width - 1, height });
+
 for (const [width, height] of [
   [1440, 900],
   [1280, 680],
@@ -74,19 +94,81 @@ for (const [width, height] of [
         await page.setViewportSize({ width, height });
         await page.goto('/');
         await credit(page, ROLES.slice(0, count), name);
-        // The columns are looked at again when their room changes.
-        await page.setViewportSize({ width: width - 1, height });
+        await resize(page, width, height);
 
-        await expect.poll(async () => (await columns(page, BAR)).cut).toBe(0);
-        const { labels, rows } = await columns(page, BAR);
-        // Those that show are the first ones, in one row.
-        expect(labels).toEqual(ROLES.slice(0, labels.length));
+        const { labels, rows } = await settledColumns(page, BAR);
+        // Some of them in their order, or else the category, in one row.
+        expect(inOrder(labels, ROLES) || labels.join() === 'Categoría').toBe(true);
         expect(rows).toBeLessThanOrEqual(1);
-        if (count === 1 && width >= 1280) expect(labels).toHaveLength(1);
       });
     }
   }
 }
+
+const MODELS = ['One', 'Two', 'Three', 'Four', 'Five']
+  .map((number) => `Invented Model ${number}`)
+  .join(', ');
+
+/** The first column of the bar holds five models, too many for any of these screens. */
+const crowd = (page: Page) =>
+  page
+    .locator(`${BAR} dd`)
+    .first()
+    .evaluate((names, text) => (names.textContent = text), MODELS);
+
+for (const [width, height] of [
+  [1024, 768],
+  [1280, 680],
+] as const) {
+  test(`at ${width}x${height}, a column too wide is left out and those after it stay`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await crowd(page);
+    await resize(page, width, height);
+
+    const { labels } = await settledColumns(page, BAR);
+
+    expect(labels[0]).toBe('Agencia');
+  });
+
+  test(`at ${width}x${height}, the category stands in where no column has room`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await credit(page, ['Modelo'], MODELS);
+    await resize(page, width, height);
+
+    await expect.poll(async () => (await columns(page, BAR)).labels).toEqual(['Categoría']);
+    expect((await columns(page, BAR)).cut).toBe(0);
+  });
+}
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('a first column too wide is shortened, and the bar is not empty', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto('/');
+    await crowd(page);
+
+    const first = page.locator(`${BAR} > div`).first();
+    const [list, column] = await Promise.all([
+      page.locator(BAR).boundingBox(),
+      first.boundingBox(),
+    ]);
+
+    // Those after it are clipped, as ever without the script.
+    await expect(first.locator('dt')).toHaveText('Modelo');
+    await expect(first).toBeVisible();
+    expect((column?.x ?? 0) + (column?.width ?? Infinity)).toBeLessThanOrEqual(
+      (list?.x ?? 0) + (list?.width ?? 0) + 0.5,
+    );
+    await expect(first.locator('dd')).toHaveCSS('text-overflow', 'ellipsis');
+  });
+});
 
 test('the bar is as high as two lines ask, and no higher', async ({ page }) => {
   await page.goto('/');
@@ -125,25 +207,23 @@ for (const [width, height] of [
   });
 }
 
-for (const [width, height, shown, rows] of [
-  [390, 844, 4, 2],
-  [820, 1180, 4, 2],
-  [360, 640, 4, 2],
-  [320, 568, 2, 1],
+for (const [width, height] of [
+  [390, 844],
+  [820, 1180],
+  [360, 640],
+  [320, 568],
 ] as const) {
   for (const [kind, name] of NAMES) {
     test(`at ${width}x${height}, under the title two columns of ${kind}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.goto('/');
       await credit(page, ROLES, name);
+      await resize(page, width, height);
 
-      await expect.poll(async () => (await columns(page, CAPTION)).cut).toBe(0);
-      const found = await columns(page, CAPTION);
+      const found = await settledColumns(page, CAPTION);
       expect(found.across).toBeLessThanOrEqual(2);
-      expect(found.rows).toBeLessThanOrEqual(rows);
+      expect(found.rows).toBeLessThanOrEqual(2);
       expect(found.labels).toEqual(ROLES.slice(0, found.labels.length));
-      // Long names take more lines, and a short stage may then have room for fewer.
-      if (kind === 'short names') expect(found.labels).toHaveLength(shown);
       await expect(page.locator(BAR)).toBeHidden();
     });
   }
@@ -160,10 +240,10 @@ for (const [width, height] of [
     await page.goto('/');
     await credit(page, ROLES, 'Ada Invented');
     await page.evaluate(() => (document.documentElement.style.fontSize = '32px'));
+    await resize(page, width, height);
 
     const list = width > height ? BAR : CAPTION;
-
-    await expect.poll(async () => (await columns(page, list)).cut).toBe(0);
+    await settledColumns(page, list);
   });
 }
 

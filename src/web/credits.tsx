@@ -30,6 +30,12 @@ export function rolesTogether(roles: readonly Role[], language: Language): strin
   return named.length > 0 ? `${named.join(', ')} ${words.and} ${last}` : last;
 }
 
+const categoryColumn = (series: Series, language: Language): Column => ({
+  label: WORDS[language].category,
+  names: [WORDS[language].categories[series.category]],
+  bare: true,
+});
+
 /** The people, or the category where there are none, and then where it was published. */
 function columnsOf(series: Credited, language: Language): Column[] {
   const words = WORDS[language];
@@ -37,13 +43,8 @@ function columnsOf(series: Credited, language: Language): Column[] {
     label: rolesTogether(roles, language),
     names,
   }));
-  const category = {
-    label: words.category,
-    names: [words.categories[series.category]],
-    bare: true,
-  };
   return [
-    ...(people.length > 0 ? people : [category]),
+    ...(people.length > 0 ? people : [categoryColumn(series, language)]),
     ...(series.publication ? [{ label: words.publishedIn, names: [series.publication] }] : []),
   ];
 }
@@ -61,26 +62,45 @@ export function creditSentences(series: Credited, language: Language): string {
   return [series.title[language], ...said].map(sentence).join(' ');
 }
 
+interface Props {
+  readonly series: Credited;
+  readonly language: Language;
+  /**
+   * Adds the category after the people, to stand where there is room for none of them, in a
+   * place too small to hold them all.
+   */
+  readonly fallback?: boolean;
+}
+
 /** The columns, with a link for every name of a person. */
-export function Credits({ series, language }: { series: Credited; language: Language }) {
+export function Credits({ series, language, fallback }: Props) {
+  const spare = fallback && series.credits.length > 0;
   return (
     <dl class="credits">
-      {columnsOf(series, language).map(({ label, names, bare }) => (
-        <div class={bare ? 'bare' : undefined}>
-          <dt class={bare ? 'visually-hidden' : undefined}>{label}</dt>
-          <dd>
-            {names.map((one) => (
-              <span>
-                {typeof one === 'string' ? (
-                  one
-                ) : (
-                  <a href={personUrl(language, one.slug)}>{one.name}</a>
-                )}
-              </span>
-            ))}
-          </dd>
-        </div>
+      {columnsOf(series, language).map((column) => (
+        <CreditColumn column={column} language={language} />
       ))}
+      {spare && (
+        <CreditColumn column={categoryColumn(series, language)} language={language} spare />
+      )}
     </dl>
+  );
+}
+
+function CreditColumn(props: { column: Column; language: Language; spare?: boolean }) {
+  const { column, language, spare } = props;
+  const { label, names, bare } = column;
+  const classes = [bare ? 'bare' : '', spare ? 'fallback' : ''].filter(Boolean);
+  return (
+    <div class={classes.join(' ') || undefined}>
+      <dt class={bare ? 'visually-hidden' : undefined}>{label}</dt>
+      <dd>
+        {names.map((one) => (
+          <span>
+            {typeof one === 'string' ? one : <a href={personUrl(language, one.slug)}>{one.name}</a>}
+          </span>
+        ))}
+      </dd>
+    </div>
   );
 }

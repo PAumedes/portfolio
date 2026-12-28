@@ -322,12 +322,12 @@ describe('home', () => {
 
     const bar = body.slice(body.indexOf('<header'), body.indexOf('</header>'));
     const under = body.slice(body.indexOf('<main'), body.indexOf('</main>'));
-    for (const part of [bar, under]) {
-      expect(columns(part)).toEqual([
-        ['Category', 'Beauty'],
-        ['Makeup and hair', 'Bea Invented'],
-      ]);
-    }
+    const category = ['Category', 'Beauty'];
+    const artist = ['Makeup and hair', 'Bea Invented'];
+    // In the bar the category also waits, after the people, for where none of them has room.
+    expect(columns(bar)).toEqual([category, artist, category]);
+    expect(columns(under)).toEqual([category, artist]);
+    expect(bar.match(/class="bare fallback"/g)).toHaveLength(1);
   });
 
   it('has a paper per series of the rack, in rack order, each a link', async () => {

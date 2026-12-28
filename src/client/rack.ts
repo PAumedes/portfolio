@@ -151,17 +151,25 @@ function describe(scene: HTMLElement, roll: HTMLAnchorElement): void {
 
 /**
  * A column of credits shows whole or not at all: one that wrapped out of its row, reaches past
- * the side or is under the edge of its band is left out. It keeps its place.
+ * the side or is under the edge of its band is left out. Under a title it keeps its place; in the
+ * bar it gives it up, so that those after it can still show, and where none does the category
+ * stands in.
  */
 function fitCredits(list: HTMLElement): void {
-  const { right, bottom } = list.getBoundingClientRect();
+  // Until now the stylesheet shortened what could not fit.
+  list.classList.add('fitted');
+  const columns = [...list.querySelectorAll(':scope > :not(.fallback)')];
+  for (const column of columns) column.classList.remove('left-out');
   const band = list.closest('.caption')?.getBoundingClientRect().bottom ?? Infinity;
-  for (const column of list.children) {
+  for (const column of columns) {
+    const { right, bottom } = list.getBoundingClientRect();
     const box = column.getBoundingClientRect();
     // Half a pixel, for the fractions an engine lays out in.
     const cut = box.right > right + 0.5 || box.bottom > Math.min(bottom, band) + 0.5;
     column.classList.toggle('left-out', cut);
   }
+  const none = columns.every((column) => column.classList.contains('left-out'));
+  list.querySelector(':scope > .fallback')?.classList.toggle('stands-in', none);
 }
 
 const lists = [...document.querySelectorAll<HTMLElement>('.home dl.credits')];
