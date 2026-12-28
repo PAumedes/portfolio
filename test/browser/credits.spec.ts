@@ -174,6 +174,7 @@ test.describe('without JavaScript', () => {
 });
 
 test('the bar is as high as two lines ask, and no higher', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
 
   const bar = await page.locator('.bar').boundingBox();
@@ -257,6 +258,7 @@ for (const [width, height, fewest] of [
 }
 
 test('every paper of the home page lets its roles be read', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   for (const slug of ['lila', 'menta-y-manteca', 'gloss', 'sastreria', 'gris', 'costa', 'ciudad']) {
     if (slug !== 'lila') await roll(page, slug).click();
