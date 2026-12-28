@@ -14,7 +14,9 @@ These record the owner's decisions. Ask before changing one.
 All five phases are merged, and the site was launched on 26 December 2026. It is live with real
 content: **a merge to `main` deploys to the live site** ([docs/LAUNCH.md](docs/LAUNCH.md)), so
 nothing may change or lose stored data. After the launch: photos first, with no large name, and a
-series that looks right from the start (`clearer-start`). Update this section in each PR.
+series that looks right from the start (`clearer-start`); credits in columns, one person with
+several roles, the trade's words untranslated and no name in the home page's bar
+(`credits-and-words`). Update this section in each PR.
 
 ## Commands
 

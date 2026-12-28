@@ -12,9 +12,9 @@ This is the one memorable thing. Everything around it stays quiet.
 
 - A row of papers runs across the top. Each segment is one series, in its paper colour, with its name in its ink. 48 px high on desktop, 44 px and unlabelled on phones (the name is an accessible label).
 - Choosing a paper pulls it down: it drops from its own segment to the bottom of the screen, widens to fill it, and only then does the photo appear. About 0.95 s in total. Timings and keyframes are in `RollHome.dc.html`.
-- The name is small, in the bar, as the heading of the page. It is nowhere set large, and the first paper is treated like every other: its photos have the whole stage.
-- With no series there is the bar alone.
-- Desktop footer: name, team credits of the current series, navigation. Phone: name and "All work" on top, then series name and credits, then the photo.
+- The name is not in sight on the home page: visitors know whose it is. It stays as the page's heading for screen readers, and the other pages keep it small at the top left, as the way home. The first paper is treated like every other: its photos have the whole stage.
+- With no series there is the bar alone, with the small name.
+- Wide screens: the bar holds the title (where the photos leave no paper for it), the columns of credits of the current series and the navigation, in two lines of text (72 px). Columns that do not fit whole are left out; the series page has them all. Upright screens: "Portfolio" on top, then the series name, its credits in two columns and two rows at most (one row on a short screen), then the photo.
 - A series can use one of four layouts:
   - `cover`: one landscape photo fills the stage.
   - `single`: one photo standing on its paper, edges feathered into it.
@@ -25,17 +25,18 @@ This is the one memorable thing. Everything around it stays quiet.
 - Feathering is at the sides only: a top edge would fade hair.
 - Photos are sized by the available height. A face must never be cropped at the lips or eyes on a short laptop screen (check 1280 x 680).
 
-## All work: the swatch wall
+## Portfolio: the swatch wall
 
 - The wall starts under a slim row with the name, small at the left, and the navigation, as a series page does. Its heading is for screen readers alone.
-- Every published photo is a tile. Verticals are 2:3; landscapes span two columns at 4:3. Five columns on desktop, two on phones.
+- Every published photo is a tile, with its title and category and no credits, which would repeat on every tile. Its link is named by those words; the photo's description is read on the series page.
+- Verticals are 2:3; landscapes span two columns at 4:3. Five columns on desktop, two on phones.
 - About half the tiles start as plain paper with a name in ink; the others show the photo. Pointing at a tile, or focusing it, swaps the two.
 - Touch screens have no pointer: plain tiles develop as they scroll into view.
 - A plain tile that follows a plain one of the same paper starts developed. This goes by list order, not by which tiles touch on screen.
 
 ## Series page
 
-Large title in ink on paper, the full credit list, then the photos large, edge to edge, in the order set in the admin. It ends with a link to the next series in that series' colours.
+Large title in ink on paper, the columns of all the credits, then the photos large, edge to edge, in the order set in the admin. It ends with a link to the next series in that series' colours.
 
 A vertical first photo stands beside the title, which fills the screen's height. Before a landscape the title block is only as high as what it holds, the credits beside the title where each has room (else under it), in two columns where they fit, and the title never under 2.5rem: at least half of the first screen is photo, and on a phone the photo starts within it. (A single 3:2 landscape on an upright tablet cannot reach half without being cropped.)
 
@@ -64,6 +65,12 @@ A quiet tool for one person, on a laptop and a phone, to get a series looking ri
 ## Credits
 
 Full team credits are a first-class feature: model, agency, makeup, hair, styling, retouch, publication. Every name links to a page listing the series that person worked on. An outside retouch studio is credited as retoucher only where the admin says so. Never invent or guess a credit; an empty role is not shown.
+
+They are set like the credits of a magazine: a small column for each role, the role over the names, both 1rem (0.875rem under a title on upright screens), the role in the same ink held back to 65%, or as far as the paper lets it be read at 4.5:1. No commas between roles, no full stops. Two people in a role stand one under the other where there is room, else with a comma. Roles held by exactly the same people are told once ("Maquillaje y pelo"), in the order of the first of them. The category is the first column only where nobody is credited. Where it was published is a column of its own. Descriptions for search and shared links say the same in sentences.
+
+## Words
+
+Spanish in Argentina does not translate the trade's terms: "Beauty", "Test shot", "Editorial", "Portfolio". Both languages use them. Spanish text is natural Rioplatense and short, never translated word for word.
 
 ## Type and colour
 
