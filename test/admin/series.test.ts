@@ -14,6 +14,7 @@ import {
   valuesOf,
 } from '../support/admin-client';
 import { person, photo, series } from '../support/builders';
+import { ROLES } from '../../src/domain/credits';
 import { NEUTRAL } from '../../src/domain/own-look';
 import { freshDatabase } from '../support/database';
 import { valueOf } from '../support/result';
@@ -489,6 +490,57 @@ describe('credits', () => {
 
     expect(names(body)).toEqual(['Bo Invented', 'Ada Invented', '']);
     expect(ticked(body)).toEqual([['makeup', 'hair'], ['model'], []]);
+  });
+
+  /** The people of each role, in the order kept. */
+  const byRole = async () => {
+    const found = (await stored(id)).credits;
+    return Object.fromEntries(
+      ROLES.map((role) => [
+        role,
+        found.filter((one) => one.role === role).map((one) => one.person.name),
+      ]),
+    );
+  };
+
+  /** What the credits form of a page sends when it is saved untouched. */
+  const fieldsOfForm = (body: string) => {
+    const form = /<form[^>]*data-credits[^>]*>([\s\S]*?)<\/form>/.exec(body)?.[1] ?? '';
+    const fields: Record<string, string[]> = {};
+    for (const tag of tags(form, 'input')) {
+      const name = attribute(tag, 'name') ?? '';
+      if (attribute(tag, 'type') === 'checkbox' && !/ checked/.test(tag)) continue;
+      (fields[name] ??= []).push(attribute(tag, 'value') ?? '');
+    }
+    return { ...fields, action: 'save' };
+  };
+
+  it('are not changed by saving the form as it loads, whatever order they were in', async () => {
+    const people = [1];
+    for (const name of ['Bea Invented', 'Cy Invented', 'Dee Invented']) {
+      people.push(valueOf(await peopleRepository(env.DB).create(person(name))));
+    }
+    // A sequence that is the same every run.
+    let seed = 7;
+    const below = (limit: number) => (seed = (seed * 48271) % 2147483647) % limit;
+    const all40 = people.flatMap((personId) =>
+      ROLES.slice(0, 4).map((role) => ({ personId, role })),
+    );
+
+    for (let round = 0; round < 25; round++) {
+      const left = [...all40];
+      const credits = Array.from(
+        { length: 2 + below(7) },
+        () => left.splice(below(left.length), 1)[0] as (typeof all40)[number],
+      );
+      valueOf(await all().setCredits(id, credits));
+      const before = await byRole();
+
+      const response = await submit(`/admin/series/${id}/credits`, fieldsOfForm(await editor()));
+
+      expect(response.status, JSON.stringify(credits)).toBe(303);
+      expect(await byRole(), JSON.stringify(credits)).toEqual(before);
+    }
   });
 
   it.each([

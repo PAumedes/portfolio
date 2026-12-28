@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { resolveCredits } from '../../src/domain/credit-rows';
+import type { Role } from '../../src/domain/credits';
+import { resolveCredits, rowsOfCredits } from '../../src/domain/credit-rows';
 import { person } from '../support/builders';
 
 const known = [person('Ada Invented'), person('Jose Invented')];
@@ -107,5 +108,29 @@ describe('resolveCredits', () => {
     ['one person twice in a role', [row('model', 'Bo'), row('model', 'BO')], 'twice', 1],
   ])('refuses %s, saying which row', (_name, rows, problem, at) => {
     expect(resolveCredits(rows, known)).toEqual({ ok: false, problem, row: at });
+  });
+});
+
+describe('rowsOfCredits', () => {
+  const [ana, bea] = [person('Ana Invented'), person('Bea Invented')];
+  const credit = (role: Role, who: typeof ana) => ({ role, person: who });
+  const typed = (credits: Parameters<typeof rowsOfCredits>[0]) =>
+    rowsOfCredits(credits).map(({ name, roles }) => `${name.slice(0, 3)} ${roles.join(' ')}`);
+
+  it('puts a person after those who come before them in any of their roles', () => {
+    const credits = [credit('styling', bea), credit('makeup', ana), credit('makeup', bea)];
+
+    expect(typed(credits)).toEqual(['Ana makeup', 'Bea makeup styling']);
+  });
+
+  it('gives a person a second row only where two roles have opposite orders', () => {
+    const credits = [
+      credit('hair', ana),
+      credit('hair', bea),
+      credit('makeup', bea),
+      credit('makeup', ana),
+    ];
+
+    expect(typed(credits)).toEqual(['Ana hair', 'Bea makeup hair', 'Ana makeup']);
   });
 });

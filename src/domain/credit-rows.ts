@@ -10,17 +10,36 @@ export interface CreditRow {
 }
 
 /**
- * The rows that stored credits are typed as: one for each person, where they are first credited,
- * with all their roles.
+ * The rows that stored credits are typed as: one for each person with all their roles, placed so
+ * that saving them leaves the people of every role in the order they were in. That is where the
+ * person is first credited, or after those who come before them in one of their roles. Only
+ * where two roles have opposite orders does a person take a second row.
  */
 export function rowsOfCredits(credits: readonly Credit<Person>[]): CreditRow[] {
-  const rows = new Map<Slug, { name: string; roles: Role[] }>();
-  for (const { role, person } of credits) {
-    const row = rows.get(person.slug) ?? { name: person.name, roles: [] };
-    rows.set(person.slug, row);
-    row.roles.push(role);
+  const people = [...new Map(credits.map(({ person }) => [person.slug, person])).values()];
+  /** Those of each role who have no row yet, in order. */
+  const waiting = new Map(
+    ROLES.map((role) => [
+      role,
+      credits.filter((one) => one.role === role).map((one) => one.person.slug),
+    ]),
+  );
+  const rolesWaiting = (slug: Slug) => ROLES.filter((role) => waiting.get(role)?.includes(slug));
+  const rolesNext = (slug: Slug) => ROLES.filter((role) => waiting.get(role)?.[0] === slug);
+  const isReady = ({ slug }: Person) => {
+    const next = rolesNext(slug).length;
+    return next > 0 && next === rolesWaiting(slug).length;
+  };
+
+  const rows: CreditRow[] = [];
+  for (;;) {
+    // With nobody ready, the orders cross: the first who is next anywhere takes those roles.
+    const person = people.find(isReady) ?? people.find(({ slug }) => rolesNext(slug).length > 0);
+    if (!person) return rows;
+    const roles = rolesNext(person.slug);
+    for (const role of roles) waiting.get(role)?.shift();
+    rows.push({ name: person.name, roles });
   }
-  return [...rows.values()];
 }
 
 export interface NewCredits {
