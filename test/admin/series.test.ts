@@ -273,6 +273,17 @@ describe('details', () => {
     expect((await send(most)).status).toBe(303);
   });
 
+  it('keep the publication of a post without the field, and clear it when it is empty', async () => {
+    const { publication, ...without } = details;
+    await submit(`/admin/series/${id}/details`, details);
+
+    expect((await submit(`/admin/series/${id}/details`, without)).status).toBe(303);
+    expect((await stored(id)).publication).toBe(publication.trim());
+
+    await submit(`/admin/series/${id}/details`, { ...details, publication: '' });
+    expect((await stored(id)).publication).toBeNull();
+  });
+
   it('make an address from the title when it is left empty', async () => {
     await submit(`/admin/series/${id}/details`, { ...details, slug: '' });
 
