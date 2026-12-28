@@ -81,13 +81,15 @@ async function settledColumns(page: Page, selector: string) {
 const resize = (page: Page, width: number, height: number) =>
   page.setViewportSize({ width: width - 1, height });
 
-for (const [width, height] of [
-  [1440, 900],
-  [1280, 680],
-  [844, 390],
+/** The fewest columns the bar shows of 1, 3 and 6 roles, with short names and with long ones. */
+for (const [width, height, short, long] of [
+  [1440, 900, [1, 3, 4], [1, 1, 1]],
+  [1280, 680, [1, 3, 3], [1, 1, 1]],
+  [844, 390, [1, 1, 1], [1, 1, 1]],
 ] as const) {
-  for (const count of [1, 3, 6]) {
+  for (const [index, count] of [1, 3, 6].entries()) {
     for (const [kind, name] of NAMES) {
+      const fewest = (kind === 'short names' ? short : long)[index] ?? 0;
       test(`at ${width}x${height}, the bar shows ${count} roles with ${kind} whole or not at all`, async ({
         page,
       }) => {
@@ -99,6 +101,7 @@ for (const [width, height] of [
         const { labels, rows } = await settledColumns(page, BAR);
         // Some of them in their order, or else the category, in one row.
         expect(inOrder(labels, ROLES) || labels.join() === 'Categoría').toBe(true);
+        expect(labels.length).toBeGreaterThanOrEqual(fewest);
         expect(rows).toBeLessThanOrEqual(1);
       });
     }
@@ -207,11 +210,11 @@ for (const [width, height] of [
   });
 }
 
-for (const [width, height] of [
-  [390, 844],
-  [820, 1180],
-  [360, 640],
-  [320, 568],
+for (const [width, height, shown, rows] of [
+  [390, 844, 4, 2],
+  [820, 1180, 4, 2],
+  [360, 640, 4, 2],
+  [320, 568, 2, 1],
 ] as const) {
   for (const [kind, name] of NAMES) {
     test(`at ${width}x${height}, under the title two columns of ${kind}`, async ({ page }) => {
@@ -222,18 +225,22 @@ for (const [width, height] of [
 
       const found = await settledColumns(page, CAPTION);
       expect(found.across).toBeLessThanOrEqual(2);
-      expect(found.rows).toBeLessThanOrEqual(2);
+      expect(found.rows).toBeLessThanOrEqual(rows);
       expect(found.labels).toEqual(ROLES.slice(0, found.labels.length));
+      // Long names take more lines, and a short stage may then have room for one row of them.
+      if (kind === 'short names') expect(found.labels).toHaveLength(shown);
+      else expect(found.labels.length).toBeGreaterThanOrEqual(2);
       await expect(page.locator(BAR)).toBeHidden();
     });
   }
 }
 
-for (const [width, height] of [
-  [390, 844],
-  [1280, 680],
-  [820, 1180],
-  [320, 568],
+/** With text this large the fewest columns in sight: a short phone has no room for any. */
+for (const [width, height, fewest] of [
+  [390, 844, 2],
+  [1280, 680, 1],
+  [820, 1180, 2],
+  [320, 568, 0],
 ] as const) {
   test(`at ${width}x${height} with text twice the size, no column is cut`, async ({ page }) => {
     await page.setViewportSize({ width, height });
@@ -243,7 +250,9 @@ for (const [width, height] of [
     await resize(page, width, height);
 
     const list = width > height ? BAR : CAPTION;
-    await settledColumns(page, list);
+    const { labels } = await settledColumns(page, list);
+
+    expect(labels.length).toBeGreaterThanOrEqual(fewest);
   });
 }
 
