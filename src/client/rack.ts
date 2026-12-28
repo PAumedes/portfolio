@@ -149,6 +149,43 @@ function describe(scene: HTMLElement, roll: HTMLAnchorElement): void {
   if (announcement) announcement.textContent = scene.querySelector('h2')?.textContent ?? '';
 }
 
+/**
+ * A column of credits shows whole or not at all: one that wrapped out of its row, reaches past
+ * the side or is under the edge of its band is left out. Under a title it keeps its place; in the
+ * bar it gives it up, so that those after it can still show, and where none does the category
+ * stands in.
+ */
+function fitCredits(list: HTMLElement): void {
+  // Until now the stylesheet shortened what could not fit.
+  list.classList.add('fitted');
+  const columns = [...list.querySelectorAll(':scope > :not(.fallback)')];
+  for (const column of columns) column.classList.remove('left-out');
+  const band = list.closest('.caption')?.getBoundingClientRect().bottom ?? Infinity;
+  for (const column of columns) {
+    const { right, bottom } = list.getBoundingClientRect();
+    const box = column.getBoundingClientRect();
+    // Half a pixel, for the fractions an engine lays out in.
+    const cut = box.right > right + 0.5 || box.bottom > Math.min(bottom, band) + 0.5;
+    column.classList.toggle('left-out', cut);
+  }
+  const none = columns.every((column) => column.classList.contains('left-out'));
+  list.querySelector(':scope > .fallback')?.classList.toggle('stands-in', none);
+}
+
+const lists = [...document.querySelectorAll<HTMLElement>('.home dl.credits')];
+const fitAll = () => {
+  lists.forEach(fitCredits);
+};
+// Its size changes with the screen, the text, and when its series comes on show.
+const fitting = new ResizeObserver(fitAll);
+for (const list of lists) {
+  fitting.observe(list);
+  const band = list.closest('.caption');
+  if (band) fitting.observe(band);
+}
+// The names are wider or narrower in their own font.
+void document.fonts.ready.then(fitAll);
+
 const floor = document.querySelector<HTMLElement>('.floor');
 const bar = document.querySelector<HTMLElement>('.bar');
 if (floor && bar) {

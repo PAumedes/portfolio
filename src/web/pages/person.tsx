@@ -1,6 +1,7 @@
 import type { StoredPerson, StoredSeries } from '../../data/rows';
 import { groupByRole } from '../../domain/credits';
 import { SeriesBand } from '../band';
+import { rolesTogether } from '../credits';
 import { htmlDocument, pageTitle } from '../document';
 import { SiteHeader } from '../nav';
 import { shareImage } from '../share';
@@ -11,11 +12,14 @@ export function personPage(view: SiteView, person: StoredPerson, series: readonl
   const { language } = view;
   const words = WORDS[language];
 
-  /** "Model, makeup": what this person did in one series. */
-  const part = (one: StoredSeries) =>
-    groupByRole(one.credits.filter((credit) => credit.person.slug === person.slug))
-      .map(({ role }, index) => (index === 0 ? words.roles[role] : words.roles[role].toLowerCase()))
-      .join(', ');
+  /** "Model and makeup": what this person did in one series. */
+  const part = (one: StoredSeries) => {
+    const theirs = one.credits.filter((credit) => credit.person.slug === person.slug);
+    return rolesTogether(
+      groupByRole(theirs).map(({ role }) => role),
+      language,
+    );
+  };
 
   return htmlDocument(
     view,

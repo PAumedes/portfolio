@@ -151,13 +151,13 @@ Set them as secrets (`npx wrangler secret put ACCESS_TEAM_DOMAIN`), which a depl
 
 ## Data model
 
-- **series**: slug, title_es, title_en, category (`beauty`, `test`, `editorial`), publication (optional), paper, ink, layout (`cover`, `single`, `pair`, `framed`), feather (0 to 30, default 8: the percent of a `single` photo's width that fades into the paper at each side), home_position (null = not in the rack), position, published, timestamps.
+- **series**: slug, title_es, title_en, category (`beauty`, `test`, `editorial`), publication (optional; the admin calls it Magazine), paper, ink, layout (`cover`, `single`, `pair`, `framed`), feather (0 to 30, default 8: the percent of a `single` photo's width that fades into the paper at each side), home_position (null = not in the rack), position, published, timestamps.
   - `paper` is one or more colour stops. One stop is a flat colour. It is stored as JSON, validated by the domain, and only the domain turns it into CSS. Raw CSS is never stored.
 - **photo**: series, storage key, width, height (upright), alt_es, alt_en, position (order on the series page), starts_developed (for the wall), optional title_es and title_en for its tile, optional paper and ink overriding the series, focus_x and focus_y, home_position.
   - `focus_x`, `focus_y` (0 to 100, default 50) are the point that must stay visible when the photo is cropped.
   - `home_position` (null or from 0, unique within a series) marks the photos shown when the series opens on the home page, in that order. It is independent of `position`. A series with none marked opens with its first photo by position; a `pair` with its first two verticals, a `framed` series with its first two photos. An upright screen shows one photo: the first of the opening if vertical, else the first vertical of the series, else the landscape.
 - **person**: name, slug, url (optional).
-- **credit**: series, person, role (`model`, `agency`, `makeup`, `hair`, `styling`, `retouch`), position. Unique per series, person and role.
+- **credit**: series, person, role (`model`, `agency`, `makeup`, `hair`, `styling`, `retouch`), position. Unique per series, person and role. The admin types them as one row per person with their roles, and the pages show roles held by the same people together (`domain/credits.ts`): both are views of these rows.
 - **setting**: key and value, for the about text in both languages, email and Instagram.
 
 Deleting a series removes its photos and credits, and their files in R2. Deleting a person who has credits is refused.

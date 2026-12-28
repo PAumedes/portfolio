@@ -23,8 +23,9 @@ phone as on your laptop.
 
    To change their order, drag them on the sheet. On a phone, hold a photo for a moment first.
    Or open one and use Move earlier and Move later.
-4. **Credits.** A role and a name for each person; Add a person gives another row. Names you
-   have used before are suggested, and are the same person. Save credits.
+4. **Credits.** One row for each person: the name, and what they did, one or more of Model,
+   Agency, Makeup, Hair, Styling and Retouch. Add a person gives another row. Names you have
+   used before are suggested, and are the same person. Save credits.
 5. **Publish.** Read "Worth a look first" and look at the home page drawn there, open on this
    series, with where it will be written under it. Open the other previews if you like, then
    press Publish. "Show it on the home page too" is ticked: it puts
@@ -38,7 +39,9 @@ Change what you like when you like:
   and shows a sample. A photo with busy edges is said to be, and suits Framed. Press Save look.
   If a series is still on white, Publish warns of it and "Use the colours of my photo" takes
   them and saves them.
-- **Details.** Check the titles, the category, the publication and the address. Save details.
+- **Details.** Check the titles, the category and the address. For an editorial that a magazine
+  published, write it under Magazine: its name, and the issue if you like. It is shown in the
+  credits. Save details.
 - **Home page.** Drag the series, or use Up and Down, to where you want it, or remove it. A
   series that was published without being added can be added here.
 
@@ -65,7 +68,7 @@ Compatible.
 ## The rest
 
 Text has limits, and the page says when one is passed: titles and names 120 characters,
-publication 200, each description 500, each about text 5000.
+the magazine 200, each description 500, each about text 5000.
 
 **People** changes a name, its address or its web link. **Texts** holds the about
 text, your email and Instagram; what is left empty is not shown. **Delete series**, at the end of

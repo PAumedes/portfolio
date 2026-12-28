@@ -43,7 +43,7 @@ test.describe('in a window shorter than the title block', () => {
   test('nothing of it is clipped', async ({ page }) => {
     await page.goto('/series/lila');
     await page.goto('/series/sastreria');
-    for (const part of ['.series-title .site-header', 'h1', '.credits dd:last-child']) {
+    for (const part of ['.series-title .site-header', 'h1', '.credits > div:last-child']) {
       const element = page.locator(part);
       await element.scrollIntoViewIfNeeded();
 
@@ -168,11 +168,13 @@ test.describe('a series that opens with a landscape', () => {
     await page.locator('.credits').evaluate((list) => {
       const roles = ['Model', 'Agency', 'Makeup', 'Hair', 'Styling', 'Retouch', 'Publication'];
       list.replaceChildren(
-        ...roles.flatMap((role) => {
+        ...roles.map((role) => {
+          const column = document.createElement('div');
           const [term, names] = [document.createElement('dt'), document.createElement('dd')];
           term.textContent = role;
           names.textContent = `Invented ${role} One, Invented ${role} Two`;
-          return [term, names];
+          column.append(term, names);
+          return column;
         }),
       );
     });

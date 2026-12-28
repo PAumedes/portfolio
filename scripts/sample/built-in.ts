@@ -104,7 +104,7 @@ export const BUILT_IN = {
       layout: 'pair',
       credits: [
         credit('Invented Makeup Artist', 'makeup'),
-        credit('Invented Hair Stylist', 'hair'),
+        credit('Invented Makeup Artist', 'hair'),
       ],
       photos: [
         shot(

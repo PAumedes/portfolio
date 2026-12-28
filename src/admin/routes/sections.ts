@@ -35,10 +35,12 @@ function detailsChange(values: URLSearchParams): Change {
   const typed = values.get('slug')?.trim() ?? '';
   const slug = typed ? parseSlug(typed) : slugFromName(title.es);
   if (!slug.ok && (typed || !errors.title_es)) errors.slug = WORDS.errors.slug;
-  const publication = values.get('publication')?.trim() ?? '';
-  checkLengths(errors, MOST_CHARACTERS.publication, { publication });
+  // A post without the field leaves what is stored; an empty field clears it.
+  const publication = values.get('publication')?.trim();
+  checkLengths(errors, MOST_CHARACTERS.publication, { publication: publication ?? '' });
   if (!slug.ok || Object.keys(errors).length > 0) return { errors };
-  return { changes: { title, category, slug: slug.value, publication } };
+  const kept = publication === undefined ? {} : { publication };
+  return { changes: { title, category, slug: slug.value, ...kept } };
 }
 
 function lookChange(values: URLSearchParams): Change {

@@ -5,6 +5,7 @@ import { photoRepository } from '../../src/data/photos';
 import { seriesRepository } from '../../src/data/series';
 import { settingsRepository } from '../../src/data/settings';
 import { createPaper, flatPaper } from '../../src/domain/paper';
+import type { Role } from '../../src/domain/credits';
 import type { PhotoInput } from '../../src/domain/photo';
 import type { SeriesInput } from '../../src/domain/series';
 import { textOf } from '../support/admin-client';
@@ -13,8 +14,8 @@ import { freshDatabase } from '../support/database';
 import { valueOf } from '../support/result';
 
 const ORIGIN = 'https://patricioaumedes.ar';
-const TAGLINE_EN = 'Beauty, model tests and editorial photography in Buenos Aires.';
-const TAGLINE_ES = 'Fotografía de belleza, tests de modelos y editoriales en Buenos Aires.';
+const TAGLINE_EN = 'Beauty, test shots and editorial photography in Buenos Aires.';
+const TAGLINE_ES = 'Fotografía de beauty, test shots y editoriales en Buenos Aires.';
 
 const get = (path: string) => exports.default.fetch(`https://example.com${path}`);
 const page = async (path: string) => (await get(path)).text();
@@ -22,6 +23,14 @@ const page = async (path: string) => (await get(path)).text();
 /** Every opening tag of a kind, as written. */
 const tags = (body: string, name: string) => body.match(new RegExp(`<${name}\\b[^>]*>`, 'g')) ?? [];
 const attribute = (tag: string, name: string) => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1];
+/** The columns of credits in a piece of a page: each role with its names. */
+const columns = (body: string) =>
+  [...body.matchAll(/<dt[^>]*>(.*?)<\/dt><dd>(.*?)<\/dd>/g)].map(([, role = '', names = '']) => [
+    role,
+    ...[...names.matchAll(/<span>(.*?)<\/span>/g)].map(([, name = '']) =>
+      name.replace(/<[^>]*>/g, ''),
+    ),
+  ]);
 /** The storage key of each photo, in the order of the page. */
 const sources = (body: string) =>
   tags(body, 'img').map((tag) => attribute(tag, 'src')?.split('/')[2]);
@@ -50,7 +59,7 @@ async function addSeries(
   return id;
 }
 
-async function credit(seriesId: number, ...credits: [name: string, role: 'model' | 'makeup'][]) {
+async function credit(seriesId: number, ...credits: [name: string, role: Role][]) {
   const entries = [];
   for (const [name, role] of credits) {
     const people = peopleRepository(env.DB);
@@ -187,14 +196,15 @@ describe('the name of the site', () => {
     textOf(body.slice(body.indexOf('<body'))).match(/Patricio\s+Aumedes/g) ?? [];
 
   it.each(['cover', 'single', 'pair', 'framed'] as const)(
-    'is on a home page that opens with %s only as the heading of the bar',
+    'is on a home page that opens with %s only as its heading, which is not in sight',
     async (layout) => {
       await addSeries('Lilac', { homePosition: 0, layout }, [{ width: 3000, height: 2000 }, {}]);
 
       const body = await page('/');
 
       expect(named(body)).toHaveLength(1);
-      expect(body).toMatch(/<h1><a href="\/">Patricio Aumedes<\/a><\/h1>/);
+      // No link either: one that is not in sight would take the keyboard to nowhere.
+      expect(body).toContain('<h1 class="visually-hidden">Patricio Aumedes</h1>');
       expect(body).not.toContain('masthead');
     },
   );
@@ -203,11 +213,11 @@ describe('the name of the site', () => {
     const body = await page('/');
 
     expect(named(body)).toHaveLength(1);
-    expect(body).not.toContain('masthead');
+    expect(body).toContain('<h1><a href="/">Patricio Aumedes</a></h1>');
   });
 
   it.each([
-    ['/work', 'Todo el trabajo'],
+    ['/work', 'Portfolio'],
     ['/about', 'Sobre mí'],
     ['/en/about', 'About'],
   ])('leads home from the top of %s, whose heading is for screen readers', async (path, h1) => {
@@ -221,7 +231,38 @@ describe('the name of the site', () => {
   });
 });
 
-describe('All work photos', () => {
+describe('the words of the trade, which Spanish does not translate', () => {
+  it.each([
+    ['/', ['Portfolio', 'Ver serie']],
+    ['/en/', ['Portfolio', 'View series']],
+  ])('%s links to the portfolio and to the series', async (path, names) => {
+    await addSeries('Lilac', { homePosition: 0 });
+
+    const text = textOf(await page(path));
+
+    for (const name of names) expect(text).toContain(name);
+    expect(text).not.toMatch(/Todo el trabajo|All work|Esta serie|This series/);
+  });
+
+  it.each([
+    ['/work', 'beauty', 'Beauty'],
+    ['/work', 'test', 'Test shot'],
+    ['/en/work', 'test', 'Test shot'],
+    ['/work', 'editorial', 'Editorial'],
+  ])('%s names the category %s as %s', async (path, category, name) => {
+    await addSeries('Lilac', { category });
+
+    expect(await page(path)).toContain(`<span class="tile-category">${name}</span>`);
+  });
+
+  it('asks for an Email', async () => {
+    await settingsRepository(env.DB).write({ email: 'hola@example.com' });
+
+    expect(await page('/about')).toContain('<dt>Email</dt>');
+  });
+});
+
+describe('the photos of the portfolio', () => {
   it('are fetched at once only for the tiles seen before scrolling', async () => {
     await addSeries(
       'Lilac',
@@ -273,6 +314,22 @@ describe('home', () => {
     await addSeries('Draft', { homePosition: 2, published: false });
   });
 
+  it('has the columns of each series in the bar and under its title, the first ones shown', async () => {
+    // Second in the rack, which was added first.
+    await credit(1, ['Bea Invented', 'makeup'], ['Bea Invented', 'hair']);
+
+    const body = await page('/en/');
+
+    const bar = body.slice(body.indexOf('<header'), body.indexOf('</header>'));
+    const under = body.slice(body.indexOf('<main'), body.indexOf('</main>'));
+    const category = ['Category', 'Beauty'];
+    const artist = ['Makeup and hair', 'Bea Invented'];
+    // In the bar the category also waits, after the people, for where none of them has room.
+    expect(columns(bar)).toEqual([category, artist, category]);
+    expect(columns(under)).toEqual([category, artist]);
+    expect(bar.match(/class="bare fallback"/g)).toHaveLength(1);
+  });
+
   it('has a paper per series of the rack, in rack order, each a link', async () => {
     const rolls = tags(await page('/en/'), 'a').filter((tag) => tag.includes('class="roll '));
 
@@ -317,7 +374,7 @@ describe('home', () => {
   });
 });
 
-describe('All work', () => {
+describe('the portfolio', () => {
   beforeEach(async () => {
     await addSeries('Lilac', {}, [
       { width: 3000, height: 2000, startsDeveloped: true },
@@ -337,6 +394,16 @@ describe('All work', () => {
     ]);
     expect(tiles.map((tag) => / wide\b/.test(tag))).toEqual([true, false]);
     expect(tiles.map((tag) => / developed\b/.test(tag))).toEqual([true, false]);
+  });
+
+  it('says on a tile the title and the category alone, which also name its link', async () => {
+    await credit(1, ['Ada Invented', 'model']);
+
+    const body = await page('/en/work');
+
+    expect(textOf(body)).not.toContain('Ada Invented');
+    // A link is named by what it holds, so the photo in it is left to the series page.
+    expect(tags(body, 'img').map((tag) => attribute(tag, 'aria-hidden'))).toEqual(['true', 'true']);
   });
 
   it('names a tile after the photo, or else the series, in the colours of the photo', async () => {
@@ -382,7 +449,7 @@ describe('the opening of a series on an upright screen', () => {
   });
 });
 
-describe('All work tiles of one paper', () => {
+describe('tiles of one paper', () => {
   it('are never two plain ones in a row', async () => {
     await addSeries('Lilac', {}, [{}, {}, {}]);
 
@@ -393,18 +460,93 @@ describe('All work tiles of one paper', () => {
 });
 
 describe('a series page', () => {
-  it('shows the title, the full credits and the photos in order', async () => {
+  it('shows the title, the credits in columns and the photos in order', async () => {
     const id = await addSeries('Lilac', { publication: 'Invented Magazine' }, [{}, {}, {}]);
     await credit(id, ['Ada Invented', 'model'], ['Bea Invented', 'makeup']);
 
     const body = await page('/en/series/lilac');
 
     expect(body).toMatch(/<h1[^>]*>Lilac<\/h1>/);
-    expect(body).toMatch(/<dt>Model<\/dt>.*Ada Invented.*<dt>Makeup<\/dt>.*Bea Invented/);
-    expect(body).toContain('Invented Magazine');
+    expect(columns(body)).toEqual([
+      ['Model', 'Ada Invented'],
+      ['Makeup', 'Bea Invented'],
+      ['Published in', 'Invented Magazine'],
+    ]);
     expect(links(body)).toContain('/en/people/ada-invented');
-    expect(body).not.toContain('<dt>Hair</dt>');
     expect(sources(body)).toEqual(['lilac-0', 'lilac-1', 'lilac-2']);
+  });
+
+  it.each([
+    ['/series/lilac', ['Maquillaje, pelo y estilismo', 'Bea Invented'], 'Modelo'],
+    ['/en/series/lilac', ['Makeup, hair and styling', 'Bea Invented'], 'Model'],
+  ])('%s tells once the roles that one person has', async (path, shared, model) => {
+    const id = await addSeries('Lilac');
+    await credit(
+      id,
+      ['Bea Invented', 'styling'],
+      ['Ada Invented', 'model'],
+      ['Cy Invented', 'model'],
+      ['Bea Invented', 'makeup'],
+      ['Bea Invented', 'hair'],
+    );
+
+    expect(columns(await page(path))).toEqual([[model, 'Ada Invented', 'Cy Invented'], shared]);
+  });
+
+  it('names where it was published in Spanish', async () => {
+    await addSeries('Lilac', { publication: 'Invented Magazine' });
+
+    expect(columns(await page('/series/lilac'))).toContainEqual([
+      'Publicado en',
+      'Invented Magazine',
+    ]);
+  });
+
+  it.each([
+    ['/series/lilac', 'Categoría'],
+    ['/en/series/lilac', 'Category'],
+  ])('%s has the category for a column only where nobody is credited', async (path, label) => {
+    await addSeries('Lilac');
+
+    const bare = await page(path);
+    expect(columns(bare)).toEqual([[label, 'Beauty']]);
+    // The word alone says what it is, to who sees it.
+    expect(bare).toContain(`<dt class="visually-hidden">${label}</dt>`);
+
+    await credit(1, ['Ada Invented', 'model']);
+    expect(await page(path)).not.toContain(label);
+  });
+
+  it.each([
+    [
+      '/series/lilac',
+      'Lilac. Modelo: Ada Invented, Cy Invented. Maquillaje y pelo: Bea Invented. Publicado en: Invented Magazine.',
+    ],
+    [
+      '/en/series/lilac',
+      'Lilac. Model: Ada Invented, Cy Invented. Makeup and hair: Bea Invented. Published in: Invented Magazine.',
+    ],
+    ['/en/series/alone', 'Alone. Beauty.'],
+    ['/en/series/dotted', 'Dotted. Agency: Invented Co.'],
+  ])('%s describes itself in sentences', async (path, sentence) => {
+    const id = await addSeries('Lilac', { publication: 'Invented Magazine' });
+    await credit(
+      id,
+      ['Ada Invented', 'model'],
+      ['Cy Invented', 'model'],
+      ['Bea Invented', 'makeup'],
+      ['Bea Invented', 'hair'],
+    );
+    await addSeries('Alone');
+    await credit(await addSeries('Dotted'), ['Invented Co.', 'agency']);
+
+    expect(await page(path)).toContain(`<meta name="description" content="${sentence}"/>`);
+  });
+
+  it('keeps the contact list apart from the columns', async () => {
+    await settingsRepository(env.DB).write({ email: 'hola@example.com' });
+
+    expect(await page('/about')).not.toContain('class="credits"');
   });
 
   it('stands the title on the backdrop of the photo beside it', async () => {
@@ -417,22 +559,6 @@ describe('a series page', () => {
     const look = /(t\d+)"/.exec(head ?? '')?.[1];
 
     expect(inlineStyle(body)).toContain(`.${look}{background:#b0c8a6`);
-  });
-
-  it('ends the summary with a full stop only when names follow the category', async () => {
-    await addSeries('Alone');
-    await credit(await addSeries('Named'), ['Ada Invented', 'model']);
-    const description = async (path: string) =>
-      /<meta name="description" content="([^"]*)"/.exec(await page(path))?.[1];
-
-    expect(await description('/en/series/alone')).toBe('Beauty');
-    expect(await description('/en/series/named')).toBe('Beauty. Ada Invented');
-  });
-
-  it('has no credit list without credits', async () => {
-    await addSeries('Lilac');
-
-    expect(await page('/series/lilac')).not.toContain('<dl');
   });
 
   it('leads to the next series in its colours, and from the last to the first', async () => {
@@ -474,7 +600,7 @@ describe('a person page', () => {
     expect(body).toContain('<h1>Ada Invented</h1>');
     expect(links(body)).toContain('/en/series/lilac');
     expect(body).not.toMatch(/series\/(draft|other)/);
-    expect(body).toContain('Model, makeup');
+    expect(body).toContain('Model and makeup');
     expect(body).toContain('<a href="https://example.com/portfolio" rel="noopener">');
   });
 
@@ -638,10 +764,10 @@ describe('the size each photo is said to have', () => {
   });
 
   it.each([
-    ['cover', [wide], 'max(100vw, (max(100vh, 34rem) - 48px - 3.75rem) * 1.5000)'],
-    ['single', [{}], 'calc((max(100vh, 34rem) - 48px - 3.75rem) * 0.6667)'],
-    ['pair', [{}, {}], 'min(50vw, (max(100vh, 34rem) - 48px - 3.75rem) * 0.8547)'],
-    ['framed', [{}], 'min((max(100vh, 34rem) - 48px - 3.75rem) * 0.5867, 76vw * 1.0000)'],
+    ['cover', [wide], 'max(100vw, (max(100vh, 34rem) - 48px - 4.5rem) * 1.5000)'],
+    ['single', [{}], 'calc((max(100vh, 34rem) - 48px - 4.5rem) * 0.6667)'],
+    ['pair', [{}, {}], 'min(50vw, (max(100vh, 34rem) - 48px - 4.5rem) * 0.8547)'],
+    ['framed', [{}], 'min((max(100vh, 34rem) - 48px - 4.5rem) * 0.5867, 76vw * 1.0000)'],
   ] as const)('on a wide home page depends on the %s layout', async (layout, photos, expected) => {
     await addSeries('Lilac', { homePosition: 0, layout }, [...photos]);
 
@@ -649,7 +775,6 @@ describe('the size each photo is said to have', () => {
 
     expect(first.endsWith(`, ${expected}`)).toBe(true);
     expect(first).toContain(`${phone} max(`);
-    expect(first).toContain('(width &lt;= 1100px)');
   });
 });
 

@@ -23,9 +23,9 @@ test.describe('unsaved changes', () => {
   test.use({ viewport: PHONE });
 
   test('are asked about before leaving, and not after saving them', async ({ page }) => {
-    await newSeries(page, 'Unsaved');
+    await newSeries(page, 'Unsaved', 'Editorial');
     const asked = leaving(page);
-    const address = page.locator('#details').getByLabel('Publication');
+    const address = page.locator('#details').getByLabel('Magazine');
 
     await address.fill('Invented Magazine');
     await page.getByRole('link', { name: 'People', exact: true }).click();
@@ -40,9 +40,9 @@ test.describe('unsaved changes', () => {
   });
 
   test('of one section are asked about when another is saved', async ({ page }) => {
-    await newSeries(page, 'Two sections');
+    await newSeries(page, 'Two sections', 'Editorial');
     const asked = leaving(page);
-    await page.locator('#details').getByLabel('Publication').fill('Invented Magazine');
+    await page.locator('#details').getByLabel('Magazine').fill('Invented Magazine');
 
     await page.getByRole('button', { name: 'Save look' }).click();
 
@@ -151,7 +151,7 @@ test.describe('a row added and left empty', () => {
     const credits = page.locator('#credits');
 
     await credits.getByRole('button', { name: 'Add a person' }).click();
-    await credits.getByRole('combobox', { name: 'Role of person 2' }).selectOption('Hair');
+    await credits.getByRole('group', { name: 'Roles of person 2' }).getByLabel('Hair').check();
     await page.getByRole('link', { name: 'People', exact: true }).click();
 
     await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
@@ -206,8 +206,8 @@ test.describe('uploading', () => {
   test('adds many files, shows them without a reload and keeps what was typed', async ({
     page,
   }) => {
-    await newSeries(page, 'Uploaded');
-    const publication = page.locator('#details').getByLabel('Publication');
+    await newSeries(page, 'Uploaded', 'Editorial');
+    const publication = page.locator('#details').getByLabel('Magazine');
     await publication.fill('Typed before');
     // The first is held back, to show that they join in the order chosen.
     await page.route('**/sizes/*', async (route) => {
@@ -502,18 +502,60 @@ test.describe('the focus point', () => {
   });
 });
 
+test.describe('the magazine', () => {
+  const field = (page: Page) => page.locator('#details').getByLabel('Magazine');
+  const choose = (page: Page, category: string) =>
+    page.locator('#details').getByLabel('Category').selectOption(category);
+  const save = async (page: Page) => {
+    await page.getByRole('button', { name: 'Save details' }).click();
+    await expect(page.locator('#details').getByRole('status')).toHaveText('Saved');
+  };
+
+  test('is asked for on an editorial alone, and keeps what it had', async ({ page }) => {
+    await newSeries(page, 'Magazine asked');
+    await expect(field(page)).toBeHidden();
+
+    await choose(page, 'Editorial');
+    await field(page).fill('Invented Magazine');
+    await choose(page, 'Beauty');
+    await expect(field(page)).toBeHidden();
+    await save(page);
+
+    await expect(field(page)).toBeHidden();
+    await choose(page, 'Editorial');
+    await expect(field(page)).toHaveValue('Invented Magazine');
+  });
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('is always there, saying what it is for', async ({ page }) => {
+      await newSeries(page, 'Magazine unscripted');
+
+      await expect(field(page)).toBeVisible();
+      await expect(field(page)).toHaveAccessibleDescription(/Only if a magazine published it/);
+    });
+  });
+});
+
 test.describe('credits', () => {
   test('take another person without being saved first', async ({ page }) => {
     await newSeries(page, 'People added');
     const credits = page.locator('#credits');
     await credits.getByRole('combobox', { name: 'Name of person 1' }).fill('Ada Added');
     const address = page.url();
+    await credits.getByRole('group', { name: 'Roles of person 1' }).getByLabel('Model').check();
 
     await credits.getByRole('button', { name: 'Add a person' }).click();
     const second = credits.getByRole('combobox', { name: 'Name of person 2' });
     await expect(second).toBeFocused();
     await second.fill('Bo Added');
-    await credits.getByRole('combobox', { name: 'Role of person 2' }).selectOption('Makeup');
+    const roles = (person: number) =>
+      credits.getByRole('group', { name: `Roles of person ${person}` });
+    // A row added has nothing ticked, whatever the one it was copied from has.
+    await expect(roles(2).getByRole('checkbox', { checked: true })).toHaveCount(0);
+    await roles(2).getByLabel('Makeup').check();
+    await roles(2).getByLabel('Hair').check();
     await credits.getByRole('button', { name: 'Add a person' }).click();
     await credits.getByRole('button', { name: 'Remove: person 3' }).click();
     await expect(credits.locator('[data-row]')).toHaveCount(2);
@@ -525,7 +567,15 @@ test.describe('credits', () => {
     await expect(credits.locator('[data-row]')).toHaveCount(3);
     await expect(credits.locator('[name="name"]').nth(0)).toHaveValue('Ada Added');
     await expect(credits.locator('[name="name"]').nth(1)).toHaveValue('Bo Added');
-    await expect(credits.locator('[name="role"]').nth(1)).toHaveValue('makeup');
+    for (const [role, ticked] of [
+      ['Makeup', true],
+      ['Hair', true],
+      ['Model', false],
+    ] as const) {
+      await expect(
+        credits.getByRole('group', { name: 'Roles of person 2' }).getByLabel(role),
+      ).toBeChecked({ checked: ticked });
+    }
   });
 });
 

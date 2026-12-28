@@ -25,7 +25,7 @@ export const WORDS = {
       'The order was not saved. Your sign-in may have ended: open the admin in a new tab, sign in, and drag again.',
     serverFailed: 'The order was not saved: the server failed. Drag again to try.',
   },
-  categories: { beauty: 'Beauty', test: 'Model test', editorial: 'Editorial' } satisfies Record<
+  categories: { beauty: 'Beauty', test: 'Test shot', editorial: 'Editorial' } satisfies Record<
     Category,
     string
   >,
@@ -72,7 +72,7 @@ export const WORDS = {
     focus: 'The focus point goes from 0 to 100 in each direction.',
     bothTitles: 'A title of its own needs both languages, or neither.',
     credit: {
-      role: 'Choose one of these.',
+      role: 'Tick at least one role.',
       name: 'This name needs a letter or a number.',
       long: 'A name is at most 120 characters.',
       twice: 'This person is here twice for the same role.',
@@ -135,7 +135,9 @@ export const WORDS = {
     titleEs: 'Title in Spanish',
     titleEn: 'Title in English',
     category: 'Category',
-    publication: 'Publication (optional)',
+    publication: 'Magazine',
+    publicationHint:
+      'Only if a magazine published it: its name, and the issue if you like. It is shown in the credits.',
     slug: 'Address',
     slugHint: 'The end of the address of its page. Leave it empty to make one from the title.',
     slugPublished:
@@ -176,7 +178,7 @@ export const WORDS = {
     focusHint: 'The part of the photo that stays in sight when it is cropped.',
     focusX: 'Across (0 is left, 100 is right)',
     focusY: 'Down (0 is top, 100 is bottom)',
-    developed: 'Starts as a photo on the All work wall',
+    developed: 'Starts as a photo on the Portfolio wall',
     own: 'Own title and colours',
     titleHint: 'Leave empty to use those of the series.',
     titleEs: 'Tile title in Spanish',
@@ -219,8 +221,8 @@ export const WORDS = {
       `Ink on this paper: ${ratio} to 1. Hard to read: aim for 4.5 or more. You can still save it.`,
   },
   credits: {
-    hint: 'Write a name in the empty row. A name you have used before is the same person.',
-    role: 'Role',
+    hint: 'Write a name in the empty row and tick what they did. A name you have used before is the same person.',
+    roles: 'Roles',
     name: 'Name',
     /** After a label, for those who do not see which row it is in. */
     ofRow: (row: number) => ` of person ${row}`,

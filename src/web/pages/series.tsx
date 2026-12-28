@@ -1,7 +1,7 @@
 import type { StoredPhoto, StoredSeries } from '../../data/rows';
 import { seriesPageLayout, type Row } from '../../domain/series-page';
 import { SeriesBand } from '../band';
-import { CreditList, creditSummaryText } from '../credits';
+import { Credits, creditSentences } from '../credits';
 import { htmlDocument, pageTitle } from '../document';
 import { longPageLook, photoLook } from '../looks';
 import { SiteHeader } from '../nav';
@@ -21,7 +21,7 @@ export function seriesPage(view: SiteView, series: StoredSeries, next: StoredSer
     view,
     {
       title: pageTitle(title),
-      description: creditSummaryText(series, language),
+      description: creditSentences(series, language),
       image: shareImage(series, language),
       className: `series ${theme.look(longPageLook(look))}`,
     },
@@ -34,7 +34,7 @@ export function seriesPage(view: SiteView, series: StoredSeries, next: StoredSer
               <div class="series-name">
                 <h1 class={`display ${theme.longestWord(title)}`}>{title}</h1>
               </div>
-              <CreditList series={series} language={language} />
+              <Credits series={series} language={language} />
             </div>
           </div>
           {lead && (

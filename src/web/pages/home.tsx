@@ -3,7 +3,7 @@ import { localisedPath } from '../../domain/language';
 import { isGraded } from '../../domain/paper';
 import { openingOf, uprightPhoto, type Opening } from '../../domain/opening';
 import type { Layout } from '../../domain/series';
-import { CreditSummary } from '../credits';
+import { Credits } from '../credits';
 import { htmlDocument } from '../document';
 import { photoLook } from '../looks';
 import { Nav } from '../nav';
@@ -134,9 +134,7 @@ function SceneView(props: {
         >
           {series.title[language]}
         </h2>
-        <p>
-          <CreditSummary series={series} language={language} />
-        </p>
+        <Credits series={series} language={language} />
       </div>
       <div class="photos">
         {shotsOf(scene).map(({ photo, sizes, wide, narrow }) => (
@@ -179,16 +177,21 @@ function shotsOf({ photos, upright, layout }: Scene) {
   return photos.includes(upright) ? shots : [...shots, shot(upright, false, true)];
 }
 
-/** The name, the credits of the series on show and the navigation. */
+/** The credits of the series on show and the navigation. */
 function HomeBar({ view, scenes, shown }: Papers) {
   const { language, theme } = view;
   const open = scenes[shown];
   const ink = open ? theme.ink(open.series.ink, photoLook(open.series, open.upright).ink) : '';
   return (
     <header class={`bar ${ink}`}>
-      <h1>
-        <a href={view.addresses.page(localisedPath(language, '/'))}>{NAME}</a>
-      </h1>
+      {/* Visitors know whose site they are on. With nothing else to show, the name holds the page. */}
+      {open ? (
+        <h1 class="visually-hidden">{NAME}</h1>
+      ) : (
+        <h1>
+          <a href={view.addresses.page(localisedPath(language, '/'))}>{NAME}</a>
+        </h1>
+      )}
       <div class="bar-credits">
         {scenes.map(({ series, layout }, index) => (
           <div data-credits={series.slug} hidden={index !== shown}>
@@ -196,9 +199,7 @@ function HomeBar({ view, scenes, shown }: Papers) {
             {TITLE_IN_BAR.includes(layout) && (
               <strong class="bar-title">{series.title[language]}</strong>
             )}
-            <p>
-              <CreditSummary series={series} language={language} />
-            </p>
+            <Credits series={series} language={language} fallback />
           </div>
         ))}
       </div>
@@ -207,7 +208,7 @@ function HomeBar({ view, scenes, shown }: Papers) {
         extra={
           open && (
             <a href={view.addresses.page(seriesUrl(language, open.series.slug))} data-this-series>
-              {WORDS[language].thisSeries}
+              {WORDS[language].viewSeries}
             </a>
           )
         }

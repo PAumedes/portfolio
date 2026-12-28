@@ -14,6 +14,7 @@ import {
   valuesOf,
 } from '../support/admin-client';
 import { person, photo, series } from '../support/builders';
+import { ROLES } from '../../src/domain/credits';
 import { NEUTRAL } from '../../src/domain/own-look';
 import { freshDatabase } from '../support/database';
 import { valueOf } from '../support/result';
@@ -52,9 +53,15 @@ describe('the list of series', () => {
     // A draft stands out by more than its word.
     expect(body.match(/class="draft"/g)).toHaveLength(1);
     expect(body).toContain('src="/admin/files/one/480.webp"');
-    expect(body).toMatch(/\.t\d+\{background:#fde9fb;color:#a3125f\}/);
+    expect(body).toMatch(/\.t\d+\{background:#fde9fb;color:#a3125f[;}]/);
     expect(body).toContain('href="/admin/series/new"');
     expect(body).not.toMatch(/ style="/);
+  });
+
+  it('calls a test shot by its name', async () => {
+    await add('Lilac', { category: 'test' });
+
+    expect(textOf(await page('/admin'))).toMatch(/Lilac Test shot Draft/);
   });
 
   it('names each button of a move after its series', async () => {
@@ -266,6 +273,17 @@ describe('details', () => {
     expect((await send(most)).status).toBe(303);
   });
 
+  it('keep the publication of a post without the field, and clear it when it is empty', async () => {
+    const { publication, ...without } = details;
+    await submit(`/admin/series/${id}/details`, details);
+
+    expect((await submit(`/admin/series/${id}/details`, without)).status).toBe(303);
+    expect((await stored(id)).publication).toBe(publication.trim());
+
+    await submit(`/admin/series/${id}/details`, { ...details, publication: '' });
+    expect((await stored(id)).publication).toBeNull();
+  });
+
   it('make an address from the title when it is left empty', async () => {
     await submit(`/admin/series/${id}/details`, { ...details, slug: '' });
 
@@ -425,17 +443,34 @@ describe('credits', () => {
     valueOf(await peopleRepository(env.DB).create(person('Ada Invented')));
   });
 
-  const save = (rows: [role: string, name: string][], action = 'save') =>
+  /** A row of the form: the roles ticked, apart with spaces, and the name. */
+  type Row = [roles: string, name: string];
+  const save = (rows: Row[], action = 'save') =>
     submit(`/admin/series/${id}/credits`, {
-      role: rows.map(([role]) => role),
+      row: rows.map((_, at) => String(at)),
       name: rows.map(([, name]) => name),
+      ...Object.fromEntries(
+        rows.map(([roles], at) => [`roles-${at}`, roles.split(' ').filter(Boolean)]),
+      ),
       action,
     });
   const credits = async () =>
     (await stored(id)).credits.map(({ role, person: who }) => `${role}:${who.name}`);
-  const rows: [string, string][] = [
+  const editor = async () => page(`/admin/series/${id}`);
+  /** The roles ticked in each row of a page. */
+  const ticked = (body: string) =>
+    [...body.matchAll(/<li data-row[^>]*>([\s\S]*?)<\/li>/g)].map(([, row = '']) =>
+      tags(row, 'input')
+        .filter((tag) => attribute(tag, 'type') === 'checkbox' && / checked/.test(tag))
+        .map((tag) => attribute(tag, 'value') ?? ''),
+    );
+  const names = (body: string) =>
+    tags(body, 'input')
+      .filter((tag) => attribute(tag, 'name') === 'name')
+      .map((tag) => attribute(tag, 'value') ?? '');
+  const rows: Row[] = [
     ['model', 'ada invented'],
-    ['makeup', 'Bo Invented'],
+    ['makeup hair', 'Bo Invented'],
     ['hair', ''],
   ];
 
@@ -443,34 +478,109 @@ describe('credits', () => {
     const response = await save(rows);
 
     expect(response.headers.get('Location')).toBe(`/admin/series/${id}?saved=credits#credits`);
-    expect(await credits()).toEqual(['model:Ada Invented', 'makeup:Bo Invented']);
+    expect(await credits()).toEqual([
+      'model:Ada Invented',
+      'makeup:Bo Invented',
+      'hair:Bo Invented',
+    ]);
     expect(await peopleRepository(env.DB).list()).toHaveLength(2);
   });
 
+  it('load as one row for each person with all their roles, in the order kept', async () => {
+    const bo = valueOf(await peopleRepository(env.DB).create(person('Bo Invented')));
+    // As they were saved before a row could have several roles.
+    valueOf(
+      await all().setCredits(id, [
+        { personId: bo, role: 'hair' },
+        { personId: 1, role: 'model' },
+        { personId: bo, role: 'makeup' },
+      ]),
+    );
+
+    const body = await editor();
+
+    expect(names(body)).toEqual(['Bo Invented', 'Ada Invented', '']);
+    expect(ticked(body)).toEqual([['makeup', 'hair'], ['model'], []]);
+  });
+
+  /** The people of each role, in the order kept. */
+  const byRole = async () => {
+    const found = (await stored(id)).credits;
+    return Object.fromEntries(
+      ROLES.map((role) => [
+        role,
+        found.filter((one) => one.role === role).map((one) => one.person.name),
+      ]),
+    );
+  };
+
+  /** What the credits form of a page sends when it is saved untouched. */
+  const fieldsOfForm = (body: string) => {
+    const form = /<form[^>]*data-credits[^>]*>([\s\S]*?)<\/form>/.exec(body)?.[1] ?? '';
+    const fields: Record<string, string[]> = {};
+    for (const tag of tags(form, 'input')) {
+      const name = attribute(tag, 'name') ?? '';
+      if (attribute(tag, 'type') === 'checkbox' && !/ checked/.test(tag)) continue;
+      (fields[name] ??= []).push(attribute(tag, 'value') ?? '');
+    }
+    return { ...fields, action: 'save' };
+  };
+
+  it('are not changed by saving the form as it loads, whatever order they were in', async () => {
+    const people = [1];
+    for (const name of ['Bea Invented', 'Cy Invented', 'Dee Invented']) {
+      people.push(valueOf(await peopleRepository(env.DB).create(person(name))));
+    }
+    // A sequence that is the same every run.
+    let seed = 7;
+    const below = (limit: number) => (seed = (seed * 48271) % 2147483647) % limit;
+    const all40 = people.flatMap((personId) =>
+      ROLES.slice(0, 4).map((role) => ({ personId, role })),
+    );
+
+    for (let round = 0; round < 25; round++) {
+      const left = [...all40];
+      const credits = Array.from(
+        { length: 2 + below(7) },
+        () => left.splice(below(left.length), 1)[0] as (typeof all40)[number],
+      );
+      valueOf(await all().setCredits(id, credits));
+      const before = await byRole();
+
+      const response = await submit(`/admin/series/${id}/credits`, fieldsOfForm(await editor()));
+
+      expect(response.status, JSON.stringify(credits)).toBe(303);
+      expect(await byRole(), JSON.stringify(credits)).toEqual(before);
+    }
+  });
+
   it.each([
-    ['up:1', ['makeup:Bo Invented', 'model:Ada Invented']],
-    ['down:0', ['makeup:Bo Invented', 'model:Ada Invented']],
-    ['remove:0', ['makeup:Bo Invented']],
-  ])('move and go as asked: %s', async (action, expected) => {
+    ['up:1', ['makeup', 'hair', 'model']],
+    ['down:0', ['makeup', 'hair', 'model']],
+    ['remove:0', ['makeup', 'hair']],
+  ])('move and go as asked: %s', async (action, roles) => {
     await save(rows, action);
 
-    expect(await credits()).toEqual(expected);
+    expect((await stored(id)).credits.map(({ role }) => role)).toEqual(roles);
   });
 
   it('are offered with the names known, and one empty row to add to', async () => {
     await save(rows);
-    const body = await page(`/admin/series/${id}`);
+    const body = await editor();
 
     expect(body).toContain('<datalist id="people">');
-    const names = tags(body, 'input').filter((tag) => attribute(tag, 'name') === 'name');
-    expect(names.map((tag) => attribute(tag, 'list'))).toEqual(['people', 'people', 'people']);
+    const inputs = tags(body, 'input').filter((tag) => attribute(tag, 'name') === 'name');
+    expect(inputs.map((tag) => attribute(tag, 'list'))).toEqual(['people', 'people', 'people']);
     expect(body).toContain('<option value="Bo Invented">');
-    expect(valuesOf(body, 'name')).toEqual(['Ada Invented', 'Bo Invented', '']);
-    const labels = [...body.matchAll(/<label for="credits-\d-(?:role|name)">([\s\S]*?)<\/label>/g)];
-    expect(labels.map(([, label]) => textOf(label ?? '').trim())).toEqual(
-      [1, 2, 3].flatMap((row) => [`Role of person ${row}`, `Name of person ${row}`]),
-    );
-    expect(chosenIn(body, 'role').slice(0, 2)).toEqual(['model', 'makeup']);
+    expect(names(body)).toEqual(['Ada Invented', 'Bo Invented', '']);
+    // Nothing is chosen for a person who is not there yet.
+    expect(ticked(body)).toEqual([['model'], ['makeup', 'hair'], []]);
+    const said = textOf(body);
+    for (const row of [1, 2, 3]) {
+      expect(said).toContain(`Name of person ${row}`);
+      expect(said).toContain(`Roles of person ${row}`);
+    }
+    expect(said).toContain('Model Agency Makeup Hair Styling Retouch');
   });
 
   it.each([
@@ -478,22 +588,51 @@ describe('credits', () => {
     [
       [
         ['model', 'Bo'],
-        ['model', 'bo'],
+        ['model hair', 'bo'],
       ],
       'twice',
     ],
-    [[['chef', 'Bo']], 'Choose one'],
-  ] as [[string, string][], string][])('are refused as a whole for %o', async (bad, message) => {
+    [[['chef', 'Bo']], 'Tick at least one role'],
+    [[['', 'Bo']], 'Tick at least one role'],
+  ] as [Row[], string][])('are refused as a whole for %o', async (bad, message) => {
     await save([['retouch', 'Ada Invented']]);
 
-    const response = await save([['hair', 'Cy Invented'], ...bad]);
+    const response = await save([['hair styling', 'Cy Invented'], ...bad]);
     const body = await response.text();
 
     expect(response.status).toBe(422);
     expect(textOf(body)).toContain(message);
-    expect(valuesOf(body, 'name')[0]).toBe('Cy Invented');
+    expect(names(body)[0]).toBe('Cy Invented');
+    expect(ticked(body)[0]).toEqual(['hair', 'styling']);
     expect(await credits()).toEqual(['retouch:Ada Invented']);
     expect(await peopleRepository(env.DB).list()).toHaveLength(1);
+  });
+
+  it('says what is missing beside the row that lacks it', async () => {
+    const body = await (
+      await save([
+        ['model', 'Bo'],
+        ['', 'Cy'],
+      ])
+    ).text();
+
+    const [first = '', second = ''] = [...body.matchAll(/<li data-row[\s\S]*?<\/li>/g)].map(String);
+    expect(first).not.toContain('class="error"');
+    expect(second).toContain('Tick at least one role');
+  });
+
+  it('refuses the form of a page opened before this one, and keeps what is stored', async () => {
+    await save([['retouch', 'Ada Invented']]);
+
+    // That form sent a role and a name for each row, and nothing else.
+    const response = await submit(`/admin/series/${id}/credits`, {
+      role: ['model', 'makeup'],
+      name: ['Ada Invented', ''],
+      action: 'save',
+    });
+
+    expect(response.status).toBe(422);
+    expect(await credits()).toEqual(['retouch:Ada Invented']);
   });
 
   it('can be saved twice at once with a new name, which makes one person', async () => {
@@ -516,15 +655,29 @@ describe('credits', () => {
 
     expect(response.headers.get('Location')).toBe(`/admin/series/${id}?saved=credits#credits`);
     expect(await credits()).toEqual(['model:Cy Invented']);
-    const body = await page(`/admin/series/${id}`);
+    const body = await editor();
     expect(textOf(body)).toContain('Add a person');
-    expect(valuesOf(body, 'name')).toEqual(['Cy Invented', '']);
+    expect(names(body)).toEqual(['Cy Invented', '']);
   });
 
   it('escape a name', async () => {
     await save([['model', `Zed ${HOSTILE}`]]);
 
-    expect(unescaped(await page(`/admin/series/${id}`))).toBe(false);
+    expect(unescaped(await editor())).toBe(false);
+  });
+});
+
+describe('where a series was published', () => {
+  it('is asked for as the magazine, with what that means', async () => {
+    const id = await add('Lilac');
+
+    const body = textOf(await page(`/admin/series/${id}`));
+
+    expect(body).toContain(
+      'Magazine Only if a magazine published it: its name, and the issue if you like.',
+    );
+    expect(body).toContain('It is shown in the credits.');
+    expect(body).not.toContain('Publication (optional)');
   });
 });
 

@@ -147,7 +147,7 @@ test('with empty settings the about page is one line under a heading for readers
   await page.goto('/about');
 
   await expect(page.locator('main')).toHaveText(
-    'Sobre míFotografía de belleza, tests de modelos y editoriales en Buenos Aires.',
+    'Sobre míFotografía de beauty, test shots y editoriales en Buenos Aires.',
   );
   await expect(page.getByRole('link', { name: 'Contacto' })).toHaveCount(0);
 });

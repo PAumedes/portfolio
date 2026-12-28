@@ -1,12 +1,45 @@
-/** Credits as they are typed, a role and a name on each row. */
-import { parseRole, type Role } from './credits';
+/** Credits as they are typed: on each row a person's name and what they did. */
+import { parseRole, ROLES, type Credit, type Role } from './credits';
 import { charactersIn, MOST_CHARACTERS } from './limits';
 import { cleanName, createPerson, personKey, type Person } from './person';
 import { slugFromName, withNumber, type Slug } from './slug';
 
 export interface CreditRow {
-  readonly role: string;
+  readonly roles: readonly string[];
   readonly name: string;
+}
+
+/**
+ * The rows that stored credits are typed as: one for each person with all their roles, placed so
+ * that saving them leaves the people of every role in the order they were in. That is where the
+ * person is first credited, or after those who come before them in one of their roles. Only
+ * where two roles have opposite orders does a person take a second row.
+ */
+export function rowsOfCredits(credits: readonly Credit<Person>[]): CreditRow[] {
+  const people = [...new Map(credits.map(({ person }) => [person.slug, person])).values()];
+  /** Those of each role who have no row yet, in order. */
+  const waiting = new Map(
+    ROLES.map((role) => [
+      role,
+      credits.filter((one) => one.role === role).map((one) => one.person.slug),
+    ]),
+  );
+  const rolesWaiting = (slug: Slug) => ROLES.filter((role) => waiting.get(role)?.includes(slug));
+  const rolesNext = (slug: Slug) => ROLES.filter((role) => waiting.get(role)?.[0] === slug);
+  const isReady = ({ slug }: Person) => {
+    const next = rolesNext(slug).length;
+    return next > 0 && next === rolesWaiting(slug).length;
+  };
+
+  const rows: CreditRow[] = [];
+  for (;;) {
+    // With nobody ready, the orders cross: the first who is next anywhere takes those roles.
+    const person = people.find(isReady) ?? people.find(({ slug }) => rolesNext(slug).length > 0);
+    if (!person) return rows;
+    const roles = rolesNext(person.slug);
+    for (const role of roles) waiting.get(role)?.shift();
+    rows.push({ name: person.name, roles });
+  }
 }
 
 export interface NewCredits {
@@ -32,10 +65,11 @@ export function resolveCredits(rows: readonly CreditRow[], known: readonly Perso
   const newPeople: Person[] = [];
   const credits: { role: Role; slug: Slug }[] = [];
 
-  for (const [row, { role: typed, name }] of rows.entries()) {
+  for (const [row, { roles: ticked, name }] of rows.entries()) {
     if (!name.trim()) continue;
-    const role = parseRole(typed);
-    if (!role.ok) return { ok: false, problem: 'role', row };
+    if (ticked.length === 0 || !ticked.every((role) => parseRole(role).ok)) {
+      return { ok: false, problem: 'role', row };
+    }
 
     if (charactersIn(cleanName(name)) > MOST_CHARACTERS.name) {
       return { ok: false, problem: 'long', row };
@@ -51,10 +85,12 @@ export function resolveCredits(rows: readonly CreditRow[], known: readonly Perso
       taken.add(made.slug);
     }
     const { slug } = person;
-    if (credits.some((one) => one.role === role.value && one.slug === slug)) {
-      return { ok: false, problem: 'twice', row };
+    for (const role of ROLES.filter((one) => ticked.includes(one))) {
+      if (credits.some((one) => one.role === role && one.slug === slug)) {
+        return { ok: false, problem: 'twice', row };
+      }
+      credits.push({ role, slug });
     }
-    credits.push({ role: role.value, slug });
   }
   return { ok: true, newPeople, credits };
 }

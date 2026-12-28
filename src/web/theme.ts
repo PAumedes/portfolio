@@ -6,6 +6,7 @@
 import type { Colour } from '../domain/colour';
 import { isGraded, paperToCss, type Paper } from '../domain/paper';
 import type { Photo } from '../domain/photo';
+import { QUIET, quietOpacity } from '../domain/quiet-ink';
 import { UPRIGHT } from './screens';
 
 export interface Look {
@@ -87,5 +88,8 @@ function declarations({ paper, ink }: Look): string {
   const [first, last] = [paper.stops.at(0)?.colour, paper.stops.at(-1)?.colour];
   const css = paperToCss(paper);
   const graded = isGraded(paper) ? `;--paper:${css};--paper-top:${first};--paper-end:${last}` : '';
-  return `background:${css};color:${ink}${graded}`;
+  // The stylesheet has the usual one.
+  const opacity = quietOpacity(ink, paper);
+  const quiet = opacity > QUIET ? `;--quiet:${opacity}` : '';
+  return `background:${css};color:${ink}${graded}${quiet}`;
 }

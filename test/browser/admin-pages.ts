@@ -35,11 +35,12 @@ export async function upload(page: Page, series: string, bytes: Buffer): Promise
 }
 
 /** Makes a draft and returns its id. */
-export async function newSeries(page: Page, title: string): Promise<string> {
+export async function newSeries(page: Page, title: string, category?: string): Promise<string> {
   await page.goto('/admin');
   await page.getByRole('link', { name: 'New series' }).click();
   await page.getByLabel('Title in Spanish').fill(title);
   await page.getByLabel('Title in English').fill(title);
+  if (category) await page.getByLabel('Category').selectOption(category);
   await page.getByRole('button', { name: 'Create the series' }).click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   return new URL(page.url()).pathname.split('/').at(-1) ?? '';

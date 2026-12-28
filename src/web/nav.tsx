@@ -4,7 +4,7 @@ import { hasContact, type SiteView } from './view';
 import { LANGUAGE_NAMES, WORDS } from './words';
 
 /**
- * The way around the site. All work is always in sight; on phones the rest is behind a menu,
+ * The way around the site. The portfolio is always in sight; on phones the rest is behind a menu,
  * a popover, so it needs no script.
  */
 export function Nav({ view, extra }: { view: SiteView; extra?: Child }) {
@@ -14,7 +14,7 @@ export function Nav({ view, extra }: { view: SiteView; extra?: Child }) {
   return (
     <nav class="nav" aria-label={words.navigation}>
       <a href={to('/work')} aria-current={path === '/work' ? 'page' : undefined}>
-        {words.allWork}
+        {words.portfolio}
       </a>
       <button type="button" class="menu-button" popovertarget="menu">
         {words.menu}

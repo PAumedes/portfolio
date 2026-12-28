@@ -22,12 +22,16 @@ export function DetailsSection({ state }: SectionProps) {
           stored={series.category}
           options={CATEGORY_OPTIONS}
         />
-        <TextField
-          form={form}
-          name="publication"
-          label={fields.publication}
-          stored={series.publication ?? ''}
-        />
+        {/* The script shows it for an editorial alone; hidden, it is still sent as it is. */}
+        <div data-magazine>
+          <TextField
+            form={form}
+            name="publication"
+            label={fields.publication}
+            hint={fields.publicationHint}
+            stored={series.publication ?? ''}
+          />
+        </div>
         <TextField
           form={form}
           name="slug"

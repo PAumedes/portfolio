@@ -66,6 +66,7 @@ for (const [device, viewport] of [
 
       const credits = page.locator('#credits');
       await credits.getByLabel('Name of person 1').fill(`Model of ${device}`);
+      await credits.getByRole('group', { name: 'Roles of person 1' }).getByLabel('Model').check();
       await credits.getByRole('button', { name: 'Save credits' }).last().click();
       await expect(credits.getByRole('status')).toHaveText('Saved');
 
@@ -197,7 +198,7 @@ test.describe('the contact sheet', () => {
     // The number of a photo stands under its middle, and a field is no wider than is read.
     await expect(page.locator('#sheet a').first()).toHaveCSS('text-align', 'center');
     await page.setViewportSize({ width: 1440, height: 900 });
-    const field = await page.locator('#details').getByLabel('Publication').boundingBox();
+    const field = await page.locator('#details').getByLabel('Address').boundingBox();
     expect(field?.width).toBeLessThanOrEqual(640);
     await page.setViewportSize(PHONE);
     // Whole photos, never cropped to fill their place.

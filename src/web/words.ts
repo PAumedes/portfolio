@@ -16,14 +16,17 @@ export interface Words {
   readonly homeTitle: string;
   readonly navigation: string;
   readonly menu: string;
-  readonly allWork: string;
-  readonly thisSeries: string;
+  readonly portfolio: string;
+  readonly viewSeries: string;
   readonly about: string;
   readonly contact: string;
   readonly chooseSeries: string;
   readonly nextSeries: string;
-  readonly publication: string;
-  readonly publicationFor: string;
+  readonly publishedIn: string;
+  /** The label of a category that stands among the credits. */
+  readonly category: string;
+  /** Between the last two of a list. */
+  readonly and: string;
   readonly email: string;
   readonly categories: Record<Category, string>;
   readonly roles: Record<Role, string>;
@@ -39,21 +42,22 @@ export const LOCALES: Record<Language, string> = { es: 'es_AR', en: 'en_US' };
 
 export const WORDS: Record<Language, Words> = {
   es: {
-    tagline: 'Fotografía de belleza, tests de modelos y editoriales en Buenos Aires.',
+    tagline: 'Fotografía de beauty, test shots y editoriales en Buenos Aires.',
     jobTitle: 'Fotógrafo',
     homeTitle: 'Fotografía',
     navigation: 'Principal',
     menu: 'Menú',
-    allWork: 'Todo el trabajo',
-    thisSeries: 'Esta serie',
+    portfolio: 'Portfolio',
+    viewSeries: 'Ver serie',
     about: 'Sobre mí',
     contact: 'Contacto',
     chooseSeries: 'Elegí una serie',
     nextSeries: 'Serie siguiente',
-    publication: 'Publicación',
-    publicationFor: 'para',
-    email: 'Correo',
-    categories: { beauty: 'Belleza', test: 'Test de modelo', editorial: 'Editorial' },
+    publishedIn: 'Publicado en',
+    category: 'Categoría',
+    and: 'y',
+    email: 'Email',
+    categories: { beauty: 'Beauty', test: 'Test shot', editorial: 'Editorial' },
     roles: {
       model: 'Modelo',
       agency: 'Agencia',
@@ -67,21 +71,22 @@ export const WORDS: Record<Language, Words> = {
     failed: { heading: 'Algo salió mal', text: 'Probá de nuevo en un momento.' },
   },
   en: {
-    tagline: 'Beauty, model tests and editorial photography in Buenos Aires.',
+    tagline: 'Beauty, test shots and editorial photography in Buenos Aires.',
     jobTitle: 'Photographer',
     homeTitle: 'Photography',
     navigation: 'Main',
     menu: 'Menu',
-    allWork: 'All work',
-    thisSeries: 'This series',
+    portfolio: 'Portfolio',
+    viewSeries: 'View series',
     about: 'About',
     contact: 'Contact',
     chooseSeries: 'Choose a series',
     nextSeries: 'Next series',
-    publication: 'Publication',
-    publicationFor: 'for',
+    publishedIn: 'Published in',
+    category: 'Category',
+    and: 'and',
     email: 'Email',
-    categories: { beauty: 'Beauty', test: 'Model test', editorial: 'Editorial' },
+    categories: { beauty: 'Beauty', test: 'Test shot', editorial: 'Editorial' },
     roles: {
       model: 'Model',
       agency: 'Agency',
