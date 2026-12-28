@@ -500,10 +500,14 @@ img.failed {
     -webkit-line-clamp: 3;
   }
 
-  /* Under the title: two columns, and two rows of them at most. */
+  /*
+   * Under the title: two columns, and two rows of them at most. They are set a touch smaller and
+   * close together, as each line is one less of photo.
+   */
   .caption .credits {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 16px;
+    gap: 4px 16px;
+    font-size: 0.875rem;
     max-width: 30rem;
     margin-top: 10px;
   }
@@ -557,9 +561,13 @@ img.failed {
     --bar-min: 3.75rem;
   }
 
-  /* Room for the descenders of a large title above the photo. */
   .caption {
-    padding-bottom: 28px;
+    padding-block: 12px;
+  }
+
+  /* Room for the descenders of a large title above its credits. */
+  .caption .credits {
+    margin-top: 12px;
   }
 
   .caption h2 {
@@ -621,7 +629,7 @@ img.failed {
   }
 
   .caption {
-    padding: 10px 20px 12px;
+    padding: 6px 20px 8px;
   }
 
   .caption h2 {
