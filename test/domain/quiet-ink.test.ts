@@ -51,4 +51,29 @@ describe('quietOpacity', () => {
     expect(opacity).toBeGreaterThan(0.65);
     expect(contrast('#222222', '#c9c9c9', opacity)).toBeGreaterThanOrEqual(4.5);
   });
+
+  /** Every colour a browser shows on the way down a gradient of two. */
+  const between = (from: string, to: string) =>
+    Array.from({ length: 101 }, (_, step) => seen(to, from, step / 100));
+
+  const gradient = (from: string, to: string) =>
+    valueOf(
+      createPaper('vertical', [
+        { colour: colour(from), position: 0 },
+        { colour: colour(to), position: 100 },
+      ]),
+    );
+
+  it.each([
+    ['#f050a0', '#2896dc'],
+    ['#ff7800', '#0096ff'],
+    ['#ff90c0', '#60d0ff'],
+    ['#ffb060', '#70c0ff'],
+  ])('reads all the way from %s to %s, where the blend can be harder than either', (from, to) => {
+    const opacity = quietOpacity(colour('#14110f'), gradient(from, to));
+
+    for (const paper of between(from, to)) {
+      expect(contrast('#14110f', paper, opacity)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });
