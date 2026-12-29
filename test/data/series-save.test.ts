@@ -148,7 +148,7 @@ describe('a save of an edited series', () => {
     const read = await revision();
 
     const answers = await Promise.all([
-      all().saveEdit(id, read, { series: { feather: 1 }, credits: whole().credits! }),
+      all().saveEdit(id, read, { ...whole(), series: { feather: 1 }, order: ids }),
       all().saveEdit(id, read, { series: { feather: 2 }, order: ids.toReversed() }),
     ]);
 

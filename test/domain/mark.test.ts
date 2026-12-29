@@ -27,7 +27,9 @@ describe('the mark of what a form was loaded with', () => {
     expect(changed({})).toBe(false);
     // Published or not is no part of what a save writes; nor is the place among the papers.
     expect(changed({ published: true })).toBe(false);
-    expect(movedSince(markOf(stored({ homePosition: 1 })), stored({ homePosition: 5 }))).toBe(false);
+    expect(movedSince(markOf(stored({ homePosition: 1 })), stored({ homePosition: 5 }))).toBe(
+      false,
+    );
   });
 
   it.each([

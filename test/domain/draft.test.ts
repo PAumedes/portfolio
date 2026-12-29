@@ -189,7 +189,7 @@ describe('the look of a form loaded before the series took one', () => {
   const untouched = {
     look_new: '1',
     layout: 'single',
-    colour0: NEUTRAL.paper.stops[0]!.colour,
+    colour0: String(NEUTRAL.paper.stops[0]?.colour),
     ink: NEUTRAL.ink,
     feather: '8',
   };
@@ -203,7 +203,9 @@ describe('the look of a form loaded before the series took one', () => {
   });
 
   it('writes it all from a form that does not say so', () => {
-    const { look_new: _, ...chosen } = untouched;
+    const chosen = Object.fromEntries(
+      Object.entries(untouched).filter(([name]) => name !== 'look_new'),
+    );
 
     expect(Object.keys(edit(chosen, taken).edit.series)).toEqual(['layout', 'paper', 'ink']);
   });

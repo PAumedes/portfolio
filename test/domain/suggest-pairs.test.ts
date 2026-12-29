@@ -31,9 +31,7 @@ const PINK: Rgb = [240, 214, 228];
 
 const distance = (a: string, b: string) =>
   Math.hypot(
-    ...[1, 3, 5].map(
-      (at) => parseInt(a.slice(at, at + 2), 16) - parseInt(b.slice(at, at + 2), 16),
-    ),
+    ...[1, 3, 5].map((at) => parseInt(a.slice(at, at + 2), 16) - parseInt(b.slice(at, at + 2), 16)),
   );
 const paperOf = ({ paper }: ColourPair) => serialisePaper(paper);
 
@@ -64,7 +62,9 @@ describe('the colour pairs of the opening photos', () => {
     expect(pairs[0]?.paper.stops[0]?.colour).toBe('#020b0c');
     expect(new Set(pairs.map(paperOf)).size).toBeGreaterThan(1);
     // Several inks on the backdrop, as that is the paper that suits it best.
-    expect(pairs.filter((pair) => paperOf(pair) === paperOf(pairs[0]!)).length).toBeGreaterThan(1);
+    const [first] = pairs;
+    const onIt = pairs.filter((pair) => first && paperOf(pair) === paperOf(first));
+    expect(onIt.length).toBeGreaterThan(1);
   });
 
   it('take the inks from the photo', () => {
@@ -100,9 +100,9 @@ describe('the current look among the pairs', () => {
   const other = { paper: flatPaper(colour('#fde9fb')), ink: colour('#a3125f') };
 
   it('is marked where it is one of them', () => {
-    const third = pairs[2]!;
+    const [, , third] = pairs;
 
-    expect(withCurrent(pairs, third)).toEqual({ pairs, current: 2 });
+    expect(third && withCurrent(pairs, third)).toEqual({ pairs, current: 2 });
   });
 
   it('comes first where it is none of them, and they stay five', () => {
