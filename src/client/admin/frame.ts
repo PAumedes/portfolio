@@ -28,6 +28,6 @@ export function fitPreview(): void {
     for (const stage of document.querySelectorAll('[data-preview-stage]')) observer.observe(stage);
   };
   watch();
-  // An upload takes the preview anew.
-  document.addEventListener('refreshed', watch);
+  // An upload takes the preview anew, and another screen has another size.
+  for (const name of ['refreshed', 'refit']) document.addEventListener(name, watch);
 }

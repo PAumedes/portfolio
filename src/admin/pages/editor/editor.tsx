@@ -72,6 +72,8 @@ export function Editor({ view, state }: Omit<SectionProps, 'form'>) {
           action={`/admin/series/${series.id}`}
           data-editor-form
           data-look
+          // A page opened again shows what is stored, not what the browser remembers typed.
+          autocomplete="off"
           data-unsaved={notice ? '' : undefined}
         >
           <input type="hidden" name="mark" value={mark} data-mark-of-loaded />
@@ -102,7 +104,7 @@ function TopBar({ state }: { state: EditorState }) {
   const unsaved = series.published ? words.unsaved : words.unsavedDraft;
   const said = notice ? unsaved : saved === undefined ? '' : words.saved;
   return (
-    <header class="topbar" data-bar>
+    <header class="topbar" data-bar data-published={series.published ? '' : undefined}>
       <a class="back" href="/admin">
         {WORDS.series}
       </a>
@@ -113,8 +115,9 @@ function TopBar({ state }: { state: EditorState }) {
       <p class="state" role="status" data-state={notice ? 'unsaved' : said ? 'saved' : 'clean'}>
         {said}
       </p>
-      <a class="undo" href={`/admin/series/${series.id}`} data-undo>
+      <a class="button undo" href={`/admin/series/${series.id}`} data-undo>
         {words.undo}
+        <span class="rest">{words.undoRest}</span>
       </a>
       {/* The first button that sends the form is the one Enter presses: Save, which only saves. */}
       <button class="primary" form={EDITOR} name="action" value="save" data-save>

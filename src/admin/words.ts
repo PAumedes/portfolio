@@ -150,10 +150,14 @@ export const WORDS = {
     credits: 'Credits',
     details: 'Details',
     save: 'Save',
-    undo: 'Undo changes',
+    /** Where there is little room, the first word alone is in sight. */
+    undo: 'Undo',
+    undoRest: ' changes',
     saved: 'Saved',
     unsaved: 'Not saved yet. The site has not changed.',
     unsavedDraft: 'Not saved yet.',
+    unsavedShort: 'Not saved',
+    undoAsk: 'Undo every change since the last save?',
     refused: 'Nothing was saved. Look at:',
     changed:
       'This series was changed somewhere else since this page was opened, so nothing was saved. What you typed is still here: press Save again to write it.',
@@ -225,6 +229,7 @@ export const WORDS = {
     pairs: 'Colours from your photos',
     current: 'The colours it has now',
     specimen: 'Aa',
+    pair: (paper: string, ink: string) => `Paper ${paper}, ink ${ink}`,
     own: 'Choose my own colours',
     layouts: {
       cover: ['Full screen', 'One landscape photo fills the screen.'],
@@ -284,6 +289,8 @@ export const WORDS = {
     warnings: 'Worth a look first',
     toLookAt: (number: number) => `${number} things to look at`,
     preview: 'Preview',
+    seriesPreview: 'The series page, to scroll',
+    previewFailed: 'The preview could not be updated. It shows an earlier choice.',
     noPreview: 'The preview shows once there is a photo.',
     pages: 'Page',
     page: { home: 'Home page', series: 'Series page' },
@@ -301,13 +308,8 @@ export const WORDS = {
         ? 'The home page has no papers.'
         : `Not among the papers of the home page, which opens with ${opener}.`,
     order: 'Change the order',
-    saved: 'The saved page, full size',
-    previews: {
-      home: 'Home page, Spanish',
-      series: 'Series page, Spanish',
-      homeEn: 'Home page, English',
-      seriesEn: 'Series page, English',
-    },
+    saved: 'Saved page:',
+    previews: { home: 'Home page, ', series: 'Series page, ', es: 'Spanish', en: 'English' },
     publish: 'Publish',
     warning: {
       noPhotos: 'There are no photos yet. A series needs one to be published.',
@@ -340,8 +342,8 @@ export const WORDS = {
     keep: 'Keep it',
   },
   uploader: {
-    add: 'Add photos',
-    drop: 'or drop JPEGs here. At most 20 MB each, exported as sRGB.',
+    add: 'Add photos, or drop them here',
+    drop: 'JPEGs of at most 20 MB each, exported as sRGB.',
     waiting: 'Waiting',
     uploading: 'Uploading',
     sizes: (number: number, total: number) => `Making sizes ${number} of ${total}`,

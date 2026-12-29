@@ -51,7 +51,7 @@ export function LookSection({ view, state, form }: SectionProps) {
               <Drawing layout={layout} />
             </span>
             <strong>{words.layouts[layout][0]}</strong>
-            <span>{words.layouts[layout][1]}</span>
+            <span class="fits">{words.layouts[layout][1]}</span>
           </label>
         ))}
         <Problem form={form} name="layout" />

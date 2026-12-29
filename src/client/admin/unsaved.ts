@@ -2,14 +2,31 @@
 import { fieldsOf } from './dom';
 
 /** What a form would send that would be lost, to tell whether it has changed. */
-const contents = (form: HTMLFormElement): string => {
+const contents = (form: HTMLFormElement): string => sorted(compared(form));
+
+/** The fields of a form as they are compared: the credits by their rows. */
+function compared(form: HTMLFormElement): URLSearchParams {
   const fields = fieldsOf(form);
   if (form.querySelector('[data-credits]')) asRows(fields);
-  return sorted(fields);
-};
+  return fields;
+}
+
+/**
+ * Leaves out what a save would not store: the boxes of photos that nobody tapped, which follow
+ * what opens by itself; the colours not in use; and an English title that is not asked for.
+ */
+function asStored(fields: URLSearchParams): void {
+  if (fields.get('openingOrder') === '') fields.delete('opens');
+  for (const name of [...new Set(fields.keys())]) {
+    const row = /^(?:colour|position)([1-9]\d*)$/.exec(name)?.[1];
+    if (row && !fields.has(`use${row}`)) fields.delete(name);
+  }
+  if (fields.has('own_en') && !fields.getAll('own_en').includes('1')) fields.delete('title_en');
+}
 
 /** By name, so that a field taken into use does not count by where it is. */
 const sorted = (fields: URLSearchParams): string => {
+  asStored(fields);
   // A stable sort: the values of one name stay in their order, as the photos of a sheet.
   fields.sort();
   return fields.toString();
@@ -18,7 +35,7 @@ const sorted = (fields: URLSearchParams): string => {
 /** `loaded` with the fields of these names as the form has them now. */
 function withSaved(loaded: string, form: HTMLFormElement, names: RegExp): string {
   const kept = [...new URLSearchParams(loaded)].filter(([name]) => !names.test(name));
-  const saved = [...fieldsOf(form)].filter(([name]) => names.test(name));
+  const saved = [...compared(form)].filter(([name]) => names.test(name));
   const fields = new URLSearchParams([...kept, ...saved]);
   return sorted(fields);
 }
@@ -65,6 +82,10 @@ export interface Forms {
   changed(form: HTMLFormElement, names: RegExp): boolean;
   /** What the form holds now in the fields of these names is stored: the script saved it. */
   saved(form: HTMLFormElement, names: RegExp): void;
+  /** Calls `listener` whenever what would be lost may have changed. */
+  onChange(listener: () => void): void;
+  /** What is on the page is given up on purpose: leaving it asks nothing more. */
+  letGo(): void;
 }
 
 /** `busy` says whether something is still under way. */
@@ -82,13 +103,26 @@ export function guardUnsaved(busy: () => boolean): Forms {
     }
   });
 
+  const listeners: (() => void)[] = [];
+  // Later, once whatever else follows a change has been done.
+  const tell = () => {
+    window.setTimeout(() => {
+      for (const listener of listeners) listener();
+    });
+  };
+  for (const name of ['input', 'change', 'appended', 'refreshed']) {
+    document.addEventListener(name, tell);
+  }
+
+  let givenUp = false;
   // The form being sent is not lost by leaving: it is what is being saved.
   let sending: EventTarget | null = null;
   document.addEventListener('submit', (event) => {
     sending = event.target;
   });
   window.addEventListener('beforeunload', (event) => {
-    const lost = busy() || forms.some((form) => form !== sending && unsaved(form));
+    const kept = !givenUp && forms.some((form) => form !== sending && unsaved(form));
+    const lost = busy() || kept;
     sending = null;
     if (lost) event.preventDefault();
   });
@@ -97,6 +131,13 @@ export function guardUnsaved(busy: () => boolean): Forms {
     changed: (form, names) => named(contents(form), names) !== named(loaded.get(form) ?? '', names),
     saved: (form, names) => {
       loaded.set(form, withSaved(loaded.get(form) ?? '', form, names));
+      tell();
+    },
+    onChange: (listener) => {
+      listeners.push(listener);
+    },
+    letGo: () => {
+      givenUp = true;
     },
   };
 }

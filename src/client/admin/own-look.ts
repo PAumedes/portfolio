@@ -84,4 +84,5 @@ function apply(
   // From now on the series has a look, and what is chosen is chosen, white included.
   form.querySelector('[data-look-new]')?.remove();
   forms.saved(form, /^look_new$/);
+  document.dispatchEvent(new Event('lookstored'));
 }

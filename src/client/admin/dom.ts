@@ -19,6 +19,11 @@ export function fieldsOf(form: HTMLFormElement): URLSearchParams {
   return fields;
 }
 
+/** Says to a form that what it holds changed, as a field typed in does. */
+export function changed(within: Element): void {
+  for (const name of ['input', 'change']) within.dispatchEvent(new Event(name, { bubbles: true }));
+}
+
 /** The numbers of a contact sheet follow the places. */
 export function number(list: HTMLElement): void {
   for (const [place, shown] of list.querySelectorAll('[data-number]').entries()) {

@@ -63,6 +63,7 @@ export function PhotosSection({ state, form }: SectionProps) {
           {photos.map((photo, place) => (
             <Frame
               photo={photo}
+              stored={series.photos.find(({ id }) => id === photo.id)?.homePosition ?? null}
               number={place + 1}
               ticked={ticked.has(photo.id)}
               mark={opening.indexOf(photo.id)}
@@ -74,13 +75,22 @@ export function PhotosSection({ state, form }: SectionProps) {
   );
 }
 
-function Frame(props: { photo: Shot; number: number; ticked: boolean; mark: number }) {
-  const { photo, number, ticked, mark } = props;
+interface FrameProps {
+  readonly photo: Shot;
+  readonly stored: number | null;
+  readonly number: number;
+  readonly ticked: boolean;
+  readonly mark: number;
+}
+
+function Frame({ photo, stored, number, ticked, mark }: FrameProps) {
   const words = WORDS.photos;
   // What tells the buttons of one photo from those of another, however the sheet is put in order.
   const named = `photo-${photo.id}-number`;
+  const marked = `photo-${photo.id}-mark`;
   return (
-    <li data-item={photo.id}>
+    // Its mark as stored: the script says by it what would open the series.
+    <li data-item={photo.id} data-home={stored ?? ''}>
       <input type="hidden" name="photo" value={String(photo.id)} />
       <label class="pick" data-handle>
         <input
@@ -88,7 +98,7 @@ function Frame(props: { photo: Shot; number: number; ticked: boolean; mark: numb
           name="opens"
           value={String(photo.id)}
           checked={ticked}
-          aria-describedby={named}
+          aria-describedby={`${named} ${marked}`}
           data-opens
         />
         <span class="thumb">
@@ -99,6 +109,9 @@ function Frame(props: { photo: Shot; number: number; ticked: boolean; mark: numb
             alt=""
             loading="lazy"
           />
+          <span class="mark opens" id={marked} aria-hidden="true" data-opens-mark>
+            {mark < 0 ? '' : words.opensMark(mark)}
+          </span>
         </span>
         <span class="visually-hidden">{words.opensWith}</span>
       </label>
@@ -106,9 +119,6 @@ function Frame(props: { photo: Shot; number: number; ticked: boolean; mark: numb
         <span class="number" id={named}>
           <span class="visually-hidden">{words.photo} </span>
           <span data-number>{number}</span>
-        </span>{' '}
-        <span class="mark opens" data-opens-mark>
-          {mark < 0 ? '' : words.opensMark(mark)}
         </span>{' '}
         {!isComplete(photo.alt) && <span class="mark">{words.noAlt}</span>}
       </span>

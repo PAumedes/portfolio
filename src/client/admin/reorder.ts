@@ -6,7 +6,7 @@
 import { WORDS } from '../../admin/words';
 import { ask } from './ask';
 import { gesture, HOLD } from './drag-gesture';
-import { element, number } from './dom';
+import { changed, element, number } from './dom';
 
 /** This near the top or bottom of the screen, a drag scrolls the page. */
 const EDGE = 60;
@@ -126,10 +126,9 @@ export function dragToOrder(): void {
   );
 }
 
-/** Says to the form that what it holds changed, as a field typed in does. */
 function moved(list: HTMLElement, item: HTMLElement): void {
   number(list);
-  for (const name of ['input', 'change']) item.dispatchEvent(new Event(name, { bubbles: true }));
+  changed(item);
 }
 
 /** The list scrolls with its panel where that scrolls, and else with the page. */

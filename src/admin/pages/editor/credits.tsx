@@ -11,7 +11,9 @@ const BLANK: CreditRow = { name: '', roles: [] };
 export function CreditsSection({ state, form }: SectionProps) {
   const { series, names, typed } = state;
   const words = WORDS.credits;
-  const rows = typed ? typedRows(typed.values) : [...rowsOfCredits(series.credits), BLANK];
+  const kept = typed ? typedRows(typed.values) : [...rowsOfCredits(series.credits), BLANK];
+  // Never none: the script makes each new row from one.
+  const rows = kept.length > 0 ? kept : [BLANK];
   return (
     <section id="credits" data-panel="credits" data-credits aria-labelledby="credits-heading">
       <h2 id="credits-heading">{WORDS.editor.credits}</h2>
