@@ -1,6 +1,6 @@
 /**
- * The colours of a form as they are chosen: what the contrast says, a small sample, and the
- * colours suggested from a photo. The rules are those of the server, from domain/.
+ * The colours of a form as they are chosen: what the contrast says, and the colours suggested
+ * from a photo. The rules are those of the server, from domain/.
  */
 import { WORDS } from '../../admin/words';
 import { parseColour, type Colour } from '../../domain/colour';
@@ -21,7 +21,6 @@ function liveLook(form: HTMLFormElement, fieldset: Element): void {
   // In the editor, all of the look: its warning stands outside what folds the colours away.
   const part = fieldset.closest('[data-colours]') ?? fieldset.parentElement ?? form;
   const contrast = part.querySelector('[data-contrast]');
-  const sample = part.querySelector<HTMLElement>('[data-sample]');
 
   const show = () => {
     const values = fieldsOf(form);
@@ -31,13 +30,11 @@ function liveLook(form: HTMLFormElement, fieldset: Element): void {
     // Nothing to suggest from until there is a photo.
     if (suggest) suggest.hidden = !suggest.querySelector('option');
     if (contrast) sayContrast(contrast, ink.value, paper.value);
-    if (sample) paint(sample, ink.value, paper.value, values);
   };
   form.addEventListener('input', show);
   form.addEventListener('change', show);
   const suggest = part.querySelector<HTMLElement>('[data-suggest]');
   if (suggest) offerSuggestions(suggest, form, fieldset);
-  if (sample) sample.hidden = false;
   show();
 }
 
@@ -48,18 +45,6 @@ function sayContrast(line: Element, ink: Colour, paper: Paper): void {
   // Said again only when it changes, so that a screen reader is not told it at every step.
   if (line.textContent !== text) line.textContent = text;
   line.classList.toggle('warning', warning);
-}
-
-function paint(sample: HTMLElement, ink: Colour, paper: Paper, values: URLSearchParams): void {
-  sample.style.background = paperToCss(paper);
-  sample.style.color = ink;
-  const photo = sample.querySelector('img');
-  if (!photo) return;
-  const feather = Number(values.get('feather'));
-  const fades = values.get('layout') === 'single' && feather > 0;
-  photo.style.maskImage = fades
-    ? `linear-gradient(90deg, transparent, #000 ${feather}%, #000 ${100 - feather}%, transparent)`
-    : '';
 }
 
 function offerSuggestions(suggest: HTMLElement, form: HTMLFormElement, fieldset: Element): void {
