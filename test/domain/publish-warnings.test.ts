@@ -67,7 +67,7 @@ describe('publishWarnings', () => {
     expect(published).toEqual(['noCredits', 'notOnHome']);
   });
 
-  it('leaves the home page of a draft to the box beside Publish', () => {
-    expect(warnings({ homePosition: null })).toEqual([]);
+  it('says it of a draft too, whose box is then unticked', () => {
+    expect(warnings({ homePosition: null })).toEqual(['notOnHome']);
   });
 });

@@ -14,8 +14,8 @@ const idsWith = (all: ReturnType<typeof one>[], id: number) => {
 };
 
 describe('the papers of the home page once a series is published', () => {
-  it('end with a draft that is new to them', () => {
-    expect(idsWith([one(1, null, false), one(2, 1), one(3, 0)], 1)).toEqual([3, 2, 1]);
+  it('leave off a draft that has no place, which the box beside it gives', () => {
+    expect(idsWith([one(1, null, false), one(2, 1), one(3, 0)], 1)).toEqual([3, 2]);
   });
 
   it.each([true, false])(
@@ -30,6 +30,6 @@ describe('the papers of the home page once a series is published', () => {
   });
 
   it('are those the site shows: no other draft, and none without a photo', () => {
-    expect(idsWith([one(1, null, false), one(2, 0, false), one(3, 1, true, 0)], 1)).toEqual([1]);
+    expect(idsWith([one(1, 2, false), one(2, 0, false), one(3, 1, true, 0)], 1)).toEqual([1]);
   });
 });
