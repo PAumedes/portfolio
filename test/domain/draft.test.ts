@@ -184,6 +184,24 @@ describe('the opening photos of a draft', () => {
   });
 });
 
+describe('boxes that follow what opens by itself', () => {
+  it('store nothing under the layout that was chosen', () => {
+    const chosen = edit({ layout: 'pair', opens: ['1', '2'] });
+
+    expect(chosen.edit.openings).toBeUndefined();
+  });
+
+  it('store nothing under the order that was chosen', () => {
+    expect(edit({ photo: ['2', '1', '3'], opens: '2' }).edit.openings).toBeUndefined();
+  });
+
+  it('are stored once a tap says so', () => {
+    const tapped = edit({ photo: ['2', '1', '3'], opens: '2', openingOrder: '2' });
+
+    expect(tapped.edit.openings).toEqual([2]);
+  });
+});
+
 describe('the look of a form loaded before the series took one', () => {
   const taken = stored({ layout: 'pair', paper: series('x').paper, ink: colour('#a3125f') });
   const untouched = {

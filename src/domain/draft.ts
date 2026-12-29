@@ -221,22 +221,25 @@ function readOrder({ fields, stored }: Reading): Pick<Edit, 'order'> {
 
 /**
  * The photos it opens with, from the boxes ticked and, where the script has taps to tell, the
- * order of those. Nothing while the boxes are as the form loaded them.
+ * order of those. Nothing without a tap while the boxes are what opens by itself: as the form
+ * loaded them, or as the script shows them for the layout and order chosen.
  */
 function readOpenings(reading: Reading): Pick<Edit, 'openings'> {
   const { stored, fields, changes } = reading;
   const sheet = known(stored, fields.getAll('photo'));
-  const loaded = openingPhotos(
-    stored.layout,
-    stored.photos.filter(({ id }) => sheet.includes(id)),
-  ).map(({ id }) => id);
+  const byId = new Map(stored.photos.map((photo) => [photo.id, photo]));
+  const onSheet = sheet.flatMap((id) => byId.get(id) ?? []);
+  const inStoredOrder = stored.photos.filter(({ id }) => sheet.includes(id));
+  const layout = changes.layout ?? stored.layout;
+  const byItself = (shown: Layout, photos: Editable['photos']) =>
+    openingPhotos(shown, photos).map(({ id }) => id);
+  const loaded = byItself(stored.layout, inStoredOrder);
   const ticked = known(stored, fields.getAll('opens')).filter((id) => sheet.includes(id));
   const tapped = known(stored, (fields.get('openingOrder') ?? '').split(','));
 
-  const untouched =
-    tapped.length === 0 &&
-    ticked.length === loaded.length &&
-    ticked.every((id) => loaded.includes(id));
+  const ticks = (ids: readonly number[]) =>
+    ticked.length === ids.length && ticked.every((id) => ids.includes(id));
+  const untouched = tapped.length === 0 && (ticks(loaded) || ticks(byItself(layout, onSheet)));
   if (untouched || ticked.length === 0) return {};
 
   const base = tapped.length > 0 ? tapped : loaded;
@@ -245,7 +248,7 @@ function readOpenings(reading: Reading): Pick<Edit, 'openings'> {
   let openings = [...kept, ...added];
   // Without the script nothing let go of the oldest as the others were ticked.
   if (tapped.length === 0 && added.length > 0) {
-    openings = openings.slice(-OPENING_ROOM[changes.layout ?? stored.layout]);
+    openings = openings.slice(-OPENING_ROOM[layout]);
   }
   const marked = stored.photos.filter((photo) => photo.homePosition !== null);
   const before = openingPhotos(stored.layout, marked).map(({ id }) => id);
