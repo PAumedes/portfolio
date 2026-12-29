@@ -20,7 +20,7 @@ test('a photo is added by the script, described, and published', async ({ page }
     buffer: await picture(900, 1350, '#f4d9e8'),
   });
   await expect(page.locator('#sheet li')).toHaveCount(1);
-  await page.locator('#sheet li a').click();
+  await page.locator('#sheet a.edit').click();
   await page.getByLabel('Description in Spanish').fill('Un bloque sobre rosa');
   await page.getByLabel('Description in English').fill('A block on pink');
   await page.getByRole('button', { name: 'Save photo' }).click();
@@ -28,7 +28,7 @@ test('a photo is added by the script, described, and published', async ({ page }
   await page.getByRole('link', { name: `All photos of ${title}` }).click();
 
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
-  await expect(page.locator('#publish').getByRole('status')).toHaveText('Saved');
+  await expect(page.locator('.topbar').getByRole('status')).toHaveText('Saved');
   await page.goto(`/en/series/${slug}`);
 
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();

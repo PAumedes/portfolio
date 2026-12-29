@@ -819,10 +819,11 @@ main.editor {
 .sheet {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem 0.5rem;
+  gap: 0.5rem;
 }
 
 .sheet li {
+  position: relative;
   min-width: 0;
   text-align: center;
 }
@@ -867,8 +868,11 @@ main.editor {
   object-position: bottom;
 }
 
+/* Small, so that twenty photos stay within two screens of a phone. */
 .about {
   display: block;
+  font-size: 0.875rem;
+  line-height: 1.25;
 }
 
 .number {
@@ -895,8 +899,20 @@ main.editor {
   padding-inline: 0.25rem;
 }
 
+/*
+ * With the script a photo is dragged, and the buttons that move it are the keyboard's: they show
+ * once the keyboard is in that photo.
+ */
+@media (scripting: enabled) {
+  .sheet li:not(:has(:focus-visible)) .moves {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
 .sheet .edit {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
   min-width: 44px;

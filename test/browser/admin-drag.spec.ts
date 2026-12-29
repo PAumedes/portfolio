@@ -2,7 +2,7 @@
  * Dragging into order, on the photos of a series of each test's own. The orders of the series and
  * of the rack are in admin-order.spec.ts, as every test here shares those lists.
  */
-import type { CDPSession, Page, Route } from '@playwright/test';
+import type { CDPSession, Page } from '@playwright/test';
 
 import { centre, drag, firstPastSecond, ids } from './admin-drags';
 import { newSeries, picture, upload } from './admin-pages';
@@ -18,56 +18,34 @@ async function seriesOfThree(page: Page, title: string): Promise<void> {
   await page.reload();
 }
 
+const ticked = (page: Page) => page.locator('#sheet input[name="opens"]:checked');
+
 test.describe('with a mouse', () => {
-  test('photos of a series are put in order, and numbered anew', async ({ page }) => {
+  test('photos are put in order and numbered anew, to be saved by Save', async ({ page }) => {
     await seriesOfThree(page, 'Dragged');
+    const before = await ids(page);
+    const after = [before[1], before[0], before[2]];
+    const opening = await ticked(page).getAttribute('value');
 
-    await firstPastSecond(page);
+    await drag(page, 0, 1);
 
+    expect(await ids(page)).toEqual(after);
     await expect(page.locator('#sheet [data-number]')).toHaveText(['1', '2', '3']);
+    // The drag ticked nothing.
+    await expect(ticked(page)).toHaveAttribute('value', opening ?? '');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.locator('.topbar').getByRole('status')).toHaveText('Saved');
+    expect(await ids(page)).toEqual(after);
   });
 
-  test('an order that is refused goes back, and says why', async ({ page, problems }) => {
-    await seriesOfThree(page, 'Refused drag');
-    await page.route('**/order', (route) =>
-      route.fulfill({ status: 422, json: { error: 'Invented refusal' } }),
-    );
-    const before = await ids(page);
-
-    await drag(page, 0, 2);
-
-    await expect(page.getByRole('alert')).toHaveText('Invented refusal');
-    expect(await ids(page)).toEqual(before);
-    problems.splice(0);
-  });
-
-  test('an order that does not get through says why, each in its way', async ({
-    page,
-    problems,
-  }) => {
-    await seriesOfThree(page, 'Unsent');
-    const before = await ids(page);
-
-    for (const [fail, said] of [
-      [(route: Route) => route.abort('internetdisconnected'), 'no connection'],
-      [
-        (route: Route) => route.fulfill({ status: 403, body: 'Forbidden' }),
-        'sign-in may have ended',
-      ],
-      [(route: Route) => route.fulfill({ status: 500, body: 'Failed' }), 'the server failed'],
-    ] as const) {
-      await page.route('**/order', fail, { times: 1 });
-      await drag(page, 0, 2);
-      await expect(page.getByRole('alert')).toContainText(said);
-      expect(await ids(page)).toEqual(before);
-    }
-    problems.splice(0);
-  });
-
-  test('a click still opens what it is on', async ({ page }) => {
+  test('a click ticks the photo, and its link opens its page', async ({ page }) => {
     await seriesOfThree(page, 'Clicked');
 
-    await page.locator('#sheet a').first().click();
+    await page.locator('#sheet [data-handle]').nth(1).click();
+    await expect(page.locator('#sheet input[name="opens"]').nth(1)).toBeChecked();
+    await page.locator('#sheet [data-handle]').nth(1).click();
+
+    await page.locator('#sheet a.edit').first().click();
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Photo 1 of 3');
   });
@@ -98,7 +76,7 @@ test.describe('with a finger', () => {
   test('a swipe over the sheet scrolls the page and moves nothing', async ({ page }) => {
     await seriesOfThree(page, 'Swiped');
     const before = await ids(page);
-    const from = await centre(page.locator('#sheet a').first());
+    const from = await centre(page.locator('#sheet [data-handle]').first());
     const scrolled = () => page.evaluate(() => window.scrollY);
     const start = await scrolled();
 
@@ -111,15 +89,15 @@ test.describe('with a finger', () => {
   test('a finger that rests on a photo first drags it, and the page stays', async ({ page }) => {
     await seriesOfThree(page, 'Held');
     const before = await ids(page);
-    const items = page.locator('#sheet a');
+    const items = page.locator('#sheet [data-handle]');
     const to = await centre(items.nth(1));
     const from = await centre(items.first());
     const start = await page.evaluate(() => window.scrollY);
-    const saved = page.waitForResponse(/\/order$/);
+    const opening = await ticked(page).getAttribute('value');
 
     await swipe(page, from, to, 600);
 
-    expect((await saved).status()).toBe(200);
+    await expect(ticked(page)).toHaveAttribute('value', opening ?? '');
     expect(await ids(page)).toEqual([before[1], before[0], before[2]]);
     expect(await page.evaluate(() => window.scrollY)).toBe(start);
     await expect(page).toHaveURL(/\/admin\/series\/\d+$/);
