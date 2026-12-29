@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { openingOf, openingPhotos, placeInOpening, uprightPhoto } from '../../src/domain/opening';
+import {
+  openingOf,
+  openingPhotos,
+  placeInOpening,
+  tapOpening,
+  uprightPhoto,
+} from '../../src/domain/opening';
 import { LAYOUTS } from '../../src/domain/series';
 
 const tall = (name: string, homePosition: number | null = null) => ({
@@ -108,5 +114,27 @@ describe('placeInOpening', () => {
     ['it leaves the opening', null],
   ])('changes no other photo when %s', (_name, place) => {
     expect(placeInOpening([at(1, 0), at(2, null)], 1, place)).toEqual([]);
+  });
+});
+
+describe('tapping a photo in the editor', () => {
+  it.each(['cover', 'single'] as const)('opens a %s with it alone', (layout) => {
+    expect(tapOpening(layout, [1], 2)).toEqual([2]);
+  });
+
+  it.each(['pair', 'framed'] as const)('adds it to a %s, letting go of the oldest', (layout) => {
+    expect(tapOpening(layout, [1], 2)).toEqual([1, 2]);
+    expect(tapOpening(layout, [1, 2], 3)).toEqual([2, 3]);
+  });
+
+  it('lets go of a marked one', () => {
+    expect(tapOpening('pair', [1, 2], 1)).toEqual([2]);
+    // Also of one more than the layout has room for, left from another layout.
+    expect(tapOpening('single', [1, 2], 2)).toEqual([1]);
+  });
+
+  it('keeps the last one', () => {
+    expect(tapOpening('single', [1], 1)).toEqual([1]);
+    expect(tapOpening('pair', [2], 2)).toEqual([2]);
   });
 });
