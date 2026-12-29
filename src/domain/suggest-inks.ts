@@ -63,7 +63,7 @@ const speaks = (colour: Rgb) =>
   chroma(colour) >= 0.25 || Math.max(...colour) < 60 || Math.min(...colour) > 200;
 
 /** The colours a paper can take its inks from: the ones that say most first. */
-function voicesOf(pixels: Pixels): Rgb[] {
+export function voicesOf(pixels: Pixels): Rgb[] {
   // Sixteen steps of each channel.
   const found = grouped(
     insideOf(pixels),

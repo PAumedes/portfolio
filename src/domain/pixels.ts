@@ -22,6 +22,11 @@ export function colourOf([r, g, b]: Rgb): Colour {
   return colour.value;
 }
 
+export const rgbOf = (colour: Colour): Rgb => {
+  const channel = (at: number) => Number.parseInt(colour.slice(at, at + 2), 16);
+  return [channel(1), channel(3), channel(5)];
+};
+
 export function pixelsIn(
   { width, data }: Pixels,
   [left, top, right, bottom]: readonly [number, number, number, number],
