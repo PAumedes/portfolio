@@ -46,21 +46,32 @@ The about text leads, at a large reading size. The name is not set large; the he
 
 ## Admin
 
-A quiet tool for one person, on a laptop and a phone, to get a series looking right without touching code. The papers and photos of the series are its only colour: they appear as large flat areas (the strips of the list, the head of the editor), so it feels like the site.
+A quiet tool for one person, on a laptop and a phone, to get a series looking right without touching code. The papers and photos of the series are its only colour: they appear as large flat areas (the strips of the list, the preview of a series), so it feels like the site.
 
-- White page, near-black text, Host Grotesk. No cards, shadows or grey boxes: space and thin rules separate things.
-- One column on phones, two at most on wide screens. The section menu of the editor stays in sight on wide screens and is a plain list of links on phones.
+- White page, near-black text, Host Grotesk, square corners. No cards or shadows: space and thin rules separate things. The one grey is the ground of the preview, so that a white paper has an edge.
+- One column on phones, two at most on wide screens.
 - Targets of 44 px, inputs of 16 px, visible focus, labels always in sight, errors in words. What destroys is set apart and says so, not only in red.
 - Warnings never block, except that a series without photos cannot be published. Deleting the last photo of a published series makes it a draft.
-- The photos of a series are a contact sheet: five columns on wide screens, three on phones and two on the narrowest, each photo whole, with its number and, in words, whether it opens the home page or lacks a description. Its fields are on a page of their own, beside it at full size.
 - A draft says so in words, outlined. Facts about a series are set apart by space, not by dots.
-- A series gets its look by itself from its first photos: paper and ink from the opening photo, and a layout (busy edges, `framed`; a landscape first, `cover`; two verticals first, `pair`; else `single`). It says so in the Look section. It never touches a look saved by hand or a series that had photos; what is being chosen while it is on its way stays, and the rest is filled. Where no ink can be read on a gradient, the saved paper is the one colour of it.
+- A series gets its look by itself from its first photos: paper and ink from the opening photo, and a layout (busy edges, `framed`; a landscape first, `cover`; two verticals first, `pair`; else `single`). It says so under Look. It never touches a look saved by hand or a series that had photos; what is being chosen while it is on its way stays, and the rest is filled. Where no ink can be read on a gradient, the saved paper is the one colour of it.
 - On a black backdrop (black at most of its edges, their top included) the paper is that black, whatever of the sitter reaches its edges, and the inks are light ones: from makeup and clothes before skin.
-- Colours suggested from a photo are swatches to tap, beside a live sample. A tap saves nothing.
-- A series still on white is warned about first, with a button that takes the colours of its photo.
-- Publishing puts a series last on the home page, unless the box beside the button is cleared.
-- The Publish section shows the home page as it will be: the papers in the order they will have (a series new to them last), open on this series, on a laptop's screen or a phone's. A line under it says where the series will be and leads to their order. It is to be looked at, not used.
 - Whatever dragging does, a button does too.
+
+### The editor of a series
+
+One page, one form, one Save. All it holds is saved together or not at all.
+
+- A bar that stays in sight: the way back, the title, whether it is published, how saving stands, "Undo changes", "Save" and, on a draft, "Publish", which saves too. On a phone, Publish is at the end of Details.
+- On a laptop (from 1024 px) the page does not scroll: four parts (Photos, Look, Credits, Details) scroll in a column beside the preview. On a phone the preview stays at the top, small, and lets go while a keyboard is up.
+- What is missing is a short list that leads to the part with each thing, folded to one line when it is long.
+- Photos: a contact sheet three across, each photo whole. A tick opens the series with it, marked in words ("Opens", "Second"); it is dragged by itself, and a small "Edit" leads to its page. The buttons that move it show to the keyboard, and always without the script. Added photos are saved at once.
+- Tapping chooses the opening as the layout has room: one photo for `cover` and `single`, two for `pair` and `framed`. A new one takes the place of the oldest, and the last cannot be unticked.
+- Look: the four layouts as pictures, the colours in use with what the contrast says, and, folded, "Choose my own colours".
+- Details: a title, with another in English only if asked for; the kind of work; the magazine on an editorial alone; "Show it on the home page"; the address, folded; "Take it off the site" and "Delete this series".
+- A new series has a place on the home page, the last one. A draft without a place stays off its papers, and is told so.
+- A save that is refused keeps all that was typed and leads to the part that is wrong. A series changed elsewhere since the page was opened is not written over: the page says so, and saving again writes what it holds.
+- Without the script everything works but uploading and drawing what is not saved. Enter saves, and never publishes, removes or moves.
+- The preview shows the home page on this series as it was saved, on a laptop's screen or a phone's, with where it stands among the papers and the way to their order. It is to be looked at, not used.
 
 ## Credits
 

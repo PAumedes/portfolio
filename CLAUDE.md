@@ -16,7 +16,9 @@ content: **a merge to `main` deploys to the live site** ([docs/LAUNCH.md](docs/L
 nothing may change or lose stored data. After the launch: photos first, with no large name, and a
 series that looks right from the start (`clearer-start`); credits in columns, one person with
 several roles, the trade's words untranslated and no name in the home page's bar
-(`credits-and-words`). Update this section in each PR.
+(`credits-and-words`); the editor of a series as one page with one save, all or nothing
+(`series-editor`: the server and the page are done; the script that switches tabs and draws the
+draft is next). Update this section in each PR.
 
 ## Commands
 
