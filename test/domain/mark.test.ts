@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import type { Editable } from '../../src/domain/draft';
+import { markOf, movedSince } from '../../src/domain/mark';
+import { NEUTRAL } from '../../src/domain/own-look';
+import { person, photo, series } from '../support/builders';
+
+const photos = (...places: (number | null)[]) =>
+  places.map((homePosition, at) => ({
+    ...photo(`photo-${at + 1}`, { homePosition }),
+    id: at + 1,
+  }));
+
+function stored(overrides: Partial<Editable> = {}): Editable {
+  return {
+    ...series('Lila'),
+    photos: photos(0, null),
+    credits: [{ role: 'model', person: person('Ada Invented') }],
+    ...overrides,
+  };
+}
+
+const mark = markOf(stored());
+const changed = (overrides: Partial<Editable>) => movedSince(mark, stored(overrides));
+
+describe('the mark of what a form was loaded with', () => {
+  it('holds while nothing the form writes has changed', () => {
+    expect(changed({})).toBe(false);
+    // Published or not is no part of what a save writes; nor is the place among the papers.
+    expect(changed({ published: true })).toBe(false);
+    expect(movedSince(markOf(stored({ homePosition: 1 })), stored({ homePosition: 5 }))).toBe(false);
+  });
+
+  it.each([
+    ['the title', { title: { es: 'Otra', en: 'Lila' } }],
+    ['the address', { slug: series('otra').slug }],
+    ['the category', { category: 'test' as const }],
+    ['the magazine', { publication: 'Invented' }],
+    ['the layout', { layout: 'pair' as const }],
+    ['the paper', { paper: NEUTRAL.paper }],
+    ['the ink', { ink: NEUTRAL.ink }],
+    ['the feather', { feather: 3 }],
+    ['the place on the home page', { homePosition: 0 }],
+    ['the credits', { credits: [] }],
+    ['a name credited', { credits: [{ role: 'model' as const, person: person('Bea') }] }],
+    ['the order', { photos: photos(0, null).toReversed() }],
+    ['the opening', { photos: photos(null, 0) }],
+    ['a photo deleted', { photos: photos(0) }],
+  ])('does not hold once %s has changed', (_what, overrides) => {
+    expect(changed(overrides)).toBe(true);
+  });
+
+  it('holds when photos are added', () => {
+    expect(changed({ photos: photos(0, null, null, null) })).toBe(false);
+  });
+
+  it('does not count photos apart from their place: a description, a focus point', () => {
+    const described = photos(0, null).map((one) => ({ ...one, alt: { es: 'x', en: 'y' } }));
+
+    expect(changed({ photos: described })).toBe(false);
+  });
+
+  it('holds through the look a series takes by itself, when loaded before it had one', () => {
+    const empty = stored({ ...NEUTRAL, layout: 'single', feather: 8, photos: [] });
+    const loaded = markOf(empty);
+    const taken = { ...empty, ink: series('x').ink, layout: 'pair' as const };
+
+    expect(movedSince(loaded, { ...taken, photos: photos(null, null) })).toBe(false);
+    expect(movedSince(loaded, { ...taken, category: 'test' })).toBe(true);
+    // A series with photos takes none, so any change of its look is someone's.
+    expect(movedSince(markOf({ ...empty, photos: photos(null) }), taken)).toBe(true);
+  });
+
+  it.each(['', 'nonsense', 'v1..c.0'])('does not hold when it is %o', (bad) => {
+    expect(movedSince(bad, stored())).toBe(true);
+  });
+});
