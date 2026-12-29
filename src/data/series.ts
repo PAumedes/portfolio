@@ -4,6 +4,7 @@ import { fail, ok, type Result } from '../domain/result';
 import type { Series } from '../domain/series';
 import { reorder } from './order';
 import { noSeries, seriesExists } from './series-lookup';
+import { readRevision, saveSeries, type Saved, type SeriesWrite } from './series-save';
 import {
   clearCredits,
   columnsOf,
@@ -21,6 +22,8 @@ import {
   type StoredSeries,
 } from './rows';
 import { changingOne, expecting, insertedId } from './writes';
+
+export type { Saved, SeriesWrite };
 
 export interface CreditEntry {
   readonly personId: number;
@@ -44,6 +47,10 @@ export interface SeriesRepository {
   updateIf(id: number, stillHas: Partial<Series>, changes: Partial<Series>): Promise<boolean>;
   /** Gives a series that has no place on the home page the one after the last. */
   appendToRack(id: number): Promise<void>;
+  /** What `saveEdit` counts on of a series, to be read before the series is. Null: none. */
+  revision(id: number): Promise<string | null>;
+  /** Everything the editor holds, in one write, only while the series is at `revision`. */
+  saveEdit(id: number, revision: string, write: SeriesWrite): Promise<Saved>;
   /** Returns the storage keys of the files that are now unused. */
   delete(id: number): Promise<Result<string[]>>;
   reorder(ids: readonly number[]): Promise<Result<null>>;
@@ -157,6 +164,10 @@ export function seriesRepository(db: D1Database): SeriesRepository {
         .bind(id)
         .run();
     },
+
+    revision: (id) => readRevision(db, id),
+
+    saveEdit: (id, revision, write) => saveSeries(db, id, revision, write),
 
     async delete(id) {
       const [photos, removed] = await db.batch<{ storage_key: string }>([
