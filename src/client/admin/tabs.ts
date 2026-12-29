@@ -50,7 +50,10 @@ export function tabs(): void {
     show(name);
     history.replaceState(history.state, '', `#${name}`);
     form.setAttribute('action', `${action}#${name}`);
-    toStart(list, panels.find((panel) => panel.id === name));
+    toStart(
+      list,
+      panels.find((panel) => panel.id === name),
+    );
   };
 
   for (const [at, link] of links.entries()) {

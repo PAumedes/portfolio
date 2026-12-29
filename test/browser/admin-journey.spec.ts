@@ -3,7 +3,7 @@
  * admin that runs in every engine (playwright.config.ts).
  */
 import { ADMIN } from './admin-server';
-import { newSeries, picture } from './admin-pages';
+import { newSeries, openPart, picture } from './admin-pages';
 import { expect, test } from './fixtures';
 
 test.use({ baseURL: ADMIN });
@@ -12,8 +12,10 @@ test('a photo is added by the script, described, and published', async ({ page }
   // Each project leaves its own on the server.
   const title = `Journey in ${info.project.name}`;
   await newSeries(page, title);
+  await openPart(page, 'Details');
   const slug = await page.locator('#details').getByLabel('Address').inputValue();
 
+  await openPart(page, 'Photos');
   await page.getByLabel(/^Add photos/).setInputFiles({
     name: 'invented.jpg',
     mimeType: 'image/jpeg',

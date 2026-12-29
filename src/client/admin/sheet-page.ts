@@ -31,7 +31,9 @@ export function layoutChosen(form: HTMLFormElement): Layout {
 
 /** The sheet with each photo marked as it opens the series now, tapped or by itself. */
 export function markedPhotos(form: HTMLFormElement): Shown[] {
-  const tapped = tappedOf(form.querySelector<HTMLInputElement>('[name="openingOrder"]')?.value ?? '');
+  const tapped = tappedOf(
+    form.querySelector<HTMLInputElement>('[name="openingOrder"]')?.value ?? '',
+  );
   const photos = sheetPhotos(form);
   if (tapped.length === 0) return photos;
   const opening = openingNow(layoutChosen(form), photos, tapped);

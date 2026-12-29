@@ -276,10 +276,7 @@ test.describe('the photos', () => {
     const thumbs = page.locator('#sheet .thumb');
 
     await expect(page.locator('#sheet img').first()).toHaveCSS('object-fit', 'cover');
-    const [first, second] = [
-      await thumbs.first().boundingBox(),
-      await thumbs.nth(1).boundingBox(),
-    ];
+    const [first, second] = [await thumbs.first().boundingBox(), await thumbs.nth(1).boundingBox()];
     expect(second?.height).toBe(first?.height);
     const mark = await page.locator('#sheet [data-opens-mark]').first().boundingBox();
     expect(mark?.y).toBeGreaterThan(first?.y ?? 0);
@@ -468,10 +465,10 @@ test.describe('the preview of what is not saved', () => {
     await page.getByText('Choose my own colours').click();
 
     await page.getByLabel('Colour 1', { exact: true }).fill('#204060');
-    await expect(inside(page).locator('.scene.current')).toHaveCSS(
-      'background-color',
-      'rgb(32, 64, 96)',
-    );
+    await page.getByLabel(/^Ink \(/).fill('#eeeeee');
+    const shown = inside(page).locator('.scene.current');
+    await expect(shown).toHaveCSS('background-color', 'rgb(32, 64, 96)');
+    await expect(shown.locator('h2')).toHaveCSS('color', 'rgb(238, 238, 238)');
 
     await openPart(page, 'Photos');
     const source = await page.locator('#sheet img').nth(2).getAttribute('src');
@@ -548,7 +545,11 @@ test.describe('the preview of what is not saved', () => {
       'true',
     );
     await expect(inside(page).locator('h1')).toHaveText('Remembered still');
-    expect(await inside(page).locator('html').evaluate(() => innerWidth)).toBe(390);
+    expect(
+      await inside(page)
+        .locator('html')
+        .evaluate(() => innerWidth),
+    ).toBe(390);
     await expect(page.locator('.previews a:visible')).toHaveCount(2);
   });
 

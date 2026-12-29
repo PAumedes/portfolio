@@ -788,14 +788,15 @@ button:disabled,
     padding-bottom: 1.5rem;
   }
 
-  .tabs {
+  /* With the script, which shows one part under them. */
+  [data-tabbed] .tabs {
     position: sticky;
     z-index: 2;
     top: calc(var(--bar) + var(--stage));
   }
 
   /* Without a photo there is no screen for them to stand under. */
-  main.editor:not(:has(.home-preview)) .tabs {
+  [data-tabbed]:not(:has(.home-preview)) .tabs {
     top: var(--bar);
   }
 
@@ -803,6 +804,11 @@ button:disabled,
   main.editor:has(:is(input[type='text'], input[type='url'], input[type='number'], textarea):focus)
     :is(.home-preview, .tabs) {
     position: static;
+  }
+
+  /* What takes the focus is scrolled to below all that is held at the top. */
+  html:has([data-tabbed] .home-preview) {
+    scroll-padding-top: calc(3.75rem + clamp(9rem, 40vh, 23.75rem) + 3.5rem);
   }
 
   .preview-said,
@@ -826,6 +832,13 @@ button:disabled,
   .home-preview,
   .tabs {
     position: static;
+  }
+}
+
+/* Without the script the preview is of what is stored, and takes less room. */
+@media (width < 1024px) and (scripting: none) {
+  main.editor {
+    --stage: clamp(9rem, 30vh, 17rem);
   }
 }
 

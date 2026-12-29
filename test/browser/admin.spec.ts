@@ -1,7 +1,7 @@
 /** The admin as the owner uses it, on a phone and a desktop, with no script of its own. */
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { framesLoaded, newSeries, picture, upload } from './admin-pages';
+import { framesLoaded, newSeries, openPart, picture, upload } from './admin-pages';
 import { ADMIN, UNSIGNED } from './admin-server';
 import { expect, PHONE, test } from './fixtures';
 
@@ -178,7 +178,7 @@ test('the buttons of a strip stand at the end of its row on a desktop', async ({
 });
 
 test.describe('the contact sheet', () => {
-  test('holds twenty photos in two screens of a phone, whole and in columns', async ({ page }) => {
+  test('holds twenty photos in two screens of a phone, in columns', async ({ page }) => {
     await page.setViewportSize(PHONE);
     const id = await newSeries(page, 'Twenty');
     const [upright, across] = [
@@ -212,11 +212,12 @@ test.describe('the contact sheet', () => {
     // The number of a photo stands under its middle, and a field is no wider than is read.
     await expect(page.locator('#sheet li').first()).toHaveCSS('text-align', 'center');
     await page.setViewportSize({ width: 1440, height: 900 });
+    await openPart(page, 'Details');
     const field = await page.locator('#details').getByLabel('Title', { exact: true }).boundingBox();
     expect(field?.width).toBeLessThanOrEqual(640);
     await page.setViewportSize(PHONE);
-    // Whole photos, never cropped to fill their place.
-    await expect(page.locator('#sheet img').first()).toHaveCSS('object-fit', 'contain');
+    // Each fills its place, so that all are as tall.
+    await expect(page.locator('#sheet img').first()).toHaveCSS('object-fit', 'cover');
   });
 });
 
@@ -224,6 +225,7 @@ test('the bar of a series stays in sight, over the parts that scroll', async ({ 
   for (const size of [DESKTOP, PHONE]) {
     await page.setViewportSize(size);
     await page.goto('/admin/series/1');
+    await openPart(page, 'Details');
     await page.locator('#details').getByRole('link', { name: 'Delete this series' }).focus();
 
     const box = await page.locator('.topbar').boundingBox();

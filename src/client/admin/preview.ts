@@ -48,7 +48,10 @@ export function livePreview(): void {
     switches.hidden = !shown;
     for (const button of switches.querySelectorAll<HTMLElement>('button')) {
       const { previewPage, previewScreen } = button.dataset;
-      button.setAttribute('aria-pressed', String((previewPage ?? previewScreen) === (previewPage ? page : screen)));
+      button.setAttribute(
+        'aria-pressed',
+        String((previewPage ?? previewScreen) === (previewPage ? page : screen)),
+      );
     }
     for (const link of pane.querySelectorAll<HTMLElement>('[data-page]')) {
       link.hidden = link.dataset.page !== page;

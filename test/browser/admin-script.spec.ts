@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 
 import { ADMIN } from './admin-server';
-import { framesLoaded, newSeries, picture, seriesWithPhoto, upload } from './admin-pages';
+import { framesLoaded, newSeries, openPart, picture, seriesWithPhoto, upload } from './admin-pages';
 import sharp from 'sharp';
 import { expect, PHONE, test } from './fixtures';
 
@@ -27,7 +27,10 @@ const saveAll = async (page: Page) => {
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('.topbar').getByRole('status')).toHaveText('Saved');
 };
-const chooseOwn = (page: Page) => page.getByText('Choose my own colours').click();
+const chooseOwn = async (page: Page) => {
+  await openPart(page, 'Look');
+  await page.getByText('Choose my own colours').click();
+};
 const openAddress = (page: Page) => page.getByText('Address of the page').click();
 
 test.describe('unsaved changes', () => {
@@ -37,6 +40,7 @@ test.describe('unsaved changes', () => {
     await newSeries(page, 'Unsaved', 'Editorial');
     const asked = leaving(page);
     const address = page.locator('#details').getByLabel('Magazine');
+    await openPart(page, 'Details');
 
     await address.fill('Invented Magazine');
     await leave(page);
@@ -52,7 +56,9 @@ test.describe('unsaved changes', () => {
   test('are asked about on the way to the page of a photo too', async ({ page }) => {
     await seriesWithPhoto(page, 'To a photo');
     const asked = leaving(page);
+    await openPart(page, 'Details');
     await page.locator('#details').getByLabel('Title', { exact: true }).fill('Typed');
+    await openPart(page, 'Photos');
 
     await page.locator('#sheet a.edit').click();
 
@@ -61,6 +67,7 @@ test.describe('unsaved changes', () => {
 
   test('include what a refused save sent back', async ({ page, problems }) => {
     await newSeries(page, 'Refused and kept');
+    await openPart(page, 'Details');
     await openAddress(page);
     await page.locator('#details').getByLabel('Address').fill('Not an address');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -152,6 +159,7 @@ test.describe('a row added and left empty', () => {
     await newSeries(page, 'Empty row');
     const asked = leaving(page);
     const credits = page.locator('#credits');
+    await openPart(page, 'Credits');
 
     await credits.getByRole('button', { name: 'Add a person' }).click();
     await credits.getByRole('group', { name: 'Roles of person 2' }).getByLabel('Hair').check();
@@ -165,6 +173,7 @@ test.describe('a row added and left empty', () => {
     await newSeries(page, 'Named row');
     const asked = leaving(page);
     const credits = page.locator('#credits');
+    await openPart(page, 'Credits');
 
     await credits.getByRole('button', { name: 'Add a person' }).click();
     await credits.getByRole('combobox', { name: 'Name of person 2' }).fill('Ada Typed');
@@ -181,6 +190,7 @@ async function chooseElsewhere(page: Page, id: string): Promise<void> {
   const tab = await page.context().newPage();
   await tab.goto(`/admin/series/${id}`);
   const look = tab.locator('#look');
+  await openPart(tab, 'Look');
   await look.locator('[value="framed"]').check();
   await chooseOwn(tab);
   await look.getByLabel('Colour 1', { exact: true }).fill('#fde9fb');
@@ -208,7 +218,9 @@ test.describe('uploading', () => {
   }) => {
     await newSeries(page, 'Uploaded', 'Editorial');
     const publication = page.locator('#details').getByLabel('Magazine');
+    await openPart(page, 'Details');
     await publication.fill('Typed before');
+    await openPart(page, 'Photos');
     // The first is held back, to show that they join in the order chosen.
     await page.route('**/sizes/*', async (route) => {
       if (route.request().url().includes('/sizes/480'))
@@ -236,6 +248,7 @@ test.describe('uploading', () => {
     ).toBeVisible();
     // Saved by the upload itself, not by leaving.
     const asked = leaving(page);
+    await openPart(page, 'Details');
     await publication.fill('');
     await leave(page);
     await expect(listed(page)).toBeVisible();
@@ -507,8 +520,10 @@ test.describe('the focus point', () => {
 
 test.describe('the magazine', () => {
   const field = (page: Page) => page.locator('#details').getByLabel('Magazine');
-  const choose = (page: Page, category: string) =>
-    page.locator('#details').getByRole('radio', { name: category }).check();
+  const choose = async (page: Page, category: string) => {
+    await openPart(page, 'Details');
+    await page.locator('#details').getByRole('radio', { name: category }).check();
+  };
 
   test('is asked for on an editorial alone, and keeps what it had', async ({ page }) => {
     await newSeries(page, 'Magazine asked');
@@ -541,6 +556,7 @@ test.describe('credits', () => {
   test('take another person without being saved first', async ({ page }) => {
     await newSeries(page, 'People added');
     const credits = page.locator('#credits');
+    await openPart(page, 'Credits');
     await credits.getByRole('combobox', { name: 'Name of person 1' }).fill('Ada Added');
     const address = page.url();
     await credits.getByRole('group', { name: 'Roles of person 1' }).getByLabel('Model').check();
@@ -645,6 +661,7 @@ test.describe('a series that gets its first photos', () => {
 
   test('leaves alone a look that is being chosen by hand', async ({ page }) => {
     await newSeries(page, 'Chosen by hand');
+    await openPart(page, 'Look');
     await page.locator('#look [value="framed"]').check();
 
     await page.getByLabel(/^Add photos/).setInputFiles([await upright('a')]);
@@ -826,7 +843,8 @@ test.describe('the home page inside the editor', () => {
       );
 
       // The keyboard goes past it: from what is before the frame straight to what is after.
-      await page.getByRole('link', { name: 'Delete this series' }).focus();
+      const last = viewport.width < 1024 ? 'Series page' : 'Phone';
+      await page.locator('[data-preview-switches]').getByRole('button', { name: last }).focus();
       await page.keyboard.press('Tab');
       await expect(page.getByRole('link', { name: 'Change the order' })).toBeFocused();
     });
@@ -835,53 +853,52 @@ test.describe('the home page inside the editor', () => {
 
 test.describe('a series still on white', () => {
   const warning = (page: Page) => page.locator('.warnings a', { hasText: 'still white' });
-  const button = (page: Page) => page.getByRole('button', { name: 'Use the colours of my photo' });
+  const pairs = (page: Page) => page.locator('[data-pairs] button');
+  const paper = (page: Page) => page.locator('#look [name="colour0"]');
+  const white = async (page: Page, title: string) => {
+    const id = await seriesWithPhoto(page, title, await picture(600, 900, '#02080a'));
+    await openPart(page, 'Look');
+    return id;
+  };
 
-  test('takes the colours of its photo from the warning, and saves them', async ({ page }) => {
-    await seriesWithPhoto(page, 'Still white', await picture(600, 900, '#02080a'));
-    const asked = leaving(page);
-    const look = page.locator('#look');
-    await look.locator('[value="framed"]').check();
+  test('takes the colours of its photo by a pair, and saves them with Save', async ({ page }) => {
+    await white(page, 'Still white');
+    await page.locator('#look [value="framed"]').check();
 
-    await button(page).click();
+    await pairs(page).nth(1).click();
 
-    await expect(warning(page)).toHaveCount(0);
-    await expect(page.locator('#publish [data-colours-said]')).toContainText('Colours taken');
-    await expect(look.locator('[name="colour0"]')).not.toHaveValue('#ffffff');
-    // The layout being chosen is neither saved nor lost.
-    await expect(look.locator('[value="framed"]')).toBeChecked();
-    await leave(page);
-    await expect.poll(() => asked).toEqual(['beforeunload']);
-    await look.locator('[value="single"]').check();
-    await page.reload();
-    expect(asked).toHaveLength(1);
-    await expect(look.locator('[name="colour0"]')).not.toHaveValue('#ffffff');
+    await expect(paper(page)).not.toHaveValue('#ffffff');
+    const stored = await (await page.request.get(page.url())).text();
+    expect(stored).toContain('value="#ffffff"');
+    // The layout chosen stays, and is saved with them.
+    await saveAll(page);
+    await expect(page.locator('#look [value="framed"]')).toBeChecked();
+    await expect(paper(page)).not.toHaveValue('#ffffff');
     await expect(warning(page)).toHaveCount(0);
   });
 
-  test('leaves a look chosen in another tab, and shows it', async ({ page, problems }) => {
-    const id = await seriesWithPhoto(page, 'Chosen in a tab', await picture(600, 900, '#02080a'));
+  test('does not write over a look chosen in another tab', async ({ page, problems }) => {
+    const id = await white(page, 'Chosen in a tab');
+    await pairs(page).nth(1).click();
     await chooseElsewhere(page, id);
 
-    await button(page).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
 
-    await expect(page.locator('#publish [data-colours-said]')).toHaveText(CHOSEN);
-    await expect(page.locator('#look [name="colour0"]')).toHaveValue('#fde9fb');
-    await expect(page.locator('[data-head]')).toHaveCSS('background-color', 'rgb(253, 233, 251)');
-    await expect(warning(page)).toHaveCount(0);
+    await expect(page.getByRole('alert')).toContainText('changed somewhere else');
     // The browser reports the 409 itself.
     problems.splice(0);
   });
 
-  test('says when they could not be taken', async ({ page, problems }) => {
-    await seriesWithPhoto(page, 'White and failing');
-    await page.route('**/look/colours', (route) => route.abort());
+  test('keeps what it has alone on offer when its photo cannot be read', async ({
+    page,
+    problems,
+  }) => {
+    await page.route('**/admin/files/**', (route) => route.abort());
+    await white(page, 'White and unread');
 
-    await button(page).click();
-
-    await expect(page.locator('#publish [data-colours-said]')).toContainText('nothing was changed');
-    await expect(warning(page)).toHaveCount(1);
-    // The browser reports the aborted request itself.
+    await expect(pairs(page)).toHaveCount(1);
+    await expect(pairs(page)).toHaveAttribute('aria-pressed', 'true');
+    // The browser reports the aborted requests itself.
     problems.splice(0);
   });
 
@@ -896,6 +913,7 @@ test.describe('a series still on white', () => {
       await page.getByText(/things to look at/).click();
       await expect(warning(page)).toBeVisible();
       await expect(warning(page)).toHaveAttribute('href', '#look');
+      await expect(page.locator('[data-pairs] button')).toHaveCount(0);
     });
   });
 });

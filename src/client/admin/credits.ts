@@ -30,7 +30,9 @@ export function editCredits(): void {
     for (const [place, row] of [...list.querySelectorAll('[data-row]')].entries()) {
       row.querySelector('.moves')?.remove();
       row.append(buttonsOf(place + 1));
-      for (const hidden of row.querySelectorAll('label .visually-hidden, legend .visually-hidden')) {
+      for (const hidden of row.querySelectorAll(
+        'label .visually-hidden, legend .visually-hidden',
+      )) {
         hidden.textContent = WORDS.credits.ofRow(place + 1);
       }
     }

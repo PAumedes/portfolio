@@ -11,28 +11,28 @@ import { expect, PHONE, test } from './fixtures';
 
 test.use({ baseURL: ADMIN });
 
-async function seriesOfThree(page: Page, title: string): Promise<void> {
+async function seriesOfThree(page: Page, title: string, photos = 3): Promise<void> {
   const id = await newSeries(page, title);
   const photo = await picture(300, 450, '#dddddd');
-  for (let number = 0; number < 3; number++) await upload(page, id, photo);
+  for (let number = 0; number < photos; number++) await upload(page, id, photo);
   await page.reload();
 }
 
 const ticked = (page: Page) => page.locator('#sheet input[name="opens"]:checked');
+const tapped = (page: Page) => page.locator('[data-opening-order]');
 
 test.describe('with a mouse', () => {
   test('photos are put in order and numbered anew, to be saved by Save', async ({ page }) => {
     await seriesOfThree(page, 'Dragged');
     const before = await ids(page);
     const after = [before[1], before[0], before[2]];
-    const opening = await ticked(page).getAttribute('value');
-
     await drag(page, 0, 1);
 
     expect(await ids(page)).toEqual(after);
     await expect(page.locator('#sheet [data-number]')).toHaveText(['1', '2', '3']);
-    // The drag ticked nothing.
-    await expect(ticked(page)).toHaveAttribute('value', opening ?? '');
+    // The drag tapped nothing: what opens by itself follows the order.
+    await expect(tapped(page)).toHaveValue('');
+    await expect(ticked(page)).toHaveAttribute('value', after[0] ?? '');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.locator('.topbar').getByRole('status')).toHaveText('Saved');
     expect(await ids(page)).toEqual(after);
@@ -74,7 +74,8 @@ test.describe('with a finger', () => {
   }
 
   test('a swipe over the sheet scrolls the page and moves nothing', async ({ page }) => {
-    await seriesOfThree(page, 'Swiped');
+    // Enough to have somewhere to scroll to.
+    await seriesOfThree(page, 'Swiped', 12);
     const before = await ids(page);
     const from = await centre(page.locator('#sheet [data-handle]').first());
     const scrolled = () => page.evaluate(() => window.scrollY);
@@ -93,11 +94,10 @@ test.describe('with a finger', () => {
     const to = await centre(items.nth(1));
     const from = await centre(items.first());
     const start = await page.evaluate(() => window.scrollY);
-    const opening = await ticked(page).getAttribute('value');
 
     await swipe(page, from, to, 600);
 
-    await expect(ticked(page)).toHaveAttribute('value', opening ?? '');
+    await expect(tapped(page)).toHaveValue('');
     expect(await ids(page)).toEqual([before[1], before[0], before[2]]);
     expect(await page.evaluate(() => window.scrollY)).toBe(start);
     await expect(page).toHaveURL(/\/admin\/series\/\d+$/);
