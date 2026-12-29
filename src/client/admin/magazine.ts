@@ -4,11 +4,12 @@
  */
 export function magazineField(): void {
   const field = document.querySelector<HTMLElement>('[data-magazine]');
-  const category = field?.closest('form')?.querySelector<HTMLSelectElement>('[name="category"]');
-  if (!field || !category) return;
+  const form = field?.closest('form');
+  if (!field || !form?.querySelector('[name="category"]')) return;
   const show = () => {
-    field.hidden = category.value !== 'editorial' && !field.querySelector('[aria-invalid]');
+    const chosen = form.querySelector<HTMLInputElement>('[name="category"]:checked');
+    field.hidden = chosen?.value !== 'editorial' && !field.querySelector('[aria-invalid]');
   };
-  category.addEventListener('change', show);
+  form.addEventListener('change', show);
   show();
 }

@@ -18,7 +18,8 @@ export function liveLooks(): void {
 
 function liveLook(form: HTMLFormElement, fieldset: Element): void {
   // The fields of a photo hold its own colours in a part of the form.
-  const part = fieldset.parentElement ?? form;
+  // In the editor, all of the look: its warning stands outside what folds the colours away.
+  const part = fieldset.closest('[data-colours]') ?? fieldset.parentElement ?? form;
   const contrast = part.querySelector('[data-contrast]');
   const sample = part.querySelector<HTMLElement>('[data-sample]');
 

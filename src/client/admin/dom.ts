@@ -18,3 +18,10 @@ export function fieldsOf(form: HTMLFormElement): URLSearchParams {
   }
   return fields;
 }
+
+/** The numbers of a contact sheet follow the places. */
+export function number(list: HTMLElement): void {
+  for (const [place, shown] of list.querySelectorAll('[data-number]').entries()) {
+    shown.textContent = String(place + 1);
+  }
+}

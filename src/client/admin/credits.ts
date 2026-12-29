@@ -10,7 +10,7 @@ const NAME_FIELD = 'input[list]';
 
 export function addPeople(): void {
   const add = document.querySelector('[data-add-person]');
-  const rows = add?.closest('form')?.querySelector('ol');
+  const rows = add?.closest('[data-credits]')?.querySelector('ol');
   if (!add || !rows) return;
 
   // Rows taken out are not numbered again, so that no two ever share a number.

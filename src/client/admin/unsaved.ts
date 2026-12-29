@@ -4,8 +4,13 @@ import { fieldsOf } from './dom';
 /** What a form would send that would be lost, to tell whether it has changed. */
 const contents = (form: HTMLFormElement): string => {
   const fields = fieldsOf(form);
-  if (form.matches('[data-credits]')) return namedRows(fields);
-  // By name, so that a field taken into use does not count by where it is.
+  if (form.querySelector('[data-credits]')) asRows(fields);
+  return sorted(fields);
+};
+
+/** By name, so that a field taken into use does not count by where it is. */
+const sorted = (fields: URLSearchParams): string => {
+  // A stable sort: the values of one name stay in their order, as the photos of a sheet.
   fields.sort();
   return fields.toString();
 };
@@ -15,17 +20,22 @@ function withSaved(loaded: string, form: HTMLFormElement, names: RegExp): string
   const kept = [...new URLSearchParams(loaded)].filter(([name]) => !names.test(name));
   const saved = [...fieldsOf(form)].filter(([name]) => names.test(name));
   const fields = new URLSearchParams([...kept, ...saved]);
-  fields.sort();
-  return fields.toString();
+  return sorted(fields);
 }
 
-/** The rows of credits that have a name: an empty one is nothing, whatever is ticked in it. */
-function namedRows(fields: URLSearchParams): string {
+/**
+ * The rows of credits that have a name, as one field: an empty one is nothing, whatever is ticked
+ * in it, and the number of a row says nothing.
+ */
+function asRows(fields: URLSearchParams): void {
   const numbers = fields.getAll('row');
   const rows = fields
     .getAll('name')
     .map((name, row) => [fields.getAll(`roles-${numbers[row] ?? ''}`), name] as const);
-  return JSON.stringify(rows.filter(([, name]) => name.trim() !== ''));
+  for (const name of [...new Set(fields.keys())]) {
+    if (name === 'row' || name === 'name' || name.startsWith('roles-')) fields.delete(name);
+  }
+  fields.append('rows', JSON.stringify(rows.filter(([, name]) => name.trim() !== '')));
 }
 
 /** The fields of these names among those of `contents`. */
@@ -34,9 +44,19 @@ const named = (contents: string, names: RegExp) =>
     [...new URLSearchParams(contents)].filter(([name]) => names.test(name)),
   ).toString();
 
-/** What the server sent back because it would not save it. */
+/** What the server sent back without saving it: refused, or a draft to go on with. */
 const refused = (form: HTMLFormElement) =>
-  form.querySelector('[aria-invalid="true"], .error') !== null;
+  form.hasAttribute('data-unsaved') || form.querySelector('[aria-invalid="true"], .error') !== null;
+
+/** `loaded` with the fields of what the script added to the page from what is stored. */
+function withAdded(loaded: string, items: readonly Element[]): string {
+  const fields = new URLSearchParams(loaded);
+  for (const input of items.flatMap((item) => [...item.querySelectorAll('input')])) {
+    const unticked = input.type === 'checkbox' && !input.checked;
+    if (input.name && !unticked) fields.append(input.name, input.value);
+  }
+  return sorted(fields);
+}
 
 export interface Forms {
   /** Whether leaving would lose something of this form. */
@@ -52,6 +72,15 @@ export function guardUnsaved(busy: () => boolean): Forms {
   const forms = [...document.querySelectorAll<HTMLFormElement>('form[method="post"]')];
   const loaded = new Map(forms.map((form) => [form, contents(form)]));
   const unsaved = (form: HTMLFormElement) => refused(form) || contents(form) !== loaded.get(form);
+
+  // Photos that joined the sheet are stored, so they are nothing to lose.
+  document.addEventListener('appended', (event) => {
+    const items = (event as CustomEvent<readonly Element[]>).detail;
+    for (const form of forms) {
+      const within = items.filter((item) => form.contains(item));
+      if (within.length) loaded.set(form, withAdded(loaded.get(form) ?? '', within));
+    }
+  });
 
   // The form being sent is not lost by leaving: it is what is being saved.
   let sending: EventTarget | null = null;

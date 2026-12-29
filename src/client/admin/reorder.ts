@@ -1,16 +1,25 @@
 /**
- * Puts a list in order by dragging, with a mouse, a pen or a finger, and saves the order once, on
- * the drop. The buttons that move stay the way of a keyboard. The listeners are on the page, so
+ * Puts a list in order by dragging, with a mouse, a pen or a finger. A list that names an address
+ * saves its order once, on the drop; one that names none is saved with its form. The buttons that move stay the way of a keyboard. The listeners are on the page, so
  * that a list an upload replaces needs none of its own.
  */
 import { WORDS } from '../../admin/words';
 import { ask } from './ask';
 import { gesture, HOLD } from './drag-gesture';
-import { element } from './dom';
+import { element, number } from './dom';
 
 /** This near the top or bottom of the screen, a drag scrolls the page. */
 const EDGE = 60;
 const SCROLL_STEP = 12;
+
+/**
+ * What an item of a list is dragged by: what says so, or else a link of it that does not lead to
+ * a page of its own. Its buttons are for pressing.
+ */
+const handleOf = (target: EventTarget | null) =>
+  target instanceof Element
+    ? target.closest('[data-reorder] > li :is([data-handle], a:not(.edit))')
+    : null;
 
 interface Press {
   readonly pointer: number;
@@ -45,13 +54,15 @@ export function dragToOrder(): void {
     // The click comes at once, if it comes.
     window.setTimeout(() => (dragged = false));
     if (!drop) list.append(...before);
-    else if (before.some((one, place) => list.children[place] !== one)) void save(list, before);
+    else if (before.some((one, place) => list.children[place] !== one)) {
+      if (list.dataset.reorder) void save(list, before);
+      else moved(list, item);
+    }
   };
 
   document.addEventListener('pointerdown', (event) => {
     if (press || event.button !== 0 || !(event.target instanceof Element)) return;
-    // By the link of an item: its buttons are for pressing.
-    const item = event.target.closest('a')?.closest<HTMLElement>('[data-reorder] > li');
+    const item = handleOf(event.target)?.closest<HTMLElement>('[data-reorder] > li');
     const list = item?.parentElement;
     if (!item || !list) return;
     const held: Press = {
@@ -99,8 +110,7 @@ export function dragToOrder(): void {
     { passive: false },
   );
   // The browser's own drag of a link or a photo, and its menu on a long press, are in the way.
-  const onItem = (target: EventTarget | null) =>
-    target instanceof Element && target.closest('[data-reorder] > li > a') !== null;
+  const onItem = (target: EventTarget | null) => handleOf(target) !== null;
   document.addEventListener('dragstart', (event) => {
     if (onItem(event.target)) event.preventDefault();
   });
@@ -116,10 +126,24 @@ export function dragToOrder(): void {
   );
 }
 
+/** Says to the form that what it holds changed, as a field typed in does. */
+function moved(list: HTMLElement, item: HTMLElement): void {
+  number(list);
+  for (const name of ['input', 'change']) item.dispatchEvent(new Event(name, { bubbles: true }));
+}
+
+/** The list scrolls with its panel where that scrolls, and else with the page. */
+function scrollAtEdge(list: HTMLElement, y: number): void {
+  const panel = list.closest<HTMLElement>('.panel');
+  const own = panel && panel.scrollHeight > panel.clientHeight ? panel : null;
+  const { top, bottom } = own?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
+  const step = y < top + EDGE ? -SCROLL_STEP : y > bottom - EDGE ? SCROLL_STEP : 0;
+  if (step) (own ?? window).scrollBy(0, step);
+}
+
 /** Moves the dragged item to the place of the one under the pointer. */
 function moveTo(list: HTMLElement, item: HTMLElement, x: number, y: number): void {
-  if (y < EDGE) window.scrollBy(0, -SCROLL_STEP);
-  else if (y > window.innerHeight - EDGE) window.scrollBy(0, SCROLL_STEP);
+  scrollAtEdge(list, y);
 
   const under = document.elementFromPoint(x, y)?.closest('li');
   if (!under || under === item || under.parentElement !== list) return;
@@ -154,13 +178,6 @@ async function save(list: HTMLElement, before: readonly Element[]): Promise<void
   said.setAttribute('role', 'alert');
   said.className = 'error';
   said.textContent = problem;
-}
-
-/** The numbers of a contact sheet follow the places. */
-function number(list: HTMLElement): void {
-  for (const [place, shown] of list.querySelectorAll('[data-number]').entries()) {
-    shown.textContent = String(place + 1);
-  }
 }
 
 /** The line above a list that says how saving its order went. */
