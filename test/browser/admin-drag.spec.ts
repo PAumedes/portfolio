@@ -4,7 +4,7 @@
  */
 import type { CDPSession, Page } from '@playwright/test';
 
-import { centre, drag, firstPastSecond, ids } from './admin-drags';
+import { centre, drag, ids } from './admin-drags';
 import { newSeries, picture, upload } from './admin-pages';
 import { ADMIN } from './admin-server';
 import { expect, PHONE, test } from './fixtures';
