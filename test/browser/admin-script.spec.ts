@@ -19,6 +19,17 @@ function leaving(page: Page): string[] {
   return asked;
 }
 
+/** The way out of the editor: its link back to the series. */
+const leave = (page: Page) =>
+  page.locator('.topbar').getByRole('link', { name: 'Series', exact: true }).click();
+const listed = (page: Page) => page.getByRole('heading', { level: 1, name: 'Series' });
+const saveAll = async (page: Page) => {
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('.topbar').getByRole('status')).toHaveText('Saved');
+};
+const chooseOwn = (page: Page) => page.getByText('Choose my own colours').click();
+const openAddress = (page: Page) => page.getByText('Address of the page').click();
+
 test.describe('unsaved changes', () => {
   test.use({ viewport: PHONE });
 
@@ -28,37 +39,37 @@ test.describe('unsaved changes', () => {
     const address = page.locator('#details').getByLabel('Magazine');
 
     await address.fill('Invented Magazine');
-    await page.getByRole('link', { name: 'People', exact: true }).click();
+    await leave(page);
     await expect.poll(() => asked).toEqual(['beforeunload']);
     await expect(address).toHaveValue('Invented Magazine');
 
-    await page.getByRole('button', { name: 'Save details' }).click();
-    await expect(page.locator('#details').getByRole('status')).toHaveText('Saved');
-    await page.getByRole('link', { name: 'People', exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
+    await saveAll(page);
+    await leave(page);
+    await expect(listed(page)).toBeVisible();
     expect(asked).toHaveLength(1);
   });
 
-  test('of one section are asked about when another is saved', async ({ page }) => {
-    await newSeries(page, 'Two sections', 'Editorial');
+  test('are asked about on the way to the page of a photo too', async ({ page }) => {
+    await seriesWithPhoto(page, 'To a photo');
     const asked = leaving(page);
-    await page.locator('#details').getByLabel('Magazine').fill('Invented Magazine');
+    await page.locator('#details').getByLabel('Title', { exact: true }).fill('Typed');
 
-    await page.getByRole('button', { name: 'Save look' }).click();
+    await page.locator('#sheet a.edit').click();
 
     await expect.poll(() => asked).toEqual(['beforeunload']);
   });
 
   test('include what a refused save sent back', async ({ page, problems }) => {
     await newSeries(page, 'Refused and kept');
+    await openAddress(page);
     await page.locator('#details').getByLabel('Address').fill('Not an address');
-    await page.getByRole('button', { name: 'Save details' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.locator('#details')).toContainText('small letters');
     // The browser reports the 422 itself.
     problems.splice(0);
     const asked = leaving(page);
 
-    await page.getByRole('link', { name: 'People', exact: true }).click();
+    await leave(page);
 
     await expect.poll(() => asked).toEqual(['beforeunload']);
   });
@@ -78,32 +89,23 @@ async function expectColour(field: Locator, hex: string): Promise<void> {
 }
 
 test.describe('the look', () => {
-  test('says as the colours change whether the ink can be read, and shows them', async ({
-    page,
-  }) => {
+  test('says as the colours change whether the ink can be read', async ({ page }) => {
     await seriesWithPhoto(page, 'Live');
     const look = page.locator('#look');
-    const sample = look.locator('[data-sample]');
-    await expect(sample).toBeVisible();
+    await chooseOwn(page);
 
     await look.getByLabel(/^Ink \(/).fill('#eeeeee');
     await expect(look.locator('[data-contrast]')).toContainText('Hard to read');
-    await expect(sample).toHaveCSS('color', 'rgb(238, 238, 238)');
 
     await look.getByLabel('Colour 1', { exact: true }).fill('#101010');
     await expect(look.locator('[data-contrast]')).toContainText('Easy to read');
-    await expect(sample).toHaveCSS('background-color', 'rgb(16, 16, 16)');
-
-    await look.getByRole('radio', { name: /^Single/ }).check();
-    await expect(sample.locator('img')).toHaveCSS('mask-image', /gradient/);
-    await look.getByRole('radio', { name: /^Cover/ }).check();
-    await expect(sample.locator('img')).toHaveCSS('mask-image', 'none');
   });
 
   test('suggests colours from a photo, and saves none until told', async ({ page }) => {
     await seriesWithPhoto(page, 'Suggested');
     const look = page.locator('#look');
     const paper = look.getByLabel('Colour 1', { exact: true });
+    await chooseOwn(page);
 
     await look.getByRole('button', { name: 'Suggest colours' }).click();
     await look.getByRole('button', { name: 'Use this paper' }).click();
@@ -117,8 +119,8 @@ test.describe('the look', () => {
     const stored = await (await page.request.get(page.url())).text();
     expect(stored).toContain('value="#ffffff"');
 
-    await look.getByRole('button', { name: 'Save look' }).click();
-    await expect(look.getByRole('status')).toHaveText('Saved');
+    await saveAll(page);
+    await chooseOwn(page);
     await expectColour(paper, '#f4d9e8');
   });
 
@@ -130,14 +132,15 @@ test.describe('the look', () => {
     );
     await seriesWithPhoto(page, 'Graded', await sharp(graded).jpeg().toBuffer());
     const look = page.locator('#look');
+    await chooseOwn(page);
 
     await look.getByRole('button', { name: 'Suggest colours' }).click();
     await look.getByRole('button', { name: 'Use this paper' }).click();
 
     await expect(look.getByLabel('Use colour 2')).toBeChecked();
     await expect(look.getByLabel('Colour 2', { exact: true })).toBeVisible();
-    await look.getByRole('button', { name: 'Save look' }).click();
-    await expect(look.getByRole('status')).toHaveText('Saved');
+    await saveAll(page);
+    await chooseOwn(page);
     await expect(look.getByLabel('Use colour 2')).toBeChecked();
   });
 });
@@ -152,9 +155,9 @@ test.describe('a row added and left empty', () => {
 
     await credits.getByRole('button', { name: 'Add a person' }).click();
     await credits.getByRole('group', { name: 'Roles of person 2' }).getByLabel('Hair').check();
-    await page.getByRole('link', { name: 'People', exact: true }).click();
+    await leave(page);
 
-    await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
+    await expect(listed(page)).toBeVisible();
     expect(asked).toEqual([]);
   });
 
@@ -165,7 +168,7 @@ test.describe('a row added and left empty', () => {
 
     await credits.getByRole('button', { name: 'Add a person' }).click();
     await credits.getByRole('combobox', { name: 'Name of person 2' }).fill('Ada Typed');
-    await page.getByRole('link', { name: 'People', exact: true }).click();
+    await leave(page);
 
     await expect.poll(() => asked).toEqual(['beforeunload']);
   });
@@ -175,18 +178,15 @@ const CHOSEN = 'The look of this series was chosen meanwhile, so it was not chan
 
 /** The look saved by hand in another tab. */
 async function chooseElsewhere(page: Page, id: string): Promise<void> {
-  const response = await page.request.post(`/admin/series/${id}/look`, {
-    headers: { Origin: ADMIN },
-    form: {
-      layout: 'framed',
-      direction: 'vertical',
-      colour0: '#fde9fb',
-      position0: '0',
-      ink: '#14110f',
-      feather: '3',
-    },
-  });
-  expect(response.ok()).toBe(true);
+  const tab = await page.context().newPage();
+  await tab.goto(`/admin/series/${id}`);
+  const look = tab.locator('#look');
+  await look.locator('[value="framed"]').check();
+  await chooseOwn(tab);
+  await look.getByLabel('Colour 1', { exact: true }).fill('#fde9fb');
+  await look.getByLabel('Feather').evaluate((field: HTMLInputElement) => (field.value = '3'));
+  await saveAll(tab);
+  await tab.close();
 }
 
 test.describe('uploading', () => {
@@ -227,16 +227,18 @@ test.describe('uploading', () => {
     await expect(onSheet(page)).toHaveCount(3);
     expect(await widths(page)).toEqual(['900', '300', '450']);
     await expect(publication).toHaveValue('Typed before');
-    await expect(page.locator('#publish')).not.toContainText('There are no photos yet');
+    await expect(page.locator('[data-refresh="warnings"]')).not.toContainText(
+      'There are no photos yet',
+    );
+    await chooseOwn(page);
     await expect(
       page.locator('#look').getByRole('button', { name: 'Suggest colours' }),
     ).toBeVisible();
-    await expect(page.locator('#look [data-sample] img')).toBeVisible();
     // Saved by the upload itself, not by leaving.
     const asked = leaving(page);
     await publication.fill('');
-    await page.getByRole('link', { name: 'People', exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
+    await leave(page);
+    await expect(listed(page)).toBeVisible();
     expect(asked).toEqual([]);
   });
 
@@ -254,7 +256,7 @@ test.describe('uploading', () => {
 
     await chooser(page).setInputFiles(await jpeg('slow.jpg', 900, 1350));
     await expect(queued(page, 'slow.jpg')).toContainText('Making sizes 2 of 3');
-    await page.getByRole('link', { name: 'People', exact: true }).click();
+    await leave(page);
     await expect.poll(() => asked).toEqual(['beforeunload']);
 
     release();
@@ -398,6 +400,7 @@ test.describe('uploading', () => {
     ]);
     await expect(queued(page, 'Invented failure')).toBeVisible();
     const look = page.locator('#look');
+    await chooseOwn(page);
     await look.getByRole('button', { name: 'Suggest colours' }).click();
     await expect(look.getByRole('button', { name: 'Use this paper' })).toBeVisible();
 
@@ -435,7 +438,7 @@ test.describe('uploading', () => {
 test.describe('the focus point', () => {
   const open = async (page: Page, title: string) => {
     await seriesWithPhoto(page, title);
-    await page.locator('#sheet a').first().click();
+    await page.locator('#sheet a.edit').first().click();
     await expect(page.locator('.picker img')).toBeVisible();
   };
   const place = async (page: Page, across: number, down: number) => {
@@ -505,11 +508,7 @@ test.describe('the focus point', () => {
 test.describe('the magazine', () => {
   const field = (page: Page) => page.locator('#details').getByLabel('Magazine');
   const choose = (page: Page, category: string) =>
-    page.locator('#details').getByLabel('Category').selectOption(category);
-  const save = async (page: Page) => {
-    await page.getByRole('button', { name: 'Save details' }).click();
-    await expect(page.locator('#details').getByRole('status')).toHaveText('Saved');
-  };
+    page.locator('#details').getByRole('radio', { name: category }).check();
 
   test('is asked for on an editorial alone, and keeps what it had', async ({ page }) => {
     await newSeries(page, 'Magazine asked');
@@ -519,7 +518,7 @@ test.describe('the magazine', () => {
     await field(page).fill('Invented Magazine');
     await choose(page, 'Beauty');
     await expect(field(page)).toBeHidden();
-    await save(page);
+    await saveAll(page);
 
     await expect(field(page)).toBeHidden();
     await choose(page, 'Editorial');
@@ -561,9 +560,7 @@ test.describe('credits', () => {
     await expect(credits.locator('[data-row]')).toHaveCount(2);
     expect(page.url()).toBe(address);
 
-    await credits.getByRole('button', { name: 'Save credits' }).click();
-
-    await expect(credits.getByRole('status')).toHaveText('Saved');
+    await saveAll(page);
     await expect(credits.locator('[data-row]')).toHaveCount(3);
     await expect(credits.locator('[name="name"]').nth(0)).toHaveValue('Ada Added');
     await expect(credits.locator('[name="name"]').nth(1)).toHaveValue('Bo Added');
@@ -638,10 +635,6 @@ test.describe('a series that gets its first photos', () => {
     await expect(look.locator('[value="pair"]')).toBeChecked();
     await expect(look.locator('[name="colour0"]')).toHaveValue(/^#0[0-9a-f]0[0-9a-f]0[0-9a-f]$/);
     await expect(look.locator('[name="ink"]')).not.toHaveValue('#14110f');
-    await expect(page.locator('[data-head]')).not.toHaveCSS(
-      'background-color',
-      'rgb(255, 255, 255)',
-    );
     // It is saved: nothing is lost by leaving, and it is there on coming back.
     await page.reload();
     expect(asked).toEqual([]);
@@ -690,6 +683,7 @@ test.describe('a series that gets its first photos', () => {
     await page.getByLabel(/^Add photos/).setInputFiles([await upright('a'), await upright('b')]);
     await expect.poll(() => automatic.asked.length).toBe(1);
 
+    await chooseOwn(page);
     await look.getByLabel(/^Ink \(/).fill('#ffd0e0');
     automatic.release();
 
@@ -697,8 +691,7 @@ test.describe('a series that gets its first photos', () => {
     await expect(look.locator('[name="ink"]')).toHaveValue('#ffd0e0');
     await expect(look.locator('[name="colour0"]')).not.toHaveValue('#ffffff');
     await expect(look.locator('[value="pair"]')).toBeChecked();
-    await look.getByRole('button', { name: 'Save look' }).click();
-    await expect(look.getByRole('status').first()).toHaveText('Saved');
+    await saveAll(page);
     await expect(look.locator('[name="colour0"]')).not.toHaveValue('#ffffff');
     await expect(look.locator('[name="ink"]')).toHaveValue('#ffd0e0');
   });
@@ -778,6 +771,7 @@ test.describe('a series that gets its first photos', () => {
     await expect(note(page)).toContainText('nothing was changed');
     await expect(page.locator('#sheet li')).toHaveCount(1);
     await expect(page.locator('#look [name="colour0"]')).toHaveValue('#ffffff');
+    await chooseOwn(page);
     await expect(
       page.locator('#look').getByRole('button', { name: 'Suggest colours' }),
     ).toBeVisible();
@@ -788,9 +782,9 @@ test.describe('a series that gets its first photos', () => {
 
 test.describe('the home page inside the editor', () => {
   for (const [device, viewport, width, height] of [
-    ['a laptop', { width: 1440, height: 900 }, 1280, 800],
-    ['a small laptop', { width: 1280, height: 680 }, 1280, 800],
-    ['a tablet', { width: 820, height: 1180 }, 1280, 800],
+    ['a laptop', { width: 1440, height: 900 }, 1440, 900],
+    ['a small laptop', { width: 1280, height: 680 }, 1440, 900],
+    ['a tablet', { width: 820, height: 1180 }, 390, 844],
     ['a phone', PHONE, 390, 844],
   ] as const) {
     test(`is shaped for ${device}, scaled to fit, and out of the way`, async ({ page }) => {
@@ -802,10 +796,10 @@ test.describe('the home page inside the editor', () => {
         });
       });
       await seriesWithPhoto(page, `Framed for ${device}`);
-      const frame = page.locator('#publish iframe');
+      const frame = page.locator('[data-preview] iframe');
 
       await frame.scrollIntoViewIfNeeded();
-      const inside = page.frameLocator('#publish iframe');
+      const inside = page.frameLocator('[data-preview] iframe');
       await expect(inside.locator('.scene.current')).toBeVisible();
       await expect(inside.locator('.scene.current h2')).toHaveText(`Framed for ${device}`);
       expect(await inside.locator('html').evaluate(() => [innerWidth, innerHeight])).toEqual([
@@ -816,20 +810,23 @@ test.describe('the home page inside the editor', () => {
       // All of it shows, within its column, and no wider than the page.
       const [shown, box, column] = await Promise.all([
         frame.boundingBox(),
-        page.locator('#publish .home-preview .screen').boundingBox(),
-        page.locator('#publish').boundingBox(),
+        page.locator('[data-preview] .screen').boundingBox(),
+        page.locator('[data-preview-stage]').boundingBox(),
       ]);
       expect(shown?.width).toBeCloseTo(box?.width ?? 0, -1);
       expect(shown?.height).toBeCloseTo(box?.height ?? 0, -1);
       expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(
         (column?.x ?? 0) + (column?.width ?? 0) + 1,
       );
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
+        (column?.y ?? 0) + (column?.height ?? 0) + 1,
+      );
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         viewport.width,
       );
 
       // The keyboard goes past it: from what is before the frame straight to what is after.
-      await page.locator('#publish .warnings').getByRole('link', { name: 'Look' }).focus();
+      await page.getByRole('link', { name: 'Delete this series' }).focus();
       await page.keyboard.press('Tab');
       await expect(page.getByRole('link', { name: 'Change the order' })).toBeFocused();
     });
@@ -837,7 +834,7 @@ test.describe('the home page inside the editor', () => {
 });
 
 test.describe('a series still on white', () => {
-  const warning = (page: Page) => page.locator('#publish li', { hasText: 'still white' });
+  const warning = (page: Page) => page.locator('.warnings a', { hasText: 'still white' });
   const button = (page: Page) => page.getByRole('button', { name: 'Use the colours of my photo' });
 
   test('takes the colours of its photo from the warning, and saves them', async ({ page }) => {
@@ -853,7 +850,7 @@ test.describe('a series still on white', () => {
     await expect(look.locator('[name="colour0"]')).not.toHaveValue('#ffffff');
     // The layout being chosen is neither saved nor lost.
     await expect(look.locator('[value="framed"]')).toBeChecked();
-    await page.getByRole('link', { name: 'People', exact: true }).click();
+    await leave(page);
     await expect.poll(() => asked).toEqual(['beforeunload']);
     await look.locator('[value="single"]').check();
     await page.reload();
@@ -896,8 +893,9 @@ test.describe('a series still on white', () => {
       await upload(page, id, await picture(600, 900, '#f4d9e8'));
       await page.reload();
 
-      await expect(warning(page).getByRole('link', { name: 'Look' })).toBeVisible();
-      await expect(button(page)).toBeHidden();
+      await page.getByText(/things to look at/).click();
+      await expect(warning(page)).toBeVisible();
+      await expect(warning(page)).toHaveAttribute('href', '#look');
     });
   });
 });
