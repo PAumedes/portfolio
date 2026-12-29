@@ -144,20 +144,47 @@ export const WORDS = {
       'This series is published. If you change the address, old links will stop working.',
   },
   editor: {
-    sections: 'Sections of this series',
-    live: 'This series is published: it changes on the site as soon as you save.',
+    parts: 'What to change',
     photos: 'Photos',
     look: 'Look',
-    details: 'Details',
     credits: 'Credits',
-    publish: 'Publish',
-    remove: 'Delete series',
-    saveLook: 'Save look',
-    saveDetails: 'Save details',
-    saveCredits: 'Save credits',
+    details: 'Details',
+    save: 'Save',
+    undo: 'Undo changes',
+    saved: 'Saved',
+    unsaved: 'Not saved yet. The site has not changed.',
+    unsavedDraft: 'Not saved yet.',
+    refused: 'Nothing was saved. Look at:',
+    changed:
+      'This series was changed somewhere else since this page was opened, so nothing was saved. What you typed is still here: press Save again to write it.',
+    toCheck: (part: string) => `${part}: check this`,
+  },
+  stale: {
+    heading: 'Nothing was saved',
+    why: 'The editor has changed since that page was opened. Go back if you want to copy what you typed, then open the series again.',
+    open: 'Open the series again',
+    order:
+      'The order was not saved, as the editor has changed. Reload the page, or open the series again.',
+  },
+  details: {
+    title: 'Title',
+    ownEnglish: 'Use another title in English',
+    titleEn: 'Title in English',
+    kind: 'Kind of work',
+    home: 'Show it on the home page',
+    address: 'Address of the page',
+    takeOff: 'Take it off the site',
+    takeOffHint: 'This saves what is on the page too. Nothing is deleted.',
   },
   photos: {
     none: 'No photos yet.',
+    addedAtOnce: 'Added photos are saved at once.',
+    hint: 'Tap a photo to open the series with it. Drag to change the order.',
+    opensWith: 'Opens the series with this photo',
+    opensMark: (place: number) => ['Opens', 'Second', 'Third', 'Fourth'][place] ?? `${place + 1}th`,
+    edit: 'Edit',
+    earlierShort: 'Earlier',
+    laterShort: 'Later',
     needsScript: 'Uploading photos needs JavaScript. Everything else works without it.',
     emptied: 'That was the last photo, so the series is now a draft and is off the site.',
     photo: 'Photo',
@@ -195,10 +222,14 @@ export const WORDS = {
   },
   look: {
     layout: 'Layout',
+    pairs: 'Colours from your photos',
+    current: 'The colours it has now',
+    specimen: 'Aa',
+    own: 'Choose my own colours',
     layouts: {
-      cover: ['Cover', 'One landscape photo fills the screen.'],
-      single: ['Single', 'One vertical photo stands on its paper, its sides fading into it.'],
-      pair: ['Pair', 'Two vertical photos side by side.'],
+      cover: ['Full screen', 'One landscape photo fills the screen.'],
+      single: ['One on paper', 'One vertical photo stands on its paper, its sides fading into it.'],
+      pair: ['Two side by side', 'Two vertical photos.'],
       framed: [
         'Framed',
         'Whole photos beside a flat paper, for busy places with no plain backdrop.',
@@ -245,18 +276,19 @@ export const WORDS = {
   },
   ownLook: {
     taken: 'Colours taken from your photo. Change them if you like.',
-    take: 'Use the colours of my photo',
-    look: 'Look',
     chosen: 'The look of this series was chosen meanwhile, so it was not changed.',
-    notTaken:
-      'The colours could not be taken from your photo, so nothing was changed. Choose them in Look.',
     failed:
       'Your photos are saved. The colours could not be taken from them, so nothing was changed. Press Suggest colours to choose them.',
   },
   publishing: {
     warnings: 'Worth a look first',
-    none: 'Nothing left to check.',
+    toLookAt: (number: number) => `${number} things to look at`,
     preview: 'Preview',
+    noPreview: 'The preview shows once there is a photo.',
+    pages: 'Page',
+    page: { home: 'Home page', series: 'Series page' },
+    screens: 'Screen',
+    screen: { laptop: 'Laptop', phone: 'Phone' },
     homePreview: (title: string) => `The home page, open on ${title}`,
     place: (at: number, papers: number, opener = '') => {
       if (papers === 1) return 'The only paper on the home page.';
@@ -269,26 +301,26 @@ export const WORDS = {
         ? 'The home page has no papers.'
         : `Not among the papers of the home page, which opens with ${opener}.`,
     order: 'Change the order',
+    saved: 'The saved page, full size',
     previews: {
       home: 'Home page, Spanish',
       series: 'Series page, Spanish',
       homeEn: 'Home page, English',
       seriesEn: 'Series page, English',
     },
-    onHome: 'It is on the home page already.',
-    alsoHome: 'Show it on the home page too',
     publish: 'Publish',
-    unpublish: 'Unpublish',
-    unpublishHint: 'Unpublishing takes the series off the site. Nothing is deleted.',
     warning: {
       noPhotos: 'There are no photos yet. A series needs one to be published.',
       neutralColours:
         'The paper is still white and the ink near black: the colours were not taken from your photos.',
-      coverNeedsLandscape: 'Cover is made for a landscape photo, and it opens with a vertical one.',
-      pairNeedsTwo: 'Pair needs two vertical photos. With one it shows as Single.',
-      pairNeedsVerticals: 'Pair is made for two vertical photos, and it opens with a landscape.',
+      coverNeedsLandscape:
+        'Full screen is made for a landscape photo, and it opens with a vertical one.',
+      pairNeedsTwo:
+        'Two side by side needs two vertical photos. With one it shows as one on paper.',
+      pairNeedsVerticals:
+        'Two side by side is made for two vertical photos, and it opens with a landscape.',
       framedNeedsTwo: 'Framed is made for two or more photos.',
-      singleShowsCover: 'Single opens with a landscape photo, so it will show as Cover.',
+      singleShowsCover: 'One on paper opens with a landscape photo, so it will show full screen.',
       noVertical: 'There is no vertical photo, so phones will show a landscape.',
       lowContrast: 'The ink is hard to read on the paper.',
       lowContrastPhoto: 'The colours of one photo are hard to read.',
@@ -296,7 +328,6 @@ export const WORDS = {
       noCredits: 'No credits.',
       notOnHome: 'Not on the home page.',
     } satisfies Record<PublishWarning, string>,
-    homeLink: 'Change the home page',
   },
   remove: {
     link: 'Delete this series',

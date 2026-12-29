@@ -1,35 +1,72 @@
-/** The contact sheet of a series: its photos small, in page order, each leading to its page. */
-import type { StoredPhoto } from '../../../data/rows';
+/**
+ * The contact sheet: each photo a box to tick, to open the series with it, and a link to its own
+ * page. The order of the sheet is the order the form sends.
+ */
+import { openingPhotos } from '../../../domain/opening';
 import { widthsFor } from '../../../domain/sizes';
 import { isComplete } from '../../../domain/text';
+import { Problem } from '../../fields';
 import { photoUrl } from '../../files';
-import { Saved } from '../../respond';
 import { WORDS } from '../../words';
 import type { SectionProps } from './editor';
 
-export function PhotosSection({ state }: SectionProps) {
-  const { series, saved } = state;
+type Shot = SectionProps['state']['drafted']['photos'][number];
+
+/**
+ * The sheet as it is to be shown: the photos in the order typed, those ticked, and the mark of
+ * each that opens the series. A photo the form did not know is ticked as it would be by itself.
+ */
+function sheetOf({ series, drafted, typed }: SectionProps['state']) {
+  const opening = openingPhotos(drafted.layout, drafted.photos).map(({ id }) => id);
+  const byItself = openingPhotos(series.layout, series.photos).map(({ id }) => id);
+  if (!typed) return { photos: series.photos, ticked: new Set(byItself), opening };
+  const known = new Set(typed.values.getAll('photo').map(Number));
+  const ticked = typed.values.getAll('opens').map(Number);
+  return {
+    photos: drafted.photos,
+    ticked: new Set([...ticked, ...byItself.filter((id) => !known.has(id))]),
+    opening,
+  };
+}
+
+export function PhotosSection({ state, form }: SectionProps) {
+  const { series, saved, typed } = state;
   const words = WORDS.photos;
+  const { photos, ticked, opening } = sheetOf(state);
   return (
-    <section id="photos" aria-labelledby="photos-heading">
+    <section id="photos" data-panel="photos" aria-labelledby="photos-heading">
       <h2 id="photos-heading">{WORDS.editor.photos}</h2>
-      <Saved when={saved === 'photos'} />
       {saved === 'emptied' && (
         <p class="saved" role="status">
           {words.emptied}
         </p>
       )}
+      <Problem form={form} name="publish" />
       {/* The script builds the upload here. */}
       <div class="upload" data-upload={`/admin/series/${series.id}/photos`}>
         <noscript>
           <p>{words.needsScript}</p>
         </noscript>
       </div>
+      <p class="hint">{words.addedAtOnce}</p>
+      <p class="hint">{words.hint}</p>
+      {/* The script writes here the order in which the openings were tapped. */}
+      <input
+        type="hidden"
+        name="openingOrder"
+        value={typed?.values.get('openingOrder') ?? ''}
+        data-opening-order
+      />
       <div data-refresh="sheet">
-        {series.photos.length === 0 && <p>{words.none}</p>}
-        <ol class="sheet" id="sheet" data-reorder={`/admin/series/${series.id}/order`}>
-          {series.photos.map((photo, place) => (
-            <Frame photo={photo} number={place + 1} />
+        {photos.length === 0 && <p data-none>{words.none}</p>}
+        <ol class="sheet" id="sheet" data-reorder="" data-append>
+          {photos.map((photo, place) => (
+            <Frame
+              photo={photo}
+              number={place + 1}
+              ticked={ticked.has(photo.id)}
+              mark={opening.indexOf(photo.id)}
+            />
           ))}
         </ol>
       </div>
@@ -37,11 +74,23 @@ export function PhotosSection({ state }: SectionProps) {
   );
 }
 
-function Frame({ photo, number }: { photo: StoredPhoto; number: number }) {
+function Frame(props: { photo: Shot; number: number; ticked: boolean; mark: number }) {
+  const { photo, number, ticked, mark } = props;
   const words = WORDS.photos;
+  // What tells the buttons of one photo from those of another, however the sheet is put in order.
+  const named = `photo-${photo.id}-number`;
   return (
     <li data-item={photo.id}>
-      <a href={`/admin/photos/${photo.id}`}>
+      <input type="hidden" name="photo" value={String(photo.id)} />
+      <label class="pick" data-handle>
+        <input
+          type="checkbox"
+          name="opens"
+          value={String(photo.id)}
+          checked={ticked}
+          aria-describedby={named}
+          data-opens
+        />
         <span class="thumb">
           <img
             src={photoUrl(photo.storageKey, Math.min(...widthsFor(photo.width)))}
@@ -51,14 +100,39 @@ function Frame({ photo, number }: { photo: StoredPhoto; number: number }) {
             loading="lazy"
           />
         </span>
-        <span class="number">
+        <span class="visually-hidden">{words.opensWith}</span>
+      </label>
+      <span class="about">
+        <span class="number" id={named}>
           <span class="visually-hidden">{words.photo} </span>
           <span data-number>{number}</span>
         </span>{' '}
-        {photo.homePosition !== null && (
-          <span class="mark">{words.home(photo.homePosition + 1)}</span>
-        )}{' '}
+        <span class="mark opens" data-opens-mark>
+          {mark < 0 ? '' : words.opensMark(mark)}
+        </span>{' '}
         {!isComplete(photo.alt) && <span class="mark">{words.noAlt}</span>}
+      </span>
+      <span class="moves">
+        {(
+          [
+            ['earlier', words.earlierShort, words.earlier],
+            ['later', words.laterShort, words.later],
+          ] as const
+        ).map(([action, label, name]) => (
+          <button
+            name="action"
+            value={`${action}:${photo.id}`}
+            formaction="#photos"
+            aria-label={name}
+            aria-describedby={named}
+            data-move={action}
+          >
+            {label}
+          </button>
+        ))}
+      </span>
+      <a class="edit" href={`/admin/photos/${photo.id}`} aria-describedby={named} draggable="false">
+        {words.edit}
       </a>
     </li>
   );

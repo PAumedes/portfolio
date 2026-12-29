@@ -7,6 +7,8 @@ import { attribute, tags, textOf } from '../support/admin-client';
 import { certsOf, issuer, type Issuer } from '../support/access';
 import { person, photo, series } from '../support/builders';
 import { freshDatabase } from '../support/database';
+import { everything } from '../support/dump';
+import { fieldsOfEditor, typedInto } from '../support/editor-form';
 import { valueOf } from '../support/result';
 
 /** The whole Worker, as the preview puts the admin, the site and the files together. */
@@ -32,7 +34,7 @@ beforeEach(async () => {
   await freshDatabase();
   vi.spyOn(globalThis, 'fetch').mockImplementation(certsOf(owner));
   await add('Shown', { published: true, homePosition: 0 });
-  const id = await add('Secret', { slug: 'secret' });
+  const id = await add('Secret', { slug: 'secret', homePosition: 1 });
   const who = valueOf(await peopleRepository(env.DB).create(person('Hidden Invented')));
   valueOf(await seriesRepository(env.DB).setCredits(id, [{ personId: who, role: 'model' }]));
 });
@@ -144,6 +146,16 @@ describe('the preview', () => {
     expect(textOf(body)).toContain('Not on the home page');
   });
 
+  it('of the home page leaves off a draft without a place, and says so', async () => {
+    await add('Unplaced');
+
+    const body = await signed('/admin/preview/home/unplaced');
+    const rolls = tags(body, 'a').filter((tag) => tag.includes('data-roll'));
+
+    expect(rolls.map((tag) => attribute(tag, 'data-roll'))).toEqual(['shown']);
+    expect(textOf(body)).toContain('Not on the home page');
+  });
+
   it('is of a series that exists', async () => {
     expect((await get('/admin/preview/home/nothing', true)).status).toBe(404);
     expect((await get('/admin/preview/series/nothing', true)).status).toBe(404);
@@ -225,6 +237,87 @@ describe('the home page inside the editor', () => {
   });
 });
 
+describe('the preview of what the editor holds', () => {
+  const draw = async (path: string, typed: Record<string, string | string[]> = {}) => {
+    const form = fieldsOfEditor(await signed('/admin/series/2'));
+    return post(path, typedInto(form, typed).toString());
+  };
+  const post = (path: string, body: string, headers: Record<string, string> = {}) =>
+    exports.default.fetch(`https://example.com${path}`, {
+      method: 'POST',
+      headers: {
+        'Cf-Access-Jwt-Assertion': token,
+        Origin: 'https://example.com',
+        'Content-Type': 'application/x-www-form-urlencoded',
+        ...headers,
+      },
+      body,
+    });
+
+  it.each([
+    ['/admin/preview/draft/2/home', 'es'],
+    ['/admin/preview/draft/2/series', 'es'],
+    ['/admin/preview/en/draft/2/home', 'en'],
+    ['/admin/preview/en/draft/2/series', 'en'],
+  ])('is drawn at %s from what was typed, as a picture, and saved nowhere', async (path, lang) => {
+    const before = await everything();
+
+    const response = await draw(path, {
+      title_es: 'Sin guardar',
+      own_en: '0',
+      ink: '#123456',
+      row: ['0'],
+      name: ['Nobody Invented'],
+      'roles-0': ['hair'],
+    });
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(response.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'self'");
+    expect(response.headers.get('X-Frame-Options')).toBe('SAMEORIGIN');
+    expect(body).toContain(`<html lang="${lang}"`);
+    expect(textOf(body)).toContain('Sin guardar');
+    expect(body).toContain('#123456');
+    expect(tags(body, 'body')[0]).toContain(' inert');
+    expect(body).not.toContain('preview-bar');
+    expect(await everything()).toEqual(before);
+  });
+
+  it('keeps what is stored where the form cannot be read', async () => {
+    const response = await draw('/admin/preview/draft/2/series', {
+      title_es: '',
+      layout: 'mosaic',
+      colour0: 'red',
+      category: 'other',
+      slug: 'Not an address',
+      name: ['???'],
+      row: ['0'],
+    });
+
+    expect(response.status).toBe(200);
+    expect(textOf(await response.text())).toContain('Secret');
+  });
+
+  it('is drawn from a form with nothing in it', async () => {
+    const before = await everything();
+
+    expect((await post('/admin/preview/draft/2/home', '')).status).toBe(200);
+    expect(await everything()).toEqual(before);
+  });
+
+  it('is of a series that exists, for someone signed in, from a page of this site', async () => {
+    expect((await post('/admin/preview/draft/9/home', '')).status).toBe(404);
+    expect(
+      (await post('/admin/preview/draft/2/home', '', { Origin: 'https://elsewhere.example' }))
+        .status,
+    ).toBe(403);
+    expect(
+      (await post('/admin/preview/draft/2/home', '', { 'Cf-Access-Jwt-Assertion': 'no' })).status,
+    ).toBe(403);
+  });
+});
+
 describe('what may be framed', () => {
   const headers = async (path: string, isSigned = true) => {
     const response = await get(path, isSigned);
@@ -279,7 +372,7 @@ describe('what may be framed', () => {
   it('is framed by the editor, also when it refuses a form', async () => {
     expect((await headers('/admin/series/2')).policy).toContain("frame-src 'self'");
 
-    const refused = await exports.default.fetch('https://example.com/admin/series/2/details', {
+    const refused = await exports.default.fetch('https://example.com/admin/series/2', {
       method: 'POST',
       headers: {
         'Cf-Access-Jwt-Assertion': token,

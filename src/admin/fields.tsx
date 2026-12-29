@@ -39,6 +39,11 @@ export class Form {
     return this.refused ? this.refused.values.has(name) : stored;
   }
 
+  /** Whether this value of a name that several fields share is among those typed. */
+  includes(name: string, value: string, stored: boolean): boolean {
+    return this.refused ? this.refused.values.getAll(name).includes(value) : stored;
+  }
+
   error(name: string): string | undefined {
     return this.refused?.errors[name];
   }
@@ -117,8 +122,8 @@ export function TextArea(props: FieldProps & { stored: string; lang?: string }) 
   );
 }
 
-export function NumberField(props: FieldProps & { stored: string; max: number }) {
-  const { form, name, stored, hint, max } = props;
+export function NumberField(props: FieldProps & { stored: string; max: number; step?: 'any' }) {
+  const { form, name, stored, hint, max, step } = props;
   return (
     <Labelled {...props}>
       <input
@@ -126,6 +131,7 @@ export function NumberField(props: FieldProps & { stored: string; max: number })
         inputmode="numeric"
         min={0}
         max={max}
+        step={step}
         {...form.describing(name, hint)}
         value={form.text(name, stored)}
       />

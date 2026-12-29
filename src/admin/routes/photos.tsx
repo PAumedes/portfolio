@@ -1,6 +1,7 @@
 /** The photos of a series that is being edited: their details, their order and their end. */
 import type { PhotoRepository } from '../../data/photos';
 import type { StoredPhoto, StoredSeries } from '../../data/rows';
+import type { SeriesRepository } from '../../data/series';
 import type { PhotoStore } from '../../media/photo-store';
 import { parseColour } from '../../domain/colour';
 import { createFocus } from '../../domain/focus';
@@ -17,14 +18,14 @@ import { checkLengths } from '../lengths';
 import { PhotoPage } from '../pages/photo';
 import { formOf, stepOf } from '../request';
 import { ordered, redirect, savedAt, show } from '../respond';
-import type { AdminContext } from '../view';
+import type { AdminAssets, AdminContext } from '../view';
 import { WORDS } from '../words';
-import { editorAnswers, type EditorServices } from './editor';
 
-export interface PhotoServices extends EditorServices {
-  readonly series: EditorServices['series'];
+export interface PhotoServices {
+  readonly series: Pick<SeriesRepository, 'findById'>;
   readonly photos: Pick<PhotoRepository, 'findById' | 'update' | 'delete' | 'reorder'>;
   readonly store: Pick<PhotoStore, 'delete'>;
+  readonly assets: AdminAssets;
 }
 
 /** What a form of a photo says about it, or what is wrong with which fields. */
@@ -73,7 +74,6 @@ function ownColours(values: URLSearchParams, errors: Record<string, string>) {
 
 export function addPhotoPages(admin: Admin, services: PhotoServices): void {
   const { series, photos, store } = services;
-  const editor = editorAnswers(services);
   const path = '/admin/photos/:id{[0-9]+}';
 
   /** The photo named by the address with its series, or null. */
@@ -138,13 +138,6 @@ export function addPhotoPages(admin: Admin, services: PhotoServices): void {
     const ids = found.series.photos.map(({ id }) => id);
     const order = moved(ids, found.photo.id, stepOf(await formOf(c)));
     return reorder(c, found.series, order, at(found.photo));
-  });
-
-  admin.post('/admin/series/:id{[0-9]+}/order', async (c) => {
-    const found = await editor.find(c);
-    if (!found) return c.notFound();
-    const ids = (await formOf(c)).getAll('ids').map(Number);
-    return reorder(c, found, ids, savedAt(`/admin/series/${found.id}`, 'photos'));
   });
 
   admin.post(`${path}/delete`, async (c) => {

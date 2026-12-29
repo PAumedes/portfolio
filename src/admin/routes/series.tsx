@@ -1,4 +1,4 @@
-/** The series: their list, a new one and their end; the sections of the editor are apart. */
+/** The series: their list, a new one and their end; the editor is apart. */
 import type { SeriesRepository } from '../../data/series';
 import type { PhotoStore } from '../../media/photo-store';
 import { moved } from '../../domain/move';
@@ -15,14 +15,13 @@ import { formOf, stepOf } from '../request';
 import { ordered, redirect, show } from '../respond';
 import type { AdminAssets, AdminContext } from '../view';
 import { WORDS } from '../words';
-import { addCreditPages, type CreditServices } from './credits';
-import { addSectionPages, type SectionServices } from './sections';
+import { addEditorPages, type EditorServices } from './editor';
+import { addStaleAnswers } from './stale';
 import { isCategory, titlesOf } from './titles';
 
-export interface SeriesServices extends SectionServices, CreditServices {
-  readonly series: SectionServices['series'] &
-    CreditServices['series'] &
-    Pick<SeriesRepository, 'listAll' | 'create' | 'delete' | 'reorder'>;
+export interface SeriesServices extends EditorServices {
+  readonly series: EditorServices['series'] &
+    Pick<SeriesRepository, 'create' | 'appendToRack' | 'delete' | 'reorder'>;
   readonly store: Pick<PhotoStore, 'delete'>;
   readonly assets: AdminAssets;
 }
@@ -30,8 +29,8 @@ export interface SeriesServices extends SectionServices, CreditServices {
 export function addSeriesPages(admin: Admin, services: SeriesServices): void {
   addList(admin, services);
   addNew(admin, services);
-  addSectionPages(admin, services);
-  addCreditPages(admin, services);
+  addEditorPages(admin, services);
+  addStaleAnswers(admin, services.assets);
   addDeletion(admin, services);
 }
 
@@ -101,6 +100,8 @@ function addNew(admin: Admin, { series, assets }: SeriesServices): void {
     // Another made at the same moment may have taken the address: once more, with the next.
     if (!id.ok) id = await create();
     if (!id.ok) throw new Error(id.error);
+    // On the home page once published, unless its box is cleared.
+    await series.appendToRack(id.value);
     return redirect(c, `/admin/series/${id.value}`);
   });
 }

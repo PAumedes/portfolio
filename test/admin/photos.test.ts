@@ -8,6 +8,7 @@ import { chosenIn, get, page, submit, textOf, valuesOf } from '../support/admin-
 import { adminServices, ORIGIN, SIGNED } from '../support/admin';
 import { colour, photo, series } from '../support/builders';
 import { freshDatabase } from '../support/database';
+import { save as saveEditor } from '../support/editor-form';
 import { valueOf } from '../support/result';
 
 const HOSTILE = '"><script>alert(1)</script>';
@@ -21,11 +22,12 @@ const photos = async () => (await seriesRepository(env.DB).findById(id))?.photos
 const keys = async () => (await photos()).map(({ storageKey }) => storageKey);
 const editor = () => page(`/admin/series/${id}`);
 const photoPage = (photoId: number) => page(`/admin/photos/${photoId}`);
-/** The links of the contact sheet, each with what is written under its photo. */
+/** The items of the contact sheet: where each leads, and what is written under its photo. */
 const sheet = (body: string) =>
-  [...body.matchAll(/<li data-item="\d+">\s*<a href="([^"]+)">([\s\S]*?)<\/a>/g)].map(
-    ([, address, inside]) => [address, textOf(inside ?? '').trim()],
-  );
+  [...body.matchAll(/<li data-item="\d+">([\s\S]*?)<\/li>/g)].map(([, inside = '']) => [
+    /<a class="edit" href="([^"]+)"/.exec(inside)?.[1],
+    textOf(/<span class="about">([\s\S]*?)<span class="moves">/.exec(inside)?.[1] ?? '').trim(),
+  ]);
 const linksOf = (body: string) =>
   Object.fromEntries(
     [...body.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/g)].map(([, address, text]) => [
@@ -71,18 +73,20 @@ describe('the contact sheet of the editor', () => {
       body.indexOf('/admin/files/one/480.webp'),
     );
     expect(body).toContain(`data-upload="/admin/series/${id}/photos"`);
-    expect(body).toContain(`data-reorder="/admin/series/${id}/order"`);
+    // Its order is saved with the rest of the editor, so it names no address of its own.
+    expect(body).toContain('data-reorder=""');
     // The fields of a photo are on its own page.
     expect(valuesOf(body, 'focus_x')).toEqual([]);
   });
 
-  it('numbers them, and marks those that open the home page or lack a description', async () => {
+  it('numbers them, and marks those that open the series or lack a description', async () => {
+    await seriesRepository(env.DB).update(id, { layout: 'pair' });
     await add('three', { homePosition: 1, alt: { es: 'Retrato', en: '' } });
 
     expect(sheet(await editor()).map(([, text]) => text)).toEqual([
-      'Photo 1 Home 1',
+      'Photo 1 Opens',
       'Photo 2',
-      'Photo 3 Home 2 No description',
+      'Photo 3 Second No description',
     ]);
   });
 });
@@ -227,29 +231,31 @@ describe('the order of photos', () => {
     expect(await keys()).toEqual(['one', 'two']);
   });
 
-  it('takes a whole new order, all or nothing', async () => {
-    const order = (ids: number[]) => submit(`/admin/series/${id}/order`, { ids: ids.map(String) });
+  it('takes the order of the sheet with the rest of the editor', async () => {
+    expect((await saveEditor(id, { photo: [String(second), String(first)] })).status).toBe(303);
 
-    expect((await order([second, first])).status).toBe(303);
-    expect(await keys()).toEqual(['two', 'one']);
-    expect((await order([first])).status).toBe(422);
     expect(await keys()).toEqual(['two', 'one']);
   });
 
-  it('answers a script that asks for JSON with JSON', async () => {
-    const admin = createAdmin(adminServices());
-    const response = await admin.request(`${ORIGIN}/admin/series/${id}/order`, {
-      method: 'POST',
-      headers: {
-        ...SIGNED,
-        Accept: 'application/json',
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: `ids=${second}&ids=${first}`,
-    });
+  it.each(['text/html', 'application/json'])(
+    'is not taken from a page opened before, which is told so (%s)',
+    async (accept) => {
+      const admin = createAdmin(adminServices());
+      const response = await admin.request(`${ORIGIN}/admin/series/${id}/order`, {
+        method: 'POST',
+        headers: {
+          ...SIGNED,
+          Accept: accept,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: `ids=${second}&ids=${first}`,
+      });
 
-    expect([response.status, await response.json()]).toEqual([200, { ok: true }]);
-  });
+      expect(response.status).toBe(409);
+      expect(await response.json()).toHaveProperty('error');
+      expect(await keys()).toEqual(['one', 'two']);
+    },
+  );
 });
 
 describe('deleting a photo', () => {

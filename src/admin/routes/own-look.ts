@@ -1,9 +1,8 @@
 /**
- * The colours the script reads from a photo, saved: by themselves when a series gets its first
- * photos, and when the owner asks for them. The server cannot read pixels, so the browser sends
- * what it found; what may be replaced, and the layout, are decided here.
+ * The colours the script reads from a photo, saved by themselves when a series gets its first
+ * photos. The server cannot read pixels, so the browser sends what it found; what may be
+ * replaced, and the layout, are decided here.
  */
-import type { StoredSeries } from '../../data/rows';
 import type { SeriesRepository } from '../../data/series';
 import { parseColour, type Colour } from '../../domain/colour';
 import { layoutFor, NEUTRAL, NEW_LAYOUT, type Look } from '../../domain/own-look';
@@ -42,35 +41,17 @@ export function addOwnLook(admin: Admin, { series }: OwnLookServices): void {
     return c.json({ error: WORDS.errors.lookChosen, look }, 409);
   };
 
-  const add = (
-    what: 'auto' | 'colours',
-    save: (
-      c: AdminContext,
-      found: StoredSeries,
-      taken: Taken,
-      values: URLSearchParams,
-    ) => Promise<Response>,
-  ) => {
-    admin.post(`/admin/series/:id{[0-9]+}/look/${what}`, async (c) => {
-      const values = await formOf(c);
-      const found = await series.findById(Number(c.req.param('id')));
-      if (!found) return c.notFound();
-      const taken = coloursOf(values);
-      return 'error' in taken ? c.json(taken, 422) : save(c, found, taken, values);
-    });
-  };
-
-  // Each writes only while the look to be replaced is still the one stored.
-  add('auto', async (c, found, taken, values) => {
+  // It writes only while the look to be replaced is still the one stored.
+  admin.post('/admin/series/:id{[0-9]+}/look/auto', async (c) => {
+    const values = await formOf(c);
+    const found = await series.findById(Number(c.req.param('id')));
+    if (!found) return c.notFound();
+    const taken = coloursOf(values);
+    if ('error' in taken) return c.json(taken, 422);
     if (found.photos.length === 0) return stays(c, found.id);
     const layout = layoutFor(found.photos, values.has('busy'));
     const untouched = { ...NEUTRAL, layout: NEW_LAYOUT, feather: DEFAULT_FEATHER };
     const written = await series.updateIf(found.id, untouched, { ...taken, layout });
     return written ? c.json({ layout }) : stays(c, found.id);
-  });
-
-  add('colours', async (c, found, taken) => {
-    const written = await series.updateIf(found.id, NEUTRAL, taken);
-    return written ? c.json({ layout: found.layout }) : stays(c, found.id);
   });
 }

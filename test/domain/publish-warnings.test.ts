@@ -11,7 +11,6 @@ const ready: Candidate = {
   paper: flatPaper(colour('#fde9fb')),
   ink: colour('#14110f'),
   homePosition: 0,
-  published: false,
   photos: [tall('a')],
   credits: [{}],
 };
@@ -62,7 +61,7 @@ describe('publishWarnings', () => {
   });
 
   it('says there are no credits, and that the home page does not show it', () => {
-    const published = warnings({ credits: [], homePosition: null, published: true });
+    const published = warnings({ credits: [], homePosition: null });
 
     expect(published).toEqual(['noCredits', 'notOnHome']);
   });

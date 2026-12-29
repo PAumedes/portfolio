@@ -82,6 +82,7 @@ function StopFields({ form, row, stop }: { form: Form; row: number; stop: Stop |
         label={words.position(row + 1)}
         stored={stop ? String(stop.position) : ''}
         max={100}
+        step="any"
       />
     </div>
   );
