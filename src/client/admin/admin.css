@@ -85,15 +85,13 @@ img {
   padding: 0 1.25rem;
 }
 
-.top nav,
-.sections {
+.top nav {
   display: flex;
   flex-wrap: wrap;
   column-gap: 1.75rem;
 }
 
-.top a,
-.sections a {
+.top a {
   display: flex;
   align-items: center;
   min-width: 44px;
@@ -102,7 +100,6 @@ img {
 }
 
 .top a:hover,
-.sections a:hover,
 .top a[aria-current='page'] {
   text-decoration: underline;
 }
@@ -112,11 +109,6 @@ main {
   max-width: 42rem;
   margin: 0 auto;
   padding: 2rem 1.25rem 6rem;
-}
-
-main.editor {
-  max-width: 62rem;
-  padding-top: 0;
 }
 
 section {
@@ -422,90 +414,440 @@ section.danger {
   min-height: 44px;
 }
 
-/* The editor */
-
-.head {
-  margin: 0 -1.25rem;
-  padding: 3rem 1.25rem 1.5rem;
+/*
+ * The editor: a bar that saves, the four parts, and the preview. On a laptop the page does not
+ * scroll: the parts do, beside the preview. On a phone the preview stays at the top, under the
+ * bar.
+ */
+main.editor {
+  --bar: 3.75rem;
+  --stage: clamp(9rem, 30vh, 17rem);
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  padding: 0;
 }
 
-.head h1 {
-  font-size: clamp(2.5rem, 10vw, 5rem);
-  line-height: 0.95;
-}
-
-.head p {
-  margin: 0.25rem 0 0;
-}
-
-.sections {
-  padding: 0.5rem 0;
+.topbar {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'back title undo save'
+    'standing state state state';
+  grid-template-rows: 2.75rem minmax(1rem, auto);
+  align-items: center;
+  column-gap: 0.75rem;
+  min-height: var(--bar);
   border-bottom: 1px solid #14110f;
   background: #ffffff;
+  padding: 0 0.75rem;
 }
 
-/* On phones it is a plain list at the top; on wide screens it stays in sight. */
-@media (width > 800px) {
-  .head {
-    margin: 0;
-    padding-inline: 2rem;
-  }
-
-  .sections {
-    position: sticky;
-    z-index: 2;
-    top: 0;
-  }
-
-  .content section,
-  .content [id] {
-    scroll-margin-top: 5rem;
-  }
+.topbar h1,
+.topbar p {
+  margin: 0;
 }
 
-/* A line of a field is no longer than one that is read. */
-.content .field,
-.content .rows {
-  max-width: 40rem;
+.topbar h1 {
+  grid-area: title;
+  overflow: hidden;
+  font-size: 1.125rem;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.content > section:first-child {
+.topbar .back,
+.topbar .undo {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.topbar .back {
+  grid-area: back;
+}
+
+.topbar .undo {
+  grid-area: undo;
+}
+
+.topbar [data-save] {
+  grid-area: save;
+}
+
+.topbar .standing {
+  grid-area: standing;
+}
+
+.topbar .state {
+  grid-area: state;
+}
+
+.topbar .standing,
+.topbar .state {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.topbar .saved::before,
+.topbar .state[data-state='saved']::before {
+  content: '\2713  ';
+}
+
+/* What is read out alone is placed within it, and so never lengthens the page. */
+.panel {
+  position: relative;
+  padding: 0 1.25rem 4rem;
+}
+
+.panel [data-panel] {
+  scroll-margin-top: calc(var(--bar) + var(--stage) + 1rem);
+}
+
+.notice {
+  margin: 1rem 0;
+  border-left: 3px solid #a3121a;
+  padding-left: 0.75rem;
+}
+
+.notice p {
+  margin: 0;
+}
+
+.notice a,
+.warnings a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.notice a {
+  margin-right: 1rem;
+}
+
+.missing {
+  margin-top: 0.5rem;
+}
+
+.warnings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+  border-bottom: 1px solid #14110f;
+}
+
+.tabs a {
+  display: flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  text-decoration: underline;
+}
+
+.tabs a[data-refused] {
+  color: #a3121a;
+  font-weight: 500;
+}
+
+.panel section {
+  margin-top: 2rem;
+}
+
+.panel section:first-of-type {
   margin-top: 1.5rem;
   border-top: 0;
   padding-top: 0;
 }
 
+/* The preview, on grey so that a white paper still has an edge. */
+.preview {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.switches,
+.switches [role='group'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.switches[hidden] {
+  display: none;
+}
+
+.switches {
+  justify-content: space-between;
+}
+
+.switches [aria-pressed='true'] {
+  background: #14110f;
+  color: #ffffff;
+}
+
+.place {
+  margin: 0;
+}
+
+.place a,
+.previews a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.previews {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * The screen is drawn at its full size and scaled down: the script fits --scale to the room, and
+ * these sizes fit without it.
+ */
+.home-preview {
+  --scale: 0.2;
+  --screen-width: 390px;
+  --screen-height: 844px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 0;
+  overflow: hidden;
+  background: #e9e7e4;
+  padding: 0.5rem 0;
+}
+
+.home-preview .screen {
+  flex: none;
+  overflow: hidden;
+  box-sizing: content-box;
+  width: calc(var(--screen-width) * var(--scale));
+  height: calc(var(--screen-height) * var(--scale));
+  border: 1px solid #14110f;
+  background: #ffffff;
+}
+
+.home-preview iframe {
+  display: block;
+  width: var(--screen-width);
+  height: var(--screen-height);
+  border: 0;
+  transform: scale(var(--scale));
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+@media (width < 1024px) {
+  /* Their parts take places of their own, so that the screen alone stays in sight. */
+  .preview,
+  .preview [data-refresh='preview'] {
+    display: contents;
+  }
+
+  .topbar {
+    order: 0;
+  }
+
+  .switches {
+    order: 1;
+    padding: 0.5rem 1.25rem 0;
+  }
+
+  .preview [data-refresh='preview'] > :not(.place) {
+    order: 2;
+  }
+
+  .preview [data-refresh='preview'] > p:not(.place) {
+    margin: 0;
+    padding: 1rem 1.25rem;
+    background: #e9e7e4;
+  }
+
+  .home-preview {
+    position: sticky;
+    z-index: 2;
+    top: var(--bar);
+    flex: none;
+    height: var(--stage);
+  }
+
+  /* With a keyboard up, the fields need the room. */
+  main.editor:has(:is(input[type='text'], input[type='url'], input[type='number'], textarea):focus)
+    .home-preview {
+    position: static;
+  }
+
+  .panel {
+    order: 3;
+    padding-bottom: 1.5rem;
+  }
+
+  .place,
+  .preview > .hint,
+  .previews {
+    order: 4;
+    padding-inline: 1.25rem;
+  }
+
+  .previews {
+    padding-bottom: 3rem;
+  }
+
+  button.publish-wide {
+    display: none;
+  }
+}
+
+@media (width >= 1024px) {
+  main.editor {
+    --bar: 4.5rem;
+    display: grid;
+    grid-template-columns: 27.5rem minmax(0, 1fr);
+    grid-template-rows: var(--bar) minmax(0, 1fr);
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  .topbar {
+    position: static;
+    grid-column: 1 / -1;
+    display: flex;
+    column-gap: 1rem;
+    padding: 0 1.25rem;
+  }
+
+  .topbar h1 {
+    max-width: 20rem;
+    font-size: 1.5rem;
+  }
+
+  .topbar .standing,
+  .topbar .state {
+    font-size: 1rem;
+  }
+
+  .topbar .state {
+    flex: 1;
+  }
+
+  .panel {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .panel [data-panel] {
+    scroll-margin-top: 1rem;
+  }
+
+  .preview {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-height: 0;
+    overflow-y: auto;
+    border-left: 1px solid #14110f;
+    background: #e9e7e4;
+    padding: 0.75rem 1.5rem;
+  }
+
+  .preview [data-refresh='preview'] {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 16rem;
+  }
+
+  .preview .hint {
+    margin: 0;
+  }
+
+  .home-preview {
+    --scale: 0.35;
+    --screen-width: 1440px;
+    --screen-height: 900px;
+    flex: 1;
+  }
+
+  button.publish-narrow {
+    display: none;
+  }
+}
+
+/* Without the script, the most that fits screens of these sizes. */
+@media (width >= 1280px) {
+  .home-preview {
+    --scale: 0.45;
+  }
+}
+
+@media (width >= 1440px) and (height >= 800px) {
+  .home-preview {
+    --scale: 0.55;
+  }
+}
+
+/* A screen as low as a phone turned on its side: the whole page scrolls instead. */
+@media (width >= 1024px) and (height < 32rem) {
+  main.editor {
+    grid-template-rows: var(--bar) auto;
+    height: auto;
+  }
+}
+
+/* The contact sheet: three across, each photo a box to tick. */
 .sheet {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem 0.5rem;
-}
-
-@media (width >= 360px) {
-  .sheet {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (width > 800px) {
-  .sheet {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 1.5rem 1rem;
-  }
 }
 
 .sheet li {
   min-width: 0;
-}
-
-.sheet a {
-  display: block;
   text-align: center;
-  text-decoration: none;
 }
 
-.sheet a:hover .number {
-  text-decoration: underline;
+.pick {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.pick input {
+  position: absolute;
+  z-index: 1;
+  top: 0.375rem;
+  left: 0.375rem;
+}
+
+.pick:has(:checked) .thumb {
+  outline: 3px solid #14110f;
+  outline-offset: -3px;
+}
+
+.pick:has(:focus-visible) {
+  outline: 2px solid #14110f;
+  outline-offset: 3px;
 }
 
 /* One height for every photo of a row, and each whole, standing on its number. */
@@ -525,6 +867,10 @@ section.danger {
   object-position: bottom;
 }
 
+.about {
+  display: block;
+}
+
 .number {
   margin-inline: 0.25rem;
   font-weight: 500;
@@ -534,6 +880,27 @@ section.danger {
   display: inline-block;
   margin-inline: 0.25rem;
   line-height: 1.25;
+}
+
+.mark:empty {
+  margin: 0;
+}
+
+.sheet .moves {
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.sheet .moves button {
+  padding-inline: 0.25rem;
+}
+
+.sheet .edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 /* Uploading */
@@ -587,7 +954,8 @@ section.danger {
 
 /* Dragging into order. A finger still scrolls the list: it drags only after resting. */
 
-[data-reorder] > li > a {
+[data-reorder] > li > a:not(.edit),
+[data-reorder] [data-handle] {
   cursor: grab;
   user-select: none;
   -webkit-touch-callout: none;
@@ -599,7 +967,8 @@ section.danger {
   outline-offset: 2px;
 }
 
-[data-reorder] > li.dragged > a {
+[data-reorder] > li.dragged > a,
+[data-reorder] > li.dragged [data-handle] {
   cursor: grabbing;
 }
 
@@ -745,6 +1114,32 @@ main.photo {
   display: none;
 }
 
+/* Details */
+
+.titles:not(:has(input[type='checkbox'][name='own_en']:checked)) .title-en {
+  display: none;
+}
+
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+}
+
+.ends {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.ends a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 /* Look */
 
 .layouts {
@@ -771,6 +1166,11 @@ main.photo {
 .layouts label:has(:focus-visible) {
   outline: 2px solid currentColor;
   outline-offset: 3px;
+}
+
+.picture {
+  display: block;
+  max-width: 100%;
 }
 
 .drawing {
@@ -823,35 +1223,9 @@ main.photo {
   max-width: 7rem;
 }
 
-.sample {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1.5rem;
-  padding: 1.5rem 1rem 0;
-}
-
-.sample[hidden],
 .suggest[hidden],
 .suggest .field[hidden] {
   display: none;
-}
-
-.sample p {
-  margin: 0;
-  font-size: 2rem;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.04em;
-}
-
-.sample img {
-  max-height: 16rem;
-}
-
-.sample:not(:has(img)) {
-  padding-bottom: 1.5rem;
 }
 
 .suggest {
@@ -886,6 +1260,24 @@ main.photo {
 
 .swatches button:focus-visible {
   outline-color: #14110f;
+}
+
+/* The pairs of paper and ink, the one in use marked. */
+.pairs .pair {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1px solid #14110f;
+  margin-right: 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.pairs [data-current-pair] {
+  outline: 2px solid #14110f;
+  outline-offset: 2px;
 }
 
 /* Credits */
@@ -951,66 +1343,4 @@ main.photo {
 .role:has(:focus-visible) {
   outline: 2px solid #14110f;
   outline-offset: 3px;
-}
-
-.previews a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
-
-/*
- * The home page inside the editor: a laptop's screen, or a phone's on a phone, drawn at its
- * full size and scaled down. The box takes the column and the screen the room of the scaled one.
- */
-.home-preview {
-  --scale: 0.4;
-  --screen-width: 1280px;
-  --screen-height: 800px;
-  margin-bottom: 1rem;
-}
-
-.home-preview .screen {
-  overflow: hidden;
-  box-sizing: content-box;
-  width: calc(var(--screen-width) * var(--scale));
-  height: calc(var(--screen-height) * var(--scale));
-  border: 1px solid #14110f;
-}
-
-.home-preview iframe {
-  display: block;
-  width: var(--screen-width);
-  height: var(--screen-height);
-  border: 0;
-  transform: scale(var(--scale));
-  transform-origin: 0 0;
-  pointer-events: none;
-}
-
-@media (width <= 600px) {
-  .home-preview {
-    --scale: 0.7;
-    --screen-width: 390px;
-    --screen-height: 844px;
-  }
-}
-
-/* Under the words of a warning, its ways out. The button shows once the script can press it. */
-.take-colours {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 1.25rem;
-  margin: 0.5rem 0;
-}
-
-.take-colours button[hidden] {
-  display: none;
-}
-
-.take-colours a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
 }
