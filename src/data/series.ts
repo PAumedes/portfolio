@@ -1,10 +1,16 @@
 import type { NewCredits } from '../domain/credit-rows';
 import type { Role } from '../domain/credits';
-import { serialisePaper } from '../domain/paper';
 import { fail, ok, type Result } from '../domain/result';
 import type { Series } from '../domain/series';
 import { reorder } from './order';
 import { noSeries, seriesExists } from './series-lookup';
+import {
+  clearCredits,
+  columnsOf,
+  insertCredits,
+  insertPeople,
+  updateSeries,
+} from './series-writes';
 import {
   toCredit,
   toPhoto,
@@ -59,7 +65,7 @@ export function seriesRepository(db: D1Database): SeriesRepository {
     before: readonly D1PreparedStatement[] = [],
   ): Promise<Result<null>> => {
     if (!(await seriesExists(db, id))) return fail(noSeries(id));
-    const clear = db.prepare('DELETE FROM credit WHERE series_id = ?').bind(id);
+    const clear = clearCredits(db, id);
     return expecting(
       {
         'UNIQUE constraint failed': 'The same person is credited twice for one role',
@@ -173,18 +179,8 @@ export function seriesRepository(db: D1Database): SeriesRepository {
       );
     },
 
-    saveCredits(id, { newPeople, credits }) {
-      const person = db.prepare('INSERT INTO person (name, slug, url) VALUES (?, ?, ?)');
-      const insert = db.prepare(
-        `INSERT INTO credit (series_id, person_id, role, position)
-         VALUES (?, (SELECT id FROM person WHERE slug = ?), ?, ?)`,
-      );
-      return replaceCredits(
-        id,
-        credits.map(({ slug, role }, position) => insert.bind(id, slug, role, position)),
-        newPeople.map(({ name, slug, url }) => person.bind(name, slug, url)),
-      );
-    },
+    saveCredits: (id, credits) =>
+      replaceCredits(id, insertCredits(db, id, credits), insertPeople(db, credits)),
 
     async setRack(ids) {
       const { results } = await db.prepare('SELECT id FROM series').all<{ id: number }>();
@@ -201,31 +197,6 @@ export function seriesRepository(db: D1Database): SeriesRepository {
     },
   };
 }
-
-type Value = string | number | null;
-
-/** The columns that hold what is given of a series, with their values, in the order of insert. */
-function columnsOf(series: Partial<Series>): [column: string, value: Value][] {
-  const { title, paper, published } = series;
-  const columns: [string, Value | undefined][] = [
-    ['slug', series.slug],
-    ['title_es', title?.es],
-    ['title_en', title?.en],
-    ['category', series.category],
-    ['publication', series.publication],
-    ['paper', paper && serialisePaper(paper)],
-    ['ink', series.ink],
-    ['layout', series.layout],
-    ['feather', series.feather],
-    ['home_position', series.homePosition],
-    ['published', published === undefined ? undefined : Number(published)],
-  ];
-  return columns.filter((column): column is [string, Value] => column[1] !== undefined);
-}
-
-/** The column names are those of `columnsOf`, never anything typed. */
-const updateSeries = (columns: readonly [string, Value][]) =>
-  `UPDATE series SET ${columns.map(([column]) => `${column} = ?, `).join('')}updated_at = CURRENT_TIMESTAMP`;
 
 interface Selection {
   /** A condition on the series table, aliased `s`. Constant SQL; values go in `params`. */
