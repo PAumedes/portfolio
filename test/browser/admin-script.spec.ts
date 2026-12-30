@@ -770,7 +770,7 @@ test.describe('a series that gets its first photos', () => {
     await expect(note(page)).toHaveText(TAKEN);
     await page.getByLabel(/^Add photos/).setInputFiles([await upright('c')]);
     await expect(page.locator('#sheet li')).toHaveCount(3);
-    await expect(page.locator('.upload')).toContainText('3 photos added');
+    await expect(page.locator('.upload')).toContainText('1 photo added');
     expect(asked).toHaveLength(1);
   });
 
