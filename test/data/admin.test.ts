@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { peopleRepository, type PeopleRepository } from '../../src/data/people';
 import { photoRepository, type PhotoRepository } from '../../src/data/photos';
 import { seriesRepository, type SeriesRepository } from '../../src/data/series';
-import { parseSlug } from '../../src/domain/slug';
 import { person, photo, series } from '../support/builders';
 import { freshDatabase } from '../support/database';
 import { errorOf, valueOf } from '../support/result';
@@ -20,7 +19,6 @@ beforeEach(async () => {
   people = peopleRepository(db);
 });
 
-const slug = (text: string) => valueOf(parseSlug(text));
 const add = async (name: string, overrides = {}) =>
   valueOf(await all.create(series(name, overrides)));
 const names = async () => (await all.listAll()).map(({ title }) => title.es);
@@ -62,55 +60,6 @@ describe('series for the admin', () => {
     errorOf(await all.setRack(ids));
 
     expect((await all.findById(1))?.homePosition).toBe(0);
-  });
-});
-
-describe('saving credits by name', () => {
-  const credits = async (id: number) =>
-    (await all.findById(id))?.credits.map(({ role, person }) => `${role}:${person.name}`);
-
-  it('creates the new people and replaces the credits, in order', async () => {
-    const id = await add('A');
-    valueOf(await people.create(person('Ada Invented')));
-
-    valueOf(
-      await all.saveCredits(id, {
-        newPeople: [person('Bo Invented')],
-        credits: [
-          { role: 'makeup', slug: slug('bo-invented') },
-          { role: 'model', slug: slug('ada-invented') },
-        ],
-      }),
-    );
-
-    expect(await credits(id)).toEqual(['makeup:Bo Invented', 'model:Ada Invented']);
-  });
-
-  it('writes nothing when a part of it cannot be', async () => {
-    const id = await add('A');
-    valueOf(await people.create(person('Ada Invented')));
-    valueOf(
-      await all.saveCredits(id, {
-        newPeople: [],
-        credits: [{ role: 'model', slug: slug('ada-invented') }],
-      }),
-    );
-
-    errorOf(
-      await all.saveCredits(id, {
-        newPeople: [person('Bo Invented')],
-        credits: [{ role: 'hair', slug: slug('nobody') }],
-      }),
-    );
-
-    expect(await credits(id)).toEqual(['model:Ada Invented']);
-    expect(await people.findBySlug('bo-invented')).toBeNull();
-  });
-
-  it('refuses a series that does not exist, and creates nobody', async () => {
-    errorOf(await all.saveCredits(7, { newPeople: [person('Bo Invented')], credits: [] }));
-
-    expect(await people.findBySlug('bo-invented')).toBeNull();
   });
 });
 

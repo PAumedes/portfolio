@@ -1,17 +1,10 @@
-import type { NewCredits } from '../domain/credit-rows';
 import type { Role } from '../domain/credits';
 import { fail, ok, type Result } from '../domain/result';
 import type { Series } from '../domain/series';
 import { reorder } from './order';
 import { noSeries, seriesExists } from './series-lookup';
 import { readRevision, saveSeries, type Saved, type SeriesWrite } from './series-save';
-import {
-  clearCredits,
-  columnsOf,
-  insertCredits,
-  insertPeople,
-  updateSeries,
-} from './series-writes';
+import { clearCredits, columnsOf, updateSeries } from './series-writes';
 import {
   toCredit,
   toPhoto,
@@ -21,7 +14,7 @@ import {
   type SeriesRow,
   type StoredSeries,
 } from './rows';
-import { changingOne, expecting, insertedId } from './writes';
+import { expecting, insertedId } from './writes';
 
 export type { Saved, SeriesWrite };
 
@@ -41,9 +34,10 @@ export interface SeriesRepository {
   listPublishedByPerson(personSlug: string): Promise<StoredSeries[]>;
   findPublishedBySlug(slug: string): Promise<StoredSeries | null>;
   create(series: Series): Promise<Result<number>>;
-  /** Writes what is given and no other column, so that nothing saved meanwhile is undone. */
-  update(id: number, changes: Partial<Series>): Promise<Result<null>>;
-  /** The same, only while the series still has what `stillHas` names; false when it has not. */
+  /**
+   * Writes what is given and no other column, so that nothing saved meanwhile is undone, only
+   * while the series still has what `stillHas` names; false when it has not.
+   */
   updateIf(id: number, stillHas: Partial<Series>, changes: Partial<Series>): Promise<boolean>;
   /** Gives a series that has no place on the home page the one after the last. */
   appendToRack(id: number): Promise<void>;
@@ -56,36 +50,12 @@ export interface SeriesRepository {
   reorder(ids: readonly number[]): Promise<Result<null>>;
   /** Replaces all credits; the order given is the order shown. */
   setCredits(id: number, credits: readonly CreditEntry[]): Promise<Result<null>>;
-  /** The same with each person by address, creating the new ones. All or nothing. */
-  saveCredits(id: number, credits: NewCredits): Promise<Result<null>>;
   /** Makes these the series of the home page rack, in this order, and no others. */
   setRack(ids: readonly number[]): Promise<Result<null>>;
 }
 
 export function seriesRepository(db: D1Database): SeriesRepository {
   const taken = (series: Series) => `There is already a series at "${series.slug}"`;
-
-  /** Deletes the credits of a series, then runs `inserts`, with `before` ahead of both. */
-  const replaceCredits = async (
-    id: number,
-    inserts: readonly D1PreparedStatement[],
-    before: readonly D1PreparedStatement[] = [],
-  ): Promise<Result<null>> => {
-    if (!(await seriesExists(db, id))) return fail(noSeries(id));
-    const clear = clearCredits(db, id);
-    return expecting(
-      {
-        'UNIQUE constraint failed': 'The same person is credited twice for one role',
-        'FOREIGN KEY constraint failed': 'A credited person does not exist',
-        // What an address that no person has comes to.
-        'NOT NULL constraint failed': 'A credited person does not exist',
-      },
-      async () => {
-        await db.batch([...before, clear, ...inserts]);
-        return ok(null);
-      },
-    );
-  };
 
   return {
     listAll: () => readSeries(db, { where: '1' }),
@@ -132,17 +102,6 @@ export function seriesRepository(db: D1Database): SeriesRepository {
       return expecting({ 'UNIQUE constraint failed': taken(series) }, () => insertedId(insert));
     },
 
-    update(id, changes) {
-      const columns = columnsOf(changes);
-      const update = db
-        .prepare(`${updateSeries(columns)} WHERE id = ? RETURNING id`)
-        .bind(...columns.map(([, value]) => value), id);
-      const message = `There is already a series at "${changes.slug ?? ''}"`;
-      return expecting({ 'UNIQUE constraint failed': message }, () =>
-        changingOne(update, noSeries(id)),
-      );
-    },
-
     async updateIf(id, stillHas, changes) {
       const columns = columnsOf(changes);
       const held = columnsOf(stillHas);
@@ -180,18 +139,25 @@ export function seriesRepository(db: D1Database): SeriesRepository {
 
     reorder: (ids) => reorder(db, { table: 'series' }, ids),
 
-    setCredits(id, credits) {
+    async setCredits(id, credits) {
+      if (!(await seriesExists(db, id))) return fail(noSeries(id));
       const insert = db.prepare(
         'INSERT INTO credit (series_id, person_id, role, position) VALUES (?, ?, ?, ?)',
       );
-      return replaceCredits(
-        id,
-        credits.map(({ personId, role }, position) => insert.bind(id, personId, role, position)),
+      const inserts = credits.map(({ personId, role }, position) =>
+        insert.bind(id, personId, role, position),
+      );
+      return expecting(
+        {
+          'UNIQUE constraint failed': 'The same person is credited twice for one role',
+          'FOREIGN KEY constraint failed': 'A credited person does not exist',
+        },
+        async () => {
+          await db.batch([clearCredits(db, id), ...inserts]);
+          return ok(null);
+        },
       );
     },
-
-    saveCredits: (id, credits) =>
-      replaceCredits(id, insertCredits(db, id, credits), insertPeople(db, credits)),
 
     async setRack(ids) {
       const { results } = await db.prepare('SELECT id FROM series').all<{ id: number }>();

@@ -1,3 +1,4 @@
+import { changeSeries } from '../support/change-series';
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { peopleRepository } from '../../src/data/people';
@@ -210,7 +211,7 @@ describe('the editor', () => {
     expect(textOf(body)).toContain('Draft');
     expect(body).toContain('href="/admin/series/1/delete"');
 
-    await all().update(id, series('Lilac', { published: true }));
+    await changeSeries(id, series('Lilac', { published: true }));
 
     expect(textOf(await page(`/admin/series/${id}`))).toContain('Published');
   });
@@ -893,7 +894,7 @@ describe('publishing', () => {
   });
 
   it('warns that the colours are those of a new series, and leads to Look', async () => {
-    await all().update(id, series('Lilac', NEUTRAL));
+    await changeSeries(id, series('Lilac', NEUTRAL));
     await addPhoto(id, 'one');
 
     const body = await editor();
@@ -904,7 +905,7 @@ describe('publishing', () => {
   });
 
   it('folds a long list of what is missing into one line', async () => {
-    await all().update(id, series('Lilac', NEUTRAL));
+    await changeSeries(id, series('Lilac', NEUTRAL));
     await all().setRack([]);
     await addPhoto(id, 'one', { alt: { es: '', en: '' } });
 

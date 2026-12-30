@@ -164,28 +164,16 @@ describe('writing a series', () => {
     expect(errorOf(await repository.create(series('Lilac')))).toContain('already');
   });
 
-  it('updates a series and dates the change', async () => {
-    const id = await add('Lilac');
-    await db.prepare(`UPDATE series SET updated_at = '2000-01-01 00:00:00'`).run();
-
-    valueOf(await repository.update(id, series('Violet', { published: true })));
-
-    expect(await repository.findPublishedBySlug('violet')).toMatchObject({ id });
-    const updated = await db.prepare('SELECT updated_at FROM series').first<string>('updated_at');
-    expect(updated).not.toBe('2000-01-01 00:00:00');
-  });
-
-  it('leaves other series alone when updating or deleting one', async () => {
-    const one = await add('One');
+  it('leaves other series alone when deleting one', async () => {
+    await add('One');
     await add('Two');
     const three = await add('Three');
     const two = await repository.findPublishedBySlug('two');
 
-    valueOf(await repository.update(one, series('Uno', { published: true })));
     valueOf(await repository.delete(three));
 
     expect(await repository.findPublishedBySlug('two')).toEqual(two);
-    expect(await slugs(repository.listPublished())).toEqual(['uno', 'two']);
+    expect(await slugs(repository.listPublished())).toEqual(['one', 'two']);
   });
 
   it('adds a series at the end even after a reorder', async () => {
@@ -198,15 +186,7 @@ describe('writing a series', () => {
     expect(await slugs(repository.listPublished())).toEqual(['two', 'one', 'three']);
   });
 
-  it('refuses to update onto the slug of another series', async () => {
-    await add('Lilac');
-    const id = await add('Mint');
-
-    expect(errorOf(await repository.update(id, series('Lilac')))).toContain('already');
-  });
-
   it('reports a series that does not exist', async () => {
-    expect(errorOf(await repository.update(99, series('Lilac')))).toContain('No series');
     expect(errorOf(await repository.delete(99))).toContain('No series');
   });
 
@@ -301,24 +281,13 @@ describe('credits of a series', () => {
   });
 });
 
-it('keeps the feather of a series', async () => {
-  const all = repository;
-  const id = valueOf(await all.create(series('Faded', { published: true, feather: 21 })));
-  expect((await all.findPublishedBySlug('faded'))?.feather).toBe(21);
-
-  valueOf(await all.update(id, series('Faded', { published: true, feather: 0 })));
-
-  expect((await all.findPublishedBySlug('faded'))?.feather).toBe(0);
-});
-
 describe('writing part of a series', () => {
-  it('writes only what it is given', async () => {
-    const id = await add('Lilac');
-    valueOf(await repository.update(id, { published: true }));
-
-    valueOf(await repository.update(id, { ink: colour('#000000') }));
-
-    expect(await repository.findById(id)).toMatchObject({ published: true, ink: '#000000' });
+  it('keeps the feather given, none included', async () => {
+    const id = await add('Faded');
+    for (const feather of [21, 0]) {
+      expect(await repository.updateIf(id, {}, { feather })).toBe(true);
+      expect((await repository.findById(id))?.feather).toBe(feather);
+    }
   });
 
   it('writes while the series still has what is named, and says whether it did', async () => {

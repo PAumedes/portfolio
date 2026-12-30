@@ -53,7 +53,7 @@ async function send(
 }
 
 const saved = (changes: Partial<Series>) => (repository: SeriesRepository) =>
-  repository.update(id, changes);
+  repository.updateIf(id, {}, changes);
 
 const colours = { direction: 'vertical', colour0: '#02080a', ink: '#a9dfe8' };
 const publication = saved({ published: true, homePosition: 0 });

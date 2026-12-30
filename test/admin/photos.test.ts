@@ -1,3 +1,4 @@
+import { changeSeries } from '../support/change-series';
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAdmin } from '../../src/admin/app';
@@ -81,7 +82,7 @@ describe('the contact sheet of the editor', () => {
   });
 
   it('numbers them, and marks those that open the series or lack a description', async () => {
-    await seriesRepository(env.DB).update(id, { layout: 'pair' });
+    await changeSeries(id, { layout: 'pair' });
     await add('three', { homePosition: 1, alt: { es: 'Retrato', en: '' } });
 
     expect(sheet(await editor()).map(([, ...said]) => said)).toEqual([

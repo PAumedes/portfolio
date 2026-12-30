@@ -1,3 +1,4 @@
+import { changeSeries } from '../support/change-series';
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { photoRepository } from '../../src/data/photos';
@@ -81,7 +82,7 @@ describe('the mark of a form that is shown the look', () => {
     /name="mark" value="([^"]*)"/.exec(await page(`/admin/series/${id}`))?.[1] ?? '';
   const addOne = async (id: number) =>
     valueOf(await photoRepository(env.DB).add(id, photo('glitter-new', tall)));
-  const taken = async (response: Response) => ((await response.json()) as { mark: string }).mark;
+  const taken = async (response: Response) => (await response.json<{ mark: string }>()).mark;
   const saveTitle = (id: number, mark: string) =>
     submit(`/admin/series/${id}`, { mark, action: 'save', title_es: 'Otro', title_en: 'Other' });
 
@@ -92,10 +93,10 @@ describe('the mark of a form that is shown the look', () => {
     const id = await addSeries();
     const loaded = await markOfPage(id);
     await addOne(id);
-    await all().update(id, chosen);
+    await changeSeries(id, chosen);
     const mark = await taken(await send(id, { mark: loaded }));
 
-    await all().update(id, { paper: flatPaper(colour('#123456')) });
+    await changeSeries(id, { paper: flatPaper(colour('#123456')) });
 
     expect((await saveTitle(id, mark)).status).toBe(409);
   });
@@ -114,7 +115,7 @@ describe('the mark of a form that is shown the look', () => {
     const id = await addSeries();
     const loaded = await markOfPage(id);
     await addOne(id);
-    await all().update(id, { category: 'test' });
+    await changeSeries(id, { category: 'test' });
 
     const mark = await taken(await send(id, { mark: loaded }));
 

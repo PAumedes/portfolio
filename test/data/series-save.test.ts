@@ -1,3 +1,4 @@
+import { changeSeries } from '../support/change-series';
 /** One save of everything the editor holds: all or nothing, and only if nothing has moved. */
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -37,12 +38,12 @@ beforeEach(async () => {
   for (const key of ['a', 'b', 'c']) {
     ids.push(valueOf(await photos().add(id, photo(key, { homePosition: key === 'a' ? 0 : null }))));
   }
-  valueOf(
-    await all().saveCredits(id, {
+  await save({
+    credits: {
       newPeople: [person('Ada Invented')],
       credits: [{ role: 'model', slug: slug('ada-invented') }],
-    }),
-  );
+    },
+  });
   await aged();
 });
 
@@ -109,7 +110,7 @@ describe('a save of an edited series', () => {
 
   /** What someone else does between the read and the write. */
   const meanwhile: [string, () => Promise<unknown>][] = [
-    ['a column of the series', () => all().update(id, { feather: 3 })],
+    ['a column of the series', () => changeSeries(id, { feather: 3 })],
     ['a photo added', () => photos().add(id, photo('d'))],
     ['a photo deleted', () => photos().delete(ids[2] ?? 0)],
     ['the order', () => photos().reorder(id, ids.toReversed())],
@@ -120,7 +121,7 @@ describe('a save of an edited series', () => {
     ],
     ['the credits', () => all().setCredits(id, [])],
     ['the place on the home page', () => all().setRack([other, id])],
-    ['publishing', () => all().update(id, { published: true })],
+    ['publishing', () => changeSeries(id, { published: true })],
     ['the series deleted', () => all().delete(id)],
   ];
 
@@ -139,7 +140,7 @@ describe('a save of an edited series', () => {
   it('is not put off by the description of a photo, or by another series', async () => {
     const read = await revision();
     await env.DB.prepare("UPDATE photo SET alt_es = 'x', focus_x = 1").run();
-    await all().update(other, { feather: 3 });
+    await changeSeries(other, { feather: 3 });
 
     expect(await all().saveEdit(id, read, whole())).toBe('saved');
   });
@@ -187,6 +188,43 @@ describe('a save of an edited series', () => {
     const before = await everything();
 
     expect(await save({ ...whole(), credits })).toBe('peopleChanged');
+    expect(await everything()).toEqual(before);
+  });
+
+  it('writes only the columns it is given, dates the change and leaves other series be', async () => {
+    const before = await stored();
+    const theirs = await all().findById(other);
+
+    expect(await save({ series: { published: true } })).toBe('saved');
+
+    const found = await stored();
+    expect(found).toEqual({ ...before, published: true, updatedAt: found.updatedAt });
+    expect(found.updatedAt).not.toBe(before.updatedAt);
+    expect(await all().findById(other)).toEqual(theirs);
+  });
+
+  it('replaces the credits by name, new and known people, in the order given', async () => {
+    await save({
+      credits: {
+        newPeople: [person('Bo Invented')],
+        credits: [
+          { role: 'makeup', slug: slug('bo-invented') },
+          { role: 'model', slug: slug('ada-invented') },
+        ],
+      },
+    });
+
+    expect((await stored()).credits.map((one) => `${one.role}:${one.person.name}`)).toEqual([
+      'makeup:Bo Invented',
+      'model:Ada Invented',
+    ]);
+  });
+
+  it('writes nothing for a series that does not exist, and creates nobody', async () => {
+    const before = await everything();
+
+    expect(await all().saveEdit(99, await revision(), whole())).toBe('changed');
+
     expect(await everything()).toEqual(before);
   });
 

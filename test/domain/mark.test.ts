@@ -92,8 +92,8 @@ describe('what a save writes, against what the mark leaves out', () => {
 
   it('does not hold when the order is written over one that moved photos added since', () => {
     const mark = markOf(stored());
-    const [first, second, third, fourth] = photos(0, null, null, null);
-    const reordered = stored({ photos: [first!, second!, fourth!, third!] });
+    const all = photos(0, null, null, null);
+    const reordered = stored({ photos: [...all.slice(0, 2), ...all.slice(2).toReversed()] });
 
     expect(movedSince(mark, stored({ photos: photos(0, null, null, null) }), { order: true })).toBe(
       false,
