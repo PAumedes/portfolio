@@ -26,6 +26,9 @@ function hash(text: string): string {
 function written(series: Editable, known: ReadonlySet<number>, open: boolean): string {
   const marked = series.photos.filter((photo) => photo.homePosition !== null);
   const { title, slug, category, publication, paper, ink, layout, feather } = series;
+  // Said only where there is one, so that a mark made before there was such a choice holds. Of
+  // every photo: one added since and chosen is a choice the form would write over.
+  const chosen = series.photos.find((photo) => photo.onPhone);
   return hash(
     JSON.stringify([
       [title.es, title.en, slug, category, publication],
@@ -34,6 +37,7 @@ function written(series: Editable, known: ReadonlySet<number>, open: boolean): s
       rowsOfCredits(series.credits),
       series.photos.filter(({ id }) => known.has(id)).map(({ id }) => id),
       openingPhotos(layout, marked).map(({ id }) => id),
+      ...(chosen ? [chosen.id] : []),
     ]),
   );
 }

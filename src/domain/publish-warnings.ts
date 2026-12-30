@@ -38,7 +38,10 @@ export function publishWarnings(series: Candidate): PublishWarning[] {
     if (hasNeutralColours(series)) found.push('neutralColours');
     const layoutLacks = lacking(layout, photos);
     if (layoutLacks) found.push(layoutLacks);
-    if (photos.every(isLandscape)) found.push('noVertical');
+    // One chosen for phones is what they show, whatever its shape.
+    if (photos.every(isLandscape) && !photos.some(({ onPhone }) => onPhone)) {
+      found.push('noVertical');
+    }
   }
   if (legibility(ink, paper).warning) found.push('lowContrast');
   const ownColours = photos.filter((photo) => photo.paper !== null || photo.ink !== null);

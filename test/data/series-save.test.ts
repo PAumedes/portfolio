@@ -232,3 +232,54 @@ describe('a save of an edited series', () => {
     expect(await all().revision(99)).toBeNull();
   });
 });
+
+describe('a save of the photo phones open with', () => {
+  const onPhone = async () =>
+    (await stored()).photos.filter((one) => one.onPhone).map((one) => one.id);
+
+  it('chooses one, another in its place, and none', async () => {
+    const [a = 0, b = 0] = ids;
+
+    expect(await save({ onPhone: a })).toBe('saved');
+    expect(await onPhone()).toEqual([a]);
+    expect(await save({ onPhone: b })).toBe('saved');
+    expect(await onPhone()).toEqual([b]);
+    expect(await save({ onPhone: null })).toBe('saved');
+    expect(await onPhone()).toEqual([]);
+  });
+
+  it('counts the choice as part of what was read', async () => {
+    const [a = 0, b = 0] = ids;
+    const read = await revision();
+    await save({ onPhone: a });
+
+    expect(await all().saveEdit(id, read, { onPhone: b })).toBe('changed');
+    expect(await onPhone()).toEqual([a]);
+  });
+
+  it('is written with the rest or not at all', async () => {
+    const before = await everything();
+
+    const done = await save({ ...whole(), series: { slug: slug('other') }, onPhone: ids[1] ?? 0 });
+
+    expect(done).toBe('slugTaken');
+    expect(await everything()).toEqual(before);
+  });
+
+  it('is the automatic one again once the chosen photo is deleted', async () => {
+    const [, b = 0] = ids;
+    await save({ onPhone: b });
+
+    valueOf(await photos().delete(b));
+
+    expect(await onPhone()).toEqual([]);
+  });
+
+  it('chooses no photo of another series', async () => {
+    const theirs = valueOf(await photos().add(other, photo('theirs')));
+
+    await save({ onPhone: theirs });
+
+    expect((await all().findById(other))?.photos[0]?.onPhone).toBe(false);
+  });
+});

@@ -51,6 +51,26 @@ describe('the mark of what a form was loaded with', () => {
     expect(changed(overrides)).toBe(true);
   });
 
+  const onPhone = (id: number, list = photos(0, null)) =>
+    list.map((one) => ({ ...one, onPhone: one.id === id }));
+
+  it('does not hold once a photo is chosen for phones, or another, or none', () => {
+    expect(changed({ photos: onPhone(2) })).toBe(true);
+    const loadedWith = markOf(stored({ photos: onPhone(2) }));
+    expect(movedSince(loadedWith, stored({ photos: onPhone(2) }))).toBe(false);
+    expect(movedSince(loadedWith, stored({ photos: onPhone(1) }))).toBe(true);
+    expect(movedSince(loadedWith, stored())).toBe(true);
+  });
+
+  it('does not hold once a photo added since is chosen for phones', () => {
+    expect(changed({ photos: onPhone(3, photos(0, null, null)) })).toBe(true);
+  });
+
+  it('holds across the deploy that brought the choice, while none is made', () => {
+    // The mark this series had before there was one.
+    expect(mark).toBe('v1.1-2.c.1sqks72ep4z');
+  });
+
   it('holds when photos are added', () => {
     expect(changed({ photos: photos(0, null, null, null) })).toBe(false);
   });

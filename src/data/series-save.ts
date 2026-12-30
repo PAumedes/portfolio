@@ -22,6 +22,8 @@ export interface SeriesWrite {
   readonly order?: readonly number[];
   /** The photos it opens with, in the order they do. */
   readonly openings?: readonly number[];
+  /** The photo chosen for phones; null to leave it to them. */
+  readonly onPhone?: number | null;
   readonly credits?: NewCredits;
 }
 
@@ -36,8 +38,8 @@ export type Saved = 'saved' | 'changed' | 'slugTaken' | 'peopleChanged';
 const REVISION = `(SELECT json_array(
   slug, title_es, title_en, category, publication, paper, ink, layout, feather, home_position,
   published,
-  (SELECT json_group_array(json_array(id, position, home_position)) FROM
-    (SELECT id, position, home_position FROM photo WHERE series_id = ?1 ORDER BY id)),
+  (SELECT json_group_array(json_array(id, position, home_position, on_phone)) FROM
+    (SELECT id, position, home_position, on_phone FROM photo WHERE series_id = ?1 ORDER BY id)),
   (SELECT json_group_array(json_array(person_id, role, position)) FROM
     (SELECT person_id, role, position FROM credit WHERE series_id = ?1
      ORDER BY position, person_id, role))
@@ -95,6 +97,16 @@ function openings(db: D1Database, id: number, { openings: ids }: SeriesWrite) {
   return [leave, ...ids.map((photo, place) => take.bind(place, photo, id))];
 }
 
+/** The one chosen is let go of first, as a series has no two of them even for a moment. */
+function onPhone(db: D1Database, id: number, { onPhone: chosen }: SeriesWrite) {
+  if (chosen === undefined) return [];
+  const leave = db
+    .prepare('UPDATE photo SET on_phone = 0 WHERE series_id = ? AND on_phone = 1')
+    .bind(id);
+  const take = db.prepare('UPDATE photo SET on_phone = 1 WHERE id = ? AND series_id = ?');
+  return chosen === null ? [leave] : [leave, take.bind(chosen, id)];
+}
+
 function credits(db: D1Database, id: number, { credits: given }: SeriesWrite) {
   if (!given) return [];
   return [...insertPeople(db, given), clearCredits(db, id), ...insertCredits(db, id, given)];
@@ -107,7 +119,9 @@ export async function saveSeries(
   revision: string,
   write: SeriesWrite,
 ): Promise<Saved> {
-  const statements = [columns, order, openings, credits].flatMap((part) => part(db, id, write));
+  const statements = [columns, order, openings, onPhone, credits].flatMap((part) =>
+    part(db, id, write),
+  );
   if (statements.length === 0) return 'saved';
   try {
     await db.batch([unlessAsRead(db, id, revision), ...statements]);
