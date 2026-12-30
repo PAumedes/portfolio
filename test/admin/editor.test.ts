@@ -7,7 +7,7 @@ import { seriesRepository } from '../../src/data/series';
 import { ROLES } from '../../src/domain/credits';
 import { NEUTRAL } from '../../src/domain/own-look';
 import { CATEGORIES, LAYOUTS, type SeriesInput } from '../../src/domain/series';
-import { submit, textOf, valuesOf } from '../support/admin-client';
+import { attribute, page, submit, tags, textOf, valuesOf } from '../support/admin-client';
 import { colour, person, photo, series } from '../support/builders';
 import { freshDatabase } from '../support/database';
 import { aged, everything } from '../support/dump';
@@ -370,4 +370,134 @@ describe('a page of the editor opened before it had one form', () => {
       expect(await everything()).toEqual(before);
     },
   );
+});
+
+describe('the photo phones open with', () => {
+  /** A series that opens with a horizontal photo, then two vertical ones. */
+  async function opensWide() {
+    const id = await add('Lilac', { layout: 'cover' });
+    const photos = photoRepository(env.DB);
+    const wide = valueOf(await photos.add(id, photo('wide', { width: 3000, height: 2000 })));
+    return [id, wide, await addPhoto(id, 'a'), await addPhoto(id, 'b')] as const;
+  }
+  const body = async (id: number) => page(`/admin/series/${id}`);
+  const onPhone = async (id: number) =>
+    (await stored(id)).photos.filter((one) => one.onPhone).map((one) => one.id);
+  const block = (html: string) =>
+    tags(html, 'div').find((tag) => tag.includes('data-phone-choice'));
+  const radios = (html: string) =>
+    tags(html, 'input').filter((tag) => attribute(tag, 'name') === 'onPhone');
+  const chosen = (html: string) =>
+    radios(html)
+      .filter((tag) => /\schecked/.test(tag))
+      .map((tag) => attribute(tag, 'value'));
+  const marked = (html: string) =>
+    [...html.matchAll(/data-phone-mark[^>]*>([^<]*)</g)].map((found) => found[1]);
+  const cropLink = (html: string) =>
+    /<p data-phone-crop="[^"]*"( hidden="")?>.*?href="([^"]*)"/s.exec(html);
+
+  it('is offered while the series opens with a horizontal one, with the automatic one marked', async () => {
+    const [id, , a, b] = await opensWide();
+    const html = await body(id);
+
+    expect(block(html)).not.toContain('hidden');
+    expect(textOf(html)).toContain('Tap to choose what opens the series on');
+    expect(radios(html).map((tag) => attribute(tag, 'value'))).toEqual(
+      expect.arrayContaining(['', String(a), String(b)]),
+    );
+    expect(chosen(html)).toEqual(['']);
+    expect(marked(html)).toEqual(['', 'Phone', '']);
+    expect(cropLink(html)?.[1]).toContain('hidden');
+  });
+
+  it('is put away while it opens with a vertical one', async () => {
+    const id = await add('Lilac');
+    await addPhoto(id, 'a');
+    const html = await body(id);
+
+    expect(block(html)).toContain('hidden');
+    expect(marked(html)).toEqual(['']);
+  });
+
+  it('is chosen by its radio, and let go of by that of the first vertical one', async () => {
+    const [id, , , b] = await opensWide();
+
+    await save(id, { onPhone: String(b) });
+    expect(await onPhone(id)).toEqual([b]);
+    const html = await body(id);
+    expect(chosen(html)).toEqual([String(b)]);
+    expect(marked(html)).toEqual(['', '', 'Phone']);
+
+    await save(id, { onPhone: '' });
+    expect(await onPhone(id)).toEqual([]);
+  });
+
+  it('may be the horizontal one, with the way to the point that stays visible', async () => {
+    const [id, wide] = await opensWide();
+
+    await save(id, { onPhone: String(wide) });
+
+    const link = cropLink(await body(id));
+    expect(link?.[1]).toBeUndefined();
+    expect(link?.[2]).toBe(`/admin/photos/${wide}`);
+  });
+
+  it('stores nothing by a save of an untouched form, chosen or not', async () => {
+    const [id, , a] = await opensWide();
+    for (const typed of [{}, { onPhone: String(a) }]) {
+      await save(id, typed);
+      await aged();
+      const before = await everything();
+
+      await save(id);
+
+      expect(await everything()).toEqual(before);
+    }
+  });
+
+  it('keeps a choice while the series opens with a vertical one', async () => {
+    const [id, , a, b] = await opensWide();
+    await save(id, { onPhone: String(b) });
+
+    await save(id, { opens: String(a), openingOrder: String(a), layout: 'single' });
+    expect(block(await body(id))).toContain('hidden');
+    await save(id);
+
+    expect(await onPhone(id)).toEqual([b]);
+  });
+
+  it('is left alone by a form loaded before there was such a choice', async () => {
+    const [id, , a] = await opensWide();
+    const before = await loaded(id);
+    before.delete('onPhone');
+
+    const answer = await send(id, before, { title_es: 'Otro' });
+    expect(answer.status).toBe(303);
+    expect(await onPhone(id)).toEqual([]);
+
+    await save(id, { onPhone: String(a) });
+    const late = await send(id, before, { title_es: 'Tarde' });
+    expect(late.status).toBe(409);
+    expect((await send(id, fieldsOfEditor(await late.text()))).status).toBe(303);
+    expect(await onPhone(id)).toEqual([a]);
+  });
+
+  it('is not written over by a form loaded before another was chosen', async () => {
+    const [id, , a, b] = await opensWide();
+    const old = await loaded(id);
+    await save(id, { onPhone: String(a) });
+
+    const answer = await send(id, old, { onPhone: String(b) });
+
+    expect(answer.status).toBe(409);
+    expect(await onPhone(id)).toEqual([a]);
+  });
+
+  it('is kept as typed by the buttons that move a photo', async () => {
+    const [id, , , b] = await opensWide();
+
+    const answer = await send(id, await loaded(id), { onPhone: String(b) }, `earlier:${b}`);
+
+    expect(chosen(await answer.text())).toEqual([String(b)]);
+  });
 });
