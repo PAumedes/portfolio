@@ -17,8 +17,8 @@ nothing may change or lose stored data. After the launch: photos first, with no 
 series that looks right from the start (`clearer-start`); credits in columns, one person with
 several roles, the trade's words untranslated and no name in the home page's bar
 (`credits-and-words`); the editor of a series as one page with one save, all or nothing
-(`series-editor`: the server and the page are done; the script that switches tabs and draws the
-draft is next). Update this section in each PR.
+(`series-editor`: with tabs, a live preview of what is not saved and colour pairs from the
+photos). Update this section in each PR.
 
 ## Commands
 
