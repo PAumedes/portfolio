@@ -934,6 +934,12 @@ describe('publishing', () => {
     expect(textOf(body)).not.toContain('papers of the home page');
     expect(textOf(body)).toContain('The preview shows once there is a photo.');
   });
+
+  it('says that it is taking it off that deletes nothing, with deleting just below', async () => {
+    await changeSeries(id, { published: true });
+
+    expect(textOf(await editor())).toContain('Taking it off deletes nothing.');
+  });
 });
 
 describe('a save the database does not take', () => {

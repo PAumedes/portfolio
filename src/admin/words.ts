@@ -182,7 +182,7 @@ export const WORDS = {
     takeOff: 'Take it off the site',
     /** Said only while something is unsaved, where the script can tell. */
     takeOffSaves: 'This saves what is on the page too.',
-    takeOffHint: 'Nothing is deleted.',
+    takeOffHint: 'Taking it off deletes nothing.',
   },
   photos: {
     none: 'No photos yet.',

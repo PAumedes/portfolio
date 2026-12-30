@@ -197,7 +197,7 @@ test.describe('how saving stands', () => {
     await page.getByRole('button', { name: 'Publish' }).first().click();
     await openPart(page, 'Details');
     const warning = page.getByText('This saves what is on the page too.');
-    await expect(page.getByText('Nothing is deleted.')).toBeVisible();
+    await expect(page.getByText('Taking it off deletes nothing.')).toBeVisible();
     await expect(warning).toBeHidden();
 
     await title(page).fill('Another');
