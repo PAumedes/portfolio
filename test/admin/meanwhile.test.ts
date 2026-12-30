@@ -64,7 +64,9 @@ describe('saving the look a series takes by itself', () => {
     const response = await send('look/auto', colours, byHand);
 
     expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({
+    const mark: unknown = expect.any(String);
+    expect(await response.json()).toEqual({
+      mark,
       error: 'The look of this series was chosen meanwhile, so it stays.',
       look: {
         paper: { direction: 'vertical', stops: [{ colour: '#fde9fb', position: 0 }] },

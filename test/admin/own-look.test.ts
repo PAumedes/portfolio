@@ -50,7 +50,8 @@ describe('the look a series takes by itself', () => {
 
     const response = await send(id, busy);
 
-    expect([response.status, await response.json()]).toMatchObject([200, { layout }]);
+    const mark: unknown = expect.any(String);
+    expect([response.status, await response.json()]).toEqual([200, { layout, mark }]);
     expect(await lookOf(id)).toEqual({ paper: ['#02080a'], ink: '#a9dfe8', layout, feather: 8 });
   });
 
