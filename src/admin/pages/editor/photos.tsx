@@ -52,8 +52,17 @@ export function PhotosSection({ state, form }: SectionProps) {
           <p>{words.needsScript}</p>
         </noscript>
       </div>
-      <p class="hint">{words.addedAtOnce}</p>
-      <p class="hint">{words.hint}</p>
+      {/* While the switch shows, it says what a tap does: the script keeps to the order here. */}
+      <p class="hint">
+        {words.addedAtOnce}
+        <span data-with-switch hidden>
+          {' '}
+          {words.drag}
+        </span>
+      </p>
+      <p class="hint" data-tap-hint>
+        {words.hint}
+      </p>
       {/* The script writes here the order in which the openings were tapped. */}
       <input
         type="hidden"
@@ -93,6 +102,7 @@ export function PhotosSection({ state, form }: SectionProps) {
  */
 function PhoneChoice({ phone, chosen }: { phone: Shot | undefined; chosen: number | undefined }) {
   const words = WORDS.photos;
+  const cropped = phone !== undefined && isLandscape(phone);
   return (
     <div class="phone-choice" data-phone-choice hidden={!phone}>
       {/* The script brings it out: without it each photo has a box of its own. */}
@@ -106,17 +116,20 @@ function PhoneChoice({ phone, chosen }: { phone: Shot | undefined; chosen: numbe
           ))}
         </div>
       </div>
-      <p class="hint">{words.phoneWhy}</p>
-      <label class="check on-phones">
-        <input type="radio" name="onPhone" value="" checked={chosen === undefined} />
-        {words.firstVertical}
-      </label>
-      <p data-phone-crop="" hidden={!phone || !isLandscape(phone)}>
+      {/* One line or the other. */}
+      <p class="hint" data-phone-why="" hidden={cropped}>
+        {words.phoneWhy}
+      </p>
+      <p class="hint" data-phone-crop="" hidden={!cropped}>
         {words.cropped}{' '}
         <a href={phone && `/admin/photos/${phone.id}`} data-phone-crop-link>
           {words.choosePart}
         </a>
       </p>
+      <label class="check on-phones">
+        <input type="radio" name="onPhone" value="" checked={chosen === undefined} />
+        {words.firstVertical}
+      </label>
       <span id="phone-again" hidden>
         {words.phoneAgain}
       </span>

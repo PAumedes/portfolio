@@ -1157,10 +1157,6 @@ button:disabled,
   display: none;
 }
 
-.phone-choice p:last-of-type {
-  margin-bottom: 0;
-}
-
 .choose-phone {
   position: absolute;
   inset: 0;

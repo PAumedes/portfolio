@@ -111,6 +111,100 @@ test('Computer turns taps and the preview back, and the preview switches no taps
   expect(await marks(page)).toEqual(['Opens', '', 'Phone']);
 });
 
+test.describe('the switch after the page is loaded again', () => {
+  const phoneAsBefore = async (page: Page) => {
+    await expect(device(page, 'Phone')).toHaveAttribute('aria-pressed', 'true');
+    await expect(stage(page)).toHaveAttribute('data-screen', 'phone');
+    await expect(pressed(page, 'Phone')).toHaveAttribute('aria-pressed', 'true');
+  };
+
+  test('is as it was, with the preview, after Save and after Undo', async ({ page }) => {
+    await opensWide(page, 'Remembered');
+    await device(page, 'Phone').click();
+    await forPhones(page, 2).click();
+
+    await save(page).click();
+    await expect(page).toHaveURL(/saved=series/);
+    await phoneAsBefore(page);
+    // So the next tap chooses for phones, and the opening stays.
+    await forPhones(page, 0).click();
+    expect(await marks(page)).toEqual(['Opens Phone', '', '']);
+
+    page.once('dialog', (dialog) => void dialog.accept());
+    await page.locator('[data-undo]').click();
+    await expect(page).toHaveURL(/undone=/);
+    await phoneAsBefore(page);
+    expect(await marks(page)).toEqual(['Opens', '', 'Phone']);
+  });
+
+  test('brings the preview to it, whatever the preview showed', async ({ page }) => {
+    await opensWide(page, 'Agreed');
+    await device(page, 'Phone').click();
+    await pressed(page, 'Laptop').click();
+
+    await page.reload();
+
+    await phoneAsBefore(page);
+  });
+
+  test('is Computer where the opening is vertical by then, the preview as it was', async ({
+    page,
+    context,
+  }) => {
+    await opensWide(page, 'Vertical since');
+    await device(page, 'Phone').click();
+    // Another tab, which remembers nothing of this one, gives it a vertical opening.
+    const other = await context.newPage();
+    await other.goto(page.url());
+    await item(other, 1).locator('.thumb').click();
+    await save(other).click();
+    await expect(other).toHaveURL(/saved=series/);
+    await other.close();
+
+    await page.reload();
+
+    await expect(choice(page)).toBeHidden();
+    await expect(stage(page)).toHaveAttribute('data-screen', 'phone');
+    await item(page, 0).locator('.thumb').click();
+    await expect(device(page, 'Computer')).toHaveAttribute('aria-pressed', 'true');
+    // Nor does it come back with a horizontal opening at the next load.
+    await page.locator('[data-preview-switches]').getByRole('button', { name: 'Laptop' }).click();
+    await save(page).click();
+    await expect(page).toHaveURL(/saved=series/);
+    await expect(device(page, 'Computer')).toHaveAttribute('aria-pressed', 'true');
+    await expect(stage(page)).toHaveAttribute('data-screen', 'laptop');
+  });
+});
+
+test.describe('the words over the sheet', () => {
+  const added = 'Added photos are saved at once.';
+  const tap = 'Tap a photo to open the series with it.';
+  const why = 'A horizontal photo doesn’t fit an upright phone';
+  const crop = 'Phones crop this one.';
+  const words = (page: Page) => page.locator('#photos');
+
+  test('say each thing once while the switch shows', async ({ page }) => {
+    await opensWide(page, 'Few words');
+    const panel = words(page);
+
+    await expect(panel.getByText(`${added} Drag to change the order.`)).toBeVisible();
+    await expect(panel.getByText(tap)).toBeHidden();
+    await expect(panel.getByText(why)).toBeVisible();
+    await expect(panel.getByText(crop)).toBeHidden();
+
+    await device(page, 'Phone').click();
+    await forPhones(page, 0).click();
+    await expect(panel.getByText(why)).toBeHidden();
+    await expect(panel.getByText(crop)).toBeVisible();
+
+    await device(page, 'Computer').click();
+    await item(page, 1).locator('.thumb').click();
+    await expect(panel.getByText(tap)).toBeVisible();
+    await expect(panel.locator('[data-with-switch]')).toBeHidden();
+    await expect(panel.getByText(added)).toBeVisible();
+  });
+});
+
 test('dragging a photo while taps choose for phones moves it and chooses nothing', async ({
   page,
 }) => {

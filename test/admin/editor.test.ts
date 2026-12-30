@@ -393,8 +393,13 @@ describe('the photo phones open with', () => {
       .map((tag) => attribute(tag, 'value'));
   const marked = (html: string) =>
     [...html.matchAll(/data-phone-mark[^>]*>([^<]*)</g)].map((found) => found[1]);
-  const cropLink = (html: string) =>
-    /<p data-phone-crop="[^"]*"( hidden="")?>.*?href="([^"]*)"/s.exec(html);
+  const line = (html: string, name: string) =>
+    tags(html, 'p').find((tag) => tag.includes(name)) ?? '';
+  const cropLink = (html: string) => [
+    '',
+    line(html, 'data-phone-crop').includes('hidden') ? 'hidden' : undefined,
+    /data-phone-crop.*?href="([^"]*)"/s.exec(html)?.[1],
+  ];
 
   it('is offered while the series opens with a horizontal one, with the automatic one marked', async () => {
     const [id, , a, b] = await opensWide();
@@ -407,7 +412,8 @@ describe('the photo phones open with', () => {
     );
     expect(chosen(html)).toEqual(['']);
     expect(marked(html)).toEqual(['', 'Phone', '']);
-    expect(cropLink(html)?.[1]).toContain('hidden');
+    expect(cropLink(html)[1]).toBe('hidden');
+    expect(line(html, 'data-phone-why')).not.toContain('hidden');
   });
 
   it('is put away while it opens with a vertical one', async () => {
@@ -437,9 +443,10 @@ describe('the photo phones open with', () => {
 
     await save(id, { onPhone: String(wide) });
 
-    const link = cropLink(await body(id));
-    expect(link?.[1]).toBeUndefined();
-    expect(link?.[2]).toBe(`/admin/photos/${wide}`);
+    const html = await body(id);
+    expect(cropLink(html)).toEqual(['', undefined, `/admin/photos/${wide}`]);
+    // One line or the other, never both.
+    expect(line(html, 'data-phone-why')).toContain('hidden');
   });
 
   it('stores nothing by a save of an untouched form, chosen or not', async () => {

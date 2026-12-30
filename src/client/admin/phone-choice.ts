@@ -6,10 +6,14 @@
 import { isLandscape } from '../../domain/photo';
 import { changed } from './dom';
 import { WORDS } from '../../admin/words';
+import { memoryOf } from './memory';
 import { layoutChosen, layoutStored, sheetPhotos, tappedOf } from './sheet-page';
 import { afterPhoneTap, phoneNow } from './sheet-state';
 
 export type Device = 'computer' | 'phone';
+
+/** Under this the switch is remembered, with the page and screen of the preview. */
+export const REMEMBERED = 'opensOn';
 
 /** Said on the page when taps are turned to one of them, which the preview follows. */
 export const TURNED = 'opensonturned';
@@ -17,7 +21,8 @@ export const TURNED = 'opensonturned';
 export function phoneChoice(form: HTMLFormElement, list: HTMLElement) {
   const block = form.querySelector<HTMLElement>('[data-phone-choice]');
   const switches = block?.querySelector<HTMLElement>('[data-opens-on]');
-  let taps: Device = 'computer';
+  const memory = memoryOf(form);
+  let taps: Device = memory.read(REMEMBERED) === 'phone' ? 'phone' : 'computer';
 
   /** The box that leaves phones to the first vertical one has no value; the others, a photo. */
   const boxes = () => [...form.querySelectorAll<HTMLInputElement>('input[name="onPhone"]')];
@@ -26,13 +31,26 @@ export function phoneChoice(form: HTMLFormElement, list: HTMLElement) {
     return value ? Number(value) : undefined;
   };
 
-  const showCrop = (id: number | undefined) => {
-    const line = block?.querySelector<HTMLElement>('[data-phone-crop]');
-    const link = line?.querySelector('a');
-    if (!line || !link) return;
+  /** Why phones show another one; or, where theirs is horizontal too, how it is cropped. */
+  const showLine = (id: number | undefined) => {
+    const why = block?.querySelector<HTMLElement>('[data-phone-why]');
+    const crop = block?.querySelector<HTMLElement>('[data-phone-crop]');
+    const link = crop?.querySelector('a');
+    if (!why || !crop || !link) return;
     const photo = sheetPhotos(form).find((one) => one.id === id);
-    line.hidden = !photo || !isLandscape(photo);
+    const cropped = photo !== undefined && isLandscape(photo);
+    why.hidden = cropped;
+    crop.hidden = !cropped;
     if (photo) link.href = `/admin/photos/${photo.id}`;
+  };
+
+  /** With the switch in sight it says what a tap does, and the hint over it says so no more. */
+  const showHints = (switching: boolean) => {
+    const panel = block?.parentElement;
+    const tap = panel?.querySelector<HTMLElement>('[data-tap-hint]');
+    const drag = panel?.querySelector<HTMLElement>('[data-with-switch]');
+    if (tap) tap.hidden = switching;
+    if (drag) drag.hidden = !switching;
   };
 
   const showItem = (item: HTMLElement, phones: number | undefined) => {
@@ -57,14 +75,18 @@ export function phoneChoice(form: HTMLFormElement, list: HTMLElement) {
     );
     const phones = phoneNow(layoutChosen(form), sheetPhotos(form), tapped, layoutStored(form));
     // With nothing to choose, a tap says what opens the series, as anywhere else.
-    if (phones === undefined) taps = 'computer';
+    if (phones === undefined) {
+      taps = 'computer';
+      memory.write(REMEMBERED, '');
+    }
     if (block) block.hidden = phones === undefined;
     if (switches) switches.hidden = false;
     for (const button of switches?.querySelectorAll<HTMLElement>('button') ?? []) {
       button.setAttribute('aria-pressed', String(button.dataset.device === taps));
     }
     list.dataset.choosing = taps;
-    showCrop(phones);
+    showHints(phones !== undefined);
+    showLine(phones);
     for (const item of list.querySelectorAll<HTMLElement>(':scope > li')) showItem(item, phones);
   };
 
@@ -74,6 +96,7 @@ export function phoneChoice(form: HTMLFormElement, list: HTMLElement) {
       const device = button?.dataset.device as Device | undefined;
       if (!device) return;
       taps = device;
+      memory.write(REMEMBERED, device);
       all();
       document.dispatchEvent(new CustomEvent(TURNED, { detail: device }));
     });

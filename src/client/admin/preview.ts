@@ -6,7 +6,7 @@
 import { WORDS } from '../../admin/words';
 import { element, fieldsOf } from './dom';
 import { memoryOf } from './memory';
-import { TURNED, type Device } from './phone-choice';
+import { REMEMBERED, TURNED, type Device } from './phone-choice';
 
 /** How long to wait while something is being typed or dragged, and after a choice made. */
 const WHILE_TYPING = 400;
@@ -31,7 +31,10 @@ export function livePreview(): void {
   const memory = memoryOf(form);
   const narrow = window.matchMedia('(width < 1024px)');
   let page: PageShown = memory.read('page') === 'series' ? 'series' : 'home';
-  let screen: Screen = memory.read('screen') === 'phone' ? 'phone' : 'laptop';
+  // A switch of the sheet that is remembered brings the preview to what it says. The sheet has
+  // forgotten it by now where there is nothing to choose.
+  const turned = { phone: 'phone', computer: 'laptop' }[memory.read(REMEMBERED) ?? ''];
+  let screen: Screen = (turned ?? memory.read('screen')) === 'phone' ? 'phone' : 'laptop';
   /** What the frame in sight, or the one on its way, was drawn from. */
   let drawn = '';
   let coming: HTMLIFrameElement | null = null;

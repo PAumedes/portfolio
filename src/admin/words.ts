@@ -187,6 +187,7 @@ export const WORDS = {
   photos: {
     none: 'No photos yet.',
     addedAtOnce: 'Added photos are saved at once.',
+    drag: 'Drag to change the order.',
     hint: 'Tap a photo to open the series with it. Drag to change the order.',
     opensWith: 'Opens the series with this photo',
     opensMark: (place: number) => ['Opens', 'Second', 'Third', 'Fourth'][place] ?? `${place + 1}th`,
