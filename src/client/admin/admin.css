@@ -429,6 +429,8 @@ main.editor {
   --stage: clamp(9rem, 40vh, 23.75rem);
   --grey: #ecebea;
   --quiet: #55504b;
+  /* Asked by the bar how much room there is for its words, whatever their size. */
+  container: editor / inline-size;
   display: flex;
   flex-direction: column;
   max-width: none;
@@ -457,6 +459,14 @@ main.editor {
 .topbar h1,
 .topbar p {
   margin: 0;
+}
+
+/* No word of the bar is ever broken: the bar makes room for it. */
+.topbar .back,
+.topbar button,
+.topbar .button,
+.topbar p {
+  white-space: nowrap;
 }
 
 .topbar h1 {
@@ -822,7 +832,7 @@ button:disabled,
 
   /* What takes the focus is scrolled to below all that is held at the top. */
   html:has([data-tabbed] .home-preview) {
-    scroll-padding-top: calc(3.75rem + clamp(9rem, 40vh, 23.75rem) + 3.5rem);
+    scroll-padding-top: min(calc(3.75rem + clamp(9rem, 40vh, 23.75rem) + 3.5rem), 60vh);
   }
 
   .preview-said {
@@ -865,8 +875,8 @@ button:disabled,
   main.editor {
     --bar: 4.5rem;
     display: grid;
-    grid-template-columns: 27.5rem minmax(0, 1fr);
-    grid-template-rows: var(--bar) minmax(0, 1fr);
+    grid-template-columns: min(27.5rem, 50%) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     height: 100vh;
     height: 100dvh;
   }
@@ -875,7 +885,10 @@ button:disabled,
     position: static;
     grid-column: 1 / -1;
     display: flex;
+    flex-wrap: wrap;
     column-gap: 1.25rem;
+    height: auto;
+    min-height: var(--bar);
     padding: 0 1.5rem;
   }
 
@@ -892,7 +905,7 @@ button:disabled,
 
   .topbar .state {
     flex: 1;
-    min-width: 0;
+    min-width: max-content;
     text-align: right;
   }
 
@@ -950,6 +963,36 @@ button:disabled,
 
   button.publish-narrow {
     display: none;
+  }
+}
+
+/*
+ * A narrow window with large text: the bar wraps and grows, and the preview gives way, held no
+ * longer at the top where there would be little room left under it.
+ */
+@container editor (width < 20rem) {
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+    height: auto;
+    min-height: var(--bar);
+    padding-block: 0.25rem;
+  }
+
+  .topbar h1 {
+    flex: 1 1 6rem;
+    min-width: 0;
+  }
+
+  .editor .home-preview,
+  .editor [data-tabbed] .tabs,
+  .editor .tabs {
+    position: static;
+  }
+
+  .editor .home-preview {
+    height: 40vh;
   }
 }
 

@@ -790,3 +790,86 @@ test.describe('cropped photos and little things', () => {
     expect(await at('pair')).toBe(await at('cover'));
   });
 });
+
+test.describe('the bar with text twice as large', () => {
+  for (const [width, height] of [
+    [360, 640],
+    [390, 844],
+    [1024, 768],
+    [1440, 900],
+  ] as const) {
+    for (const published of [true, false]) {
+      const what = published ? 'published' : 'draft';
+
+      test(`keeps each word whole and in sight: ${what} at ${width}`, async ({ page }) => {
+        await seriesWithPhoto(page, `Large ${what} ${width}`);
+        if (published) {
+          await page.getByRole('button', { name: 'Publish' }).first().click();
+          await expect(status(page)).toHaveText('Saved');
+        }
+        await page.setViewportSize({ width, height });
+        await openPart(page, 'Details');
+        await page.evaluate(() => {
+          document.documentElement.style.fontSize = '32px';
+        });
+        await title(page).fill('Changed');
+        await page.evaluate(() => {
+          window.scrollTo(0, 0);
+        });
+
+        const controls = page.locator(
+          '.topbar .back, .topbar [data-undo], .topbar [data-save], .topbar [data-publish], ' +
+            '.topbar .standing, .topbar .state',
+        );
+        for (const control of await controls.all()) {
+          if (!(await control.isVisible())) continue;
+          const seen = await control.evaluate((element) => {
+            const range = document.createRange();
+            const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+            const lines: number[] = [];
+            for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+              // What is there for a screen reader alone is a pixel wide.
+              if ((text.parentElement?.getBoundingClientRect().width ?? 0) <= 1) continue;
+              range.selectNodeContents(text);
+              for (const box of range.getClientRects()) {
+                const middle = (box.top + box.bottom) / 2;
+                if (lines.every((line) => Math.abs(line - middle) > box.height / 2)) {
+                  lines.push(middle);
+                }
+              }
+            }
+            const { top, left, right } = element.getBoundingClientRect();
+            const clipped = element.scrollWidth > element.clientWidth + 1;
+            return {
+              name: element.textContent.trim(),
+              lines: lines.length,
+              top,
+              left,
+              right,
+              clipped,
+            };
+          });
+          expect(seen.lines, seen.name).toBeLessThanOrEqual(1);
+          expect(seen.clipped, seen.name).toBe(false);
+          expect(seen.top, seen.name).toBeGreaterThanOrEqual(0);
+          expect(seen.left, seen.name).toBeGreaterThanOrEqual(0);
+          expect(seen.right, seen.name).toBeLessThanOrEqual(width);
+        }
+        // What is below the bar is not under it.
+        const bar = await page.locator('.topbar').boundingBox();
+        const after = await page.locator('.panel').boundingBox();
+        const preview = await page.locator('.preview, .home-preview').first().boundingBox();
+        for (const box of [after, preview]) {
+          if (box && box.height > 0) {
+            expect(box.y).toBeGreaterThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0) - 1);
+          }
+        }
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          ),
+        ).toBeLessThanOrEqual(0);
+      });
+    }
+  }
+});
