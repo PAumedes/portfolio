@@ -916,11 +916,23 @@ describe('publishing', () => {
   });
 
   it('links to the saved previews', async () => {
+    await addPhoto(id, 'one');
+
     const links = tags(await editor(), 'a').map((tag) => attribute(tag, 'href'));
 
     for (const path of ['home/lilac', 'series/lilac', 'en/home/lilac', 'en/series/lilac']) {
       expect(links).toContain(`/admin/preview/${path}`);
     }
+  });
+
+  it('has no saved pages to link and no place among the papers before the first photo', async () => {
+    const body = await editor();
+
+    expect(tags(body, 'a').map((tag) => attribute(tag, 'href'))).not.toContain(
+      '/admin/preview/home/lilac',
+    );
+    expect(textOf(body)).not.toContain('papers of the home page');
+    expect(textOf(body)).toContain('The preview shows once there is a photo.');
   });
 });
 

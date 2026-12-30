@@ -22,37 +22,39 @@ export function PreviewPane({ state }: SectionProps) {
       <Switches />
       <div data-refresh="preview">
         {series.photos.length > 0 ? (
-          <div class="home-preview" data-preview-stage>
-            <div class="screen">
-              <iframe
-                src={`${previewUrl('es', 'home', series.slug)}?framed`}
-                title={words.homePreview(series.title.en)}
-                loading="lazy"
-                tabindex={-1}
-              ></iframe>
+          <>
+            <div class="home-preview" data-preview-stage>
+              <div class="screen">
+                <iframe
+                  src={`${previewUrl('es', 'home', series.slug)}?framed`}
+                  title={words.homePreview(series.title.en)}
+                  loading="lazy"
+                  tabindex={-1}
+                ></iframe>
+              </div>
             </div>
-          </div>
+            <div class="under">
+              <Place series={series} rack={rack} />
+              <div class="saved-pages">
+                <span>{words.saved}</span>
+                <ul class="previews">
+                  {(['home', 'series'] as const).map((page) =>
+                    LANGUAGES.map((language) => (
+                      <li data-page={page}>
+                        <a href={previewUrl(language, page, series.slug)}>
+                          <span class="of-page">{words.previews[page]}</span>
+                          {words.previews[language]}
+                        </a>
+                      </li>
+                    )),
+                  )}
+                </ul>
+              </div>
+            </div>
+          </>
         ) : (
           <p>{words.noPreview}</p>
         )}
-        <div class="under">
-          <Place series={series} rack={rack} />
-          <div class="saved-pages">
-            <span>{words.saved}</span>
-            <ul class="previews">
-              {(['home', 'series'] as const).map((page) =>
-                LANGUAGES.map((language) => (
-                  <li data-page={page}>
-                    <a href={previewUrl(language, page, series.slug)}>
-                      <span class="of-page">{words.previews[page]}</span>
-                      {words.previews[language]}
-                    </a>
-                  </li>
-                )),
-              )}
-            </ul>
-          </div>
-        </div>
       </div>
       <p class="preview-said" role="status" data-preview-said></p>
     </section>
