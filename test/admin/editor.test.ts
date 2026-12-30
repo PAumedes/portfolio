@@ -416,6 +416,30 @@ describe('the photo phones open with', () => {
     expect(line(html, 'data-phone-why')).not.toContain('hidden');
   });
 
+  it('speaks of no other photo where there is no vertical one', async () => {
+    const id = await add('Lilac', { layout: 'cover' });
+    const photos = photoRepository(env.DB);
+    const shape = { width: 3000, height: 2000 };
+    const a = valueOf(await photos.add(id, photo('a', shape)));
+    valueOf(await photos.add(id, photo('b', shape)));
+    const words = textOf(await body(id));
+
+    expect(words).toContain(
+      'With no vertical photo, phones show this one whole. Tap one to fill the screen with it.',
+    );
+    expect(words).toContain('Automatic');
+    expect(words).not.toContain('The first vertical one');
+    let html = await body(id);
+    expect(line(html, 'data-phone-none')).not.toContain('hidden');
+    expect(line(html, 'data-phone-why')).toContain('hidden');
+    expect(line(html, 'data-phone-crop')).toContain('hidden');
+
+    await save(id, { onPhone: String(a) });
+    html = await body(id);
+    expect(line(html, 'data-phone-none')).toContain('hidden');
+    expect(line(html, 'data-phone-crop')).not.toContain('hidden');
+  });
+
   it('is put away while it opens with a vertical one', async () => {
     const id = await add('Lilac');
     await addPhoto(id, 'a');

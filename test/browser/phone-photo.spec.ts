@@ -260,13 +260,9 @@ test('a photo added keeps the choice, and counts as nothing unsaved', async ({ p
   await expect(status(page)).toContainText('Not saved yet');
 });
 
-test('a horizontal photo fills an upright screen, under the title', async ({ page }) => {
-  await opensWide(page, 'Filled', [HORIZONTAL]);
-  await page.setViewportSize(PHONE);
-
-  await page.goto('/admin/preview/home/filled');
-  const scene = page.locator('.scene.current');
-  const boxes = await scene.evaluate((node) => {
+/** Where the caption, the stage and the photo are on the home page of an upright screen. */
+const uprightBoxes = (page: Page) =>
+  page.locator('.scene.current').evaluate((node) => {
     const box = (selector: string) => {
       const found = node.querySelector(selector)?.getBoundingClientRect();
       return {
@@ -279,9 +275,56 @@ test('a horizontal photo fills an upright screen, under the title', async ({ pag
     return { caption: box('.caption'), photos: box('.photos'), image: box('.photos img') };
   });
 
+/** Chooses the first photo, a horizontal one, for phones and saves. */
+async function chooseFirst(page: Page) {
+  await device(page, 'Phone').click();
+  await forPhones(page, 0).click();
+  await save(page).click();
+  await expect(page).toHaveURL(/saved=series/);
+}
+
+test('a horizontal photo chosen for phones fills the screen, under the title', async ({ page }) => {
+  await opensWide(page, 'Filled', [HORIZONTAL]);
+  await chooseFirst(page);
+  await page.setViewportSize(PHONE);
+
+  await page.goto('/admin/preview/home/filled');
+  const boxes = await uprightBoxes(page);
+
   expect(boxes.image).toEqual(boxes.photos);
   expect(boxes.image.right - boxes.image.left).toBe(PHONE.width);
   expect(boxes.caption.bottom).toBeLessThanOrEqual(boxes.image.top);
+});
+
+test('a horizontal one that nobody chose is the strip it was', async ({ page }) => {
+  await opensWide(page, 'Strip', [HORIZONTAL]);
+  await page.setViewportSize(PHONE);
+
+  await page.goto('/admin/preview/home/strip');
+  const { image } = await uprightBoxes(page);
+
+  expect(image.right - image.left).toBe(PHONE.width);
+  // At least 78% of it in sight: as tall as that lets it be.
+  expect(image.bottom - image.top).toBeCloseTo(PHONE.width / 0.78 / 1.5, 0);
+});
+
+test('a gradient paper covers the whole stage behind a chosen horizontal photo', async ({
+  page,
+}) => {
+  await opensWide(page, 'Graded', [HORIZONTAL]);
+  await page.getByRole('tab', { name: 'Look' }).click();
+  await page.getByText('Choose my own colours').click();
+  await page.getByText('Add a colour').click();
+  await page.locator('[name="use1"]').check();
+  await page.getByLabel('Colour 2', { exact: true }).fill('#204060');
+  await page.getByRole('tab', { name: 'Photos' }).click();
+  await chooseFirst(page);
+  await page.setViewportSize(PHONE);
+
+  await page.goto('/admin/preview/home/graded');
+  const picture = page.locator('.scene.current.graded-upright picture.for-upright');
+
+  await expect(picture).toHaveCSS('background-size', '100% 100%');
 });
 
 test.describe('on a phone', () => {

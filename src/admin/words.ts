@@ -200,7 +200,10 @@ export const WORDS = {
     phone: 'Phone',
     phoneWhy: 'A horizontal photo doesn’t fit an upright phone, so phones show another one.',
     showOnPhones: 'Show this photo on phones',
-    phoneAgain: 'Press again for the first vertical one.',
+    phoneAgain: 'Press again to go back to the automatic one.',
+    noVertical:
+      'With no vertical photo, phones show this one whole. Tap one to fill the screen with it.',
+    automatic: 'Automatic',
     onPhones: 'On phones',
     firstVertical: 'The first vertical one',
     cropped: 'Phones crop this one.',

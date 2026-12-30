@@ -31,16 +31,22 @@ export function phoneChoice(form: HTMLFormElement, list: HTMLElement) {
     return value ? Number(value) : undefined;
   };
 
-  /** Why phones show another one; or, where theirs is horizontal too, how it is cropped. */
+  /**
+   * How theirs is cropped, where it was chosen and is horizontal; else why they show another
+   * one, or what they do with no vertical to show.
+   */
   const showLine = (id: number | undefined) => {
-    const why = block?.querySelector<HTMLElement>('[data-phone-why]');
     const crop = block?.querySelector<HTMLElement>('[data-phone-crop]');
     const link = crop?.querySelector('a');
-    if (!why || !crop || !link) return;
-    const photo = sheetPhotos(form).find((one) => one.id === id);
-    const cropped = photo !== undefined && isLandscape(photo);
-    why.hidden = cropped;
-    crop.hidden = !cropped;
+    if (!crop || !link) return;
+    const photos = sheetPhotos(form);
+    const photo = photos.find((one) => one.id === id);
+    const cropped = photo !== undefined && photo.id === chosen() && isLandscape(photo);
+    const line = cropped ? 'crop' : photos.every(isLandscape) ? 'none' : 'why';
+    for (const name of ['why', 'none', 'crop']) {
+      const shown = block?.querySelector<HTMLElement>(`[data-phone-${name}]`);
+      if (shown) shown.hidden = name !== line;
+    }
     if (photo) link.href = `/admin/photos/${photo.id}`;
   };
 

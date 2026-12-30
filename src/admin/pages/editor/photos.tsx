@@ -72,7 +72,7 @@ export function PhotosSection({ state, form }: SectionProps) {
       />
       {/* The script says here that it tells of every tap. */}
       <input type="hidden" name="tapsTold" value="" data-taps-told />
-      <PhoneChoice phone={phone} chosen={chosen} />
+      <PhoneChoice phone={phone} chosen={chosen} vertical={!drafted.every(isLandscape)} />
       <div data-refresh="sheet">
         {photos.length === 0 && <p data-none>{words.none}</p>}
         <ol class="sheet" id="sheet" data-reorder="" data-append data-stored-layout={series.layout}>
@@ -100,9 +100,17 @@ export function PhotosSection({ state, form }: SectionProps) {
  * What phones open with, where the first photo is a horizontal one. It is there, put away,
  * where it is not, for the script to bring out; what it holds is sent either way.
  */
-function PhoneChoice({ phone, chosen }: { phone: Shot | undefined; chosen: number | undefined }) {
+function PhoneChoice(props: {
+  phone: Shot | undefined;
+  chosen: number | undefined;
+  /** Whether the series has a vertical photo. */
+  vertical: boolean;
+}) {
+  const { phone, chosen, vertical } = props;
   const words = WORDS.photos;
-  const cropped = phone !== undefined && isLandscape(phone);
+  // Theirs is cropped where it was chosen and is horizontal.
+  const cropped = phone !== undefined && phone.id === chosen && isLandscape(phone);
+  const line = cropped ? 'crop' : vertical ? 'why' : 'none';
   return (
     <div class="phone-choice" data-phone-choice hidden={!phone}>
       {/* The script brings it out: without it each photo has a box of its own. */}
@@ -116,11 +124,14 @@ function PhoneChoice({ phone, chosen }: { phone: Shot | undefined; chosen: numbe
           ))}
         </div>
       </div>
-      {/* One line or the other. */}
-      <p class="hint" data-phone-why="" hidden={cropped}>
+      {/* One of three lines. */}
+      <p class="hint" data-phone-why="" hidden={line !== 'why'}>
         {words.phoneWhy}
       </p>
-      <p class="hint" data-phone-crop="" hidden={!cropped}>
+      <p class="hint" data-phone-none="" hidden={line !== 'none'}>
+        {words.noVertical}
+      </p>
+      <p class="hint" data-phone-crop="" hidden={line !== 'crop'}>
         {words.cropped}{' '}
         <a href={phone && `/admin/photos/${phone.id}`} data-phone-crop-link>
           {words.choosePart}
@@ -128,7 +139,7 @@ function PhoneChoice({ phone, chosen }: { phone: Shot | undefined; chosen: numbe
       </p>
       <label class="check on-phones">
         <input type="radio" name="onPhone" value="" checked={chosen === undefined} />
-        {words.firstVertical}
+        {vertical ? words.firstVertical : words.automatic}
       </label>
       <span id="phone-again" hidden>
         {words.phoneAgain}
