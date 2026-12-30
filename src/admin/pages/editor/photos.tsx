@@ -108,6 +108,8 @@ function Frame({ photo, stored, number, ticked, mark }: FrameProps) {
             height={photo.height}
             alt=""
             loading="lazy"
+            // The script crops around it: the server sends no style attributes.
+            data-focus={`${photo.focus.x}% ${photo.focus.y}%`}
           />
           <span class="mark opens" id={marked} aria-hidden="true" data-opens-mark>
             {mark < 0 ? '' : words.opensMark(mark)}

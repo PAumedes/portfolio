@@ -652,3 +652,52 @@ test.describe('on a touch screen', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Photo 1 of 3');
   });
 });
+
+test.describe('cropped photos and little things', () => {
+  test('keep the focus point of each photo in sight', async ({ page }) => {
+    await seriesOf(page, 'Focused', ['#f4d9e8']);
+    await page.locator('#sheet a.edit').click();
+    await page.getByLabel('Across').fill('10');
+    await page.getByRole('button', { name: 'Save photo' }).click();
+    await expect(page.getByRole('status')).toHaveText('Saved');
+    await page.getByRole('link', { name: 'All photos of Focused' }).click();
+
+    await expect(page.locator('#sheet img')).toHaveCSS('object-position', '10% 50%');
+    await openPart(page, 'Look');
+    await expect(page.locator('[data-layout-picture="cover"] img')).toHaveCSS(
+      'object-position',
+      '10% 50%',
+    );
+  });
+
+  test('draw one on paper with a vertical photo, as a landscape would fill it', async ({
+    page,
+  }) => {
+    const id = await newSeries(page, 'Across first');
+    await upload(page, id, await picture(900, 600, '#dddddd'));
+    await upload(page, id, await picture(600, 900, '#dddddd'));
+    await page.reload();
+    await openPart(page, 'Look');
+
+    await expect(page.locator('[data-layout-picture="single"] img')).toHaveAttribute(
+      'src',
+      (await page.locator('#sheet img').nth(1).getAttribute('src')) ?? '',
+    );
+  });
+
+  test('say Undo changes, in two words', async ({ page }) => {
+    await seriesWithPhoto(page, 'Words');
+
+    await expect(undo(page)).toHaveText('Undo changes', { useInnerText: true });
+  });
+
+  test('hold two layouts across on the narrowest phone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await seriesWithPhoto(page, 'Two across');
+    await openPart(page, 'Look');
+    const at = async (name: string) =>
+      (await page.locator(`[data-layout-picture="${name}"]`).boundingBox())?.y;
+
+    expect(await at('pair')).toBe(await at('cover'));
+  });
+});

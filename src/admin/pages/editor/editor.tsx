@@ -116,8 +116,10 @@ function TopBar({ state }: { state: EditorState }) {
         {said}
       </p>
       <a class="button undo" href={`/admin/series/${series.id}`} data-undo>
-        {words.undo}
-        <span class="rest">{words.undoRest}</span>
+        <span>
+          {words.undo}
+          <span class="rest">{words.undoRest}</span>
+        </span>
       </a>
       {/* The first button that sends the form is the one Enter presses: Save, which only saves. */}
       <button class="primary" form={EDITOR} name="action" value="save" data-save>

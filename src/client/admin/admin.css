@@ -651,6 +651,19 @@ button:disabled,
   border-bottom-color: #14110f;
 }
 
+/* Under the screen: where it stands among the papers, and the saved pages. */
+.under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1.5rem;
+}
+
+.preview [data-refresh='preview'] > p:not(.under) {
+  margin: 1rem 0;
+  text-align: center;
+}
+
 .preview-said {
   margin: 0;
   color: #a3121a;
@@ -659,7 +672,7 @@ button:disabled,
 
 .place,
 .saved-pages,
-.saved-pages ul {
+.previews {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -765,11 +778,11 @@ button:disabled,
     display: none;
   }
 
-  .preview [data-refresh='preview'] > :not(.place) {
+  .preview [data-refresh='preview'] > :not(.under) {
     order: 2;
   }
 
-  .preview [data-refresh='preview'] > p:not(.place) {
+  .preview [data-refresh='preview'] > p:not(.under) {
     margin: 0;
     padding: 1rem 1.25rem;
     background: var(--grey);
@@ -811,15 +824,14 @@ button:disabled,
     scroll-padding-top: calc(3.75rem + clamp(9rem, 40vh, 23.75rem) + 3.5rem);
   }
 
-  .preview-said,
-  .place,
-  .saved-pages {
+  .preview-said {
     order: 4;
     padding-inline: 1.25rem;
   }
 
-  .saved-pages {
-    padding-bottom: 3rem;
+  .under {
+    order: 4;
+    padding: 0 1.25rem 3rem;
   }
 
   button.publish-wide {
@@ -924,11 +936,7 @@ button:disabled,
     min-height: 16rem;
   }
 
-  .place {
-    text-align: center;
-  }
-
-  .saved-pages {
+  .under {
     justify-content: center;
   }
 
@@ -1391,7 +1399,7 @@ main.photo {
 
 .layouts {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
   gap: 1rem 0.75rem;
   padding: 4px;
 }

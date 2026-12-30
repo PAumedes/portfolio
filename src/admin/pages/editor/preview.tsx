@@ -35,24 +35,26 @@ export function PreviewPane({ state }: SectionProps) {
         ) : (
           <p>{words.noPreview}</p>
         )}
-        <Place series={series} rack={rack} />
+        <div class="under">
+          <Place series={series} rack={rack} />
+          <div class="saved-pages">
+            <span>{words.saved}</span>
+            <ul class="previews">
+              {(['home', 'series'] as const).map((page) =>
+                LANGUAGES.map((language) => (
+                  <li data-page={page}>
+                    <a href={previewUrl(language, page, series.slug)}>
+                      <span class="of-page">{words.previews[page]}</span>
+                      {words.previews[language]}
+                    </a>
+                  </li>
+                )),
+              )}
+            </ul>
+          </div>
+        </div>
       </div>
       <p class="preview-said" role="status" data-preview-said></p>
-      <div class="saved-pages">
-        <span>{words.saved}</span>
-        <ul class="previews">
-          {(['home', 'series'] as const).map((page) =>
-            LANGUAGES.map((language) => (
-              <li data-page={page}>
-                <a href={previewUrl(language, page, series.slug)}>
-                  <span class="of-page">{words.previews[page]}</span>
-                  {words.previews[language]}
-                </a>
-              </li>
-            )),
-          )}
-        </ul>
-      </div>
     </section>
   );
 }

@@ -13,7 +13,12 @@ import { markedPhotos, type Shown } from './sheet-page';
 /** The photos a picture of `layout` holds: two where it asks for two, if the series has them. */
 function shotsOf(layout: Layout, photos: readonly Shown[]): Shown[] {
   const opening = openingPhotos(layout, photos);
-  if (layout === 'cover' || layout === 'single') return opening.slice(0, 1);
+  if (layout === 'cover') return opening.slice(0, 1);
+  // A landscape would fill the screen: a vertical one shows what is meant.
+  if (layout === 'single') {
+    const upright = [...opening, ...photos].find((photo) => !isLandscape(photo));
+    return upright ? [upright] : opening.slice(0, 1);
+  }
   const others = photos.filter(
     (photo) => !opening.includes(photo) && (layout === 'framed' || !isLandscape(photo)),
   );
@@ -34,7 +39,7 @@ export function layoutPictures(): void {
     for (const picture of form.querySelectorAll<HTMLElement>('[data-layout-picture]')) {
       const layout = picture.dataset.layoutPicture as Layout;
       const shots = shotsOf(layout, photos);
-      const urls = shots.map(({ url }) => url).join();
+      const urls = shots.map(({ url, focus }) => `${url} ${focus}`).join();
       const ground = paper.ok ? paperToCss(paper.value) : '';
       const key = `${urls} ${ground} ${feather}`;
       if (drawn.get(picture) === key) continue;
@@ -54,9 +59,10 @@ export function layoutPictures(): void {
   show();
 }
 
-function shotOf({ url }: Shown, layout: Layout, feather: number): HTMLImageElement {
+function shotOf({ url, focus }: Shown, layout: Layout, feather: number): HTMLImageElement {
   const image = element('img');
   image.src = url;
+  image.style.objectPosition = focus;
   image.alt = '';
   if (layout === 'single' && feather > 0) {
     image.style.maskImage = `linear-gradient(90deg, transparent, #000 ${feather}%, #000 ${100 - feather}%, transparent)`;

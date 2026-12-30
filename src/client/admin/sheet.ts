@@ -21,6 +21,8 @@ export function contactSheet(): void {
       const mark = item.querySelector('[data-opens-mark]');
       if (box) box.checked = place >= 0;
       if (mark) mark.textContent = place < 0 ? '' : WORDS.photos.opensMark(place);
+      const image = item.querySelector('img');
+      if (image) image.style.objectPosition = image.dataset.focus ?? '';
     }
   };
 
@@ -50,4 +52,5 @@ export function contactSheet(): void {
     changed(item);
   });
   document.addEventListener('appended', show);
+  show();
 }

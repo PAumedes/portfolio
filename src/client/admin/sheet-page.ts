@@ -5,6 +5,8 @@ import { openingNow, type SheetPhoto } from './sheet-state';
 export interface Shown extends SheetPhoto {
   /** Its smallest size. */
   readonly url: string;
+  /** The point that stays in sight when it is cropped, as CSS writes it. */
+  readonly focus: string;
 }
 
 /** The photos of the sheet, in the order it has them now. */
@@ -18,6 +20,7 @@ export function sheetPhotos(form: HTMLFormElement): Shown[] {
       height: Number(image?.getAttribute('height')),
       homePosition: stored === '' ? null : Number(stored),
       url: image?.getAttribute('src') ?? '',
+      focus: image?.dataset.focus ?? '',
     };
   });
 }
