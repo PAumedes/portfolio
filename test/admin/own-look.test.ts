@@ -5,7 +5,7 @@ import { seriesRepository } from '../../src/data/series';
 import { flatPaper } from '../../src/domain/paper';
 import { NEUTRAL } from '../../src/domain/own-look';
 import type { SeriesInput } from '../../src/domain/series';
-import { submit } from '../support/admin-client';
+import { page, submit } from '../support/admin-client';
 import { colour, photo, series } from '../support/builders';
 import { freshDatabase } from '../support/database';
 import { valueOf } from '../support/result';
@@ -49,7 +49,7 @@ describe('the look a series takes by itself', () => {
 
     const response = await send(id, busy);
 
-    expect([response.status, await response.json()]).toEqual([200, { layout }]);
+    expect([response.status, await response.json()]).toMatchObject([200, { layout }]);
     expect(await lookOf(id)).toEqual({ paper: ['#02080a'], ink: '#a9dfe8', layout, feather: 8 });
   });
 
@@ -72,6 +72,53 @@ describe('the look a series takes by itself', () => {
     const id = await addSeries();
 
     expect((await send(id)).status).toBe(409);
+  });
+});
+
+describe('the mark of a form that is shown the look', () => {
+  /** What the editor's form is loaded with. */
+  const markOfPage = async (id: number) =>
+    /name="mark" value="([^"]*)"/.exec(await page(`/admin/series/${id}`))?.[1] ?? '';
+  const addOne = async (id: number) =>
+    valueOf(await photoRepository(env.DB).add(id, photo('glitter-new', tall)));
+  const taken = async (response: Response) => ((await response.json()) as { mark: string }).mark;
+  const saveTitle = (id: number, mark: string) =>
+    submit(`/admin/series/${id}`, { mark, action: 'save', title_es: 'Otro', title_en: 'Other' });
+
+  it.each([
+    ['taken from the photo', {}],
+    ['one chosen meanwhile', { ink: colour('#000000') }],
+  ])('holds the look once it is %s', async (_what, chosen) => {
+    const id = await addSeries();
+    const loaded = await markOfPage(id);
+    await addOne(id);
+    await all().update(id, chosen);
+    const mark = await taken(await send(id, { mark: loaded }));
+
+    await all().update(id, { paper: flatPaper(colour('#123456')) });
+
+    expect((await saveTitle(id, mark)).status).toBe(409);
+  });
+
+  it('lets a save go on while nothing else changed', async () => {
+    const id = await addSeries();
+    const loaded = await markOfPage(id);
+    await addOne(id);
+
+    const mark = await taken(await send(id, { mark: loaded }));
+
+    expect((await saveTitle(id, mark)).status).toBe(303);
+  });
+
+  it('still tells of what changed elsewhere before the look was shown', async () => {
+    const id = await addSeries();
+    const loaded = await markOfPage(id);
+    await addOne(id);
+    await all().update(id, { category: 'test' });
+
+    const mark = await taken(await send(id, { mark: loaded }));
+
+    expect((await saveTitle(id, mark)).status).toBe(409);
   });
 });
 

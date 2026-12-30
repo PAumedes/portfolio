@@ -79,7 +79,7 @@ export function addEditorPages(admin: Admin, services: EditorServices): void {
         // The mark stays, so that what changed elsewhere is still told of later.
         return render(c, found, refused, mark);
       }
-      if (Object.keys(read.write).length > 0 && movedSince(mark, found)) break;
+      if (Object.keys(read.write).length > 0 && movedSince(mark, found, writing(read.write))) break;
       const done = await series.saveEdit(id, revision, read.write);
       if (done === 'saved') return redirect(c, `/admin/series/${id}?saved=series`);
       if (done === 'slugTaken') {
@@ -105,6 +105,12 @@ export function addEditorPages(admin: Admin, services: EditorServices): void {
     return render(c, found, { values: changed, notice: 'draft' }, values.get('mark') ?? '');
   });
 }
+
+/** What of a write the mark does not wholly hold. */
+const writing = ({ series: columns = {}, order }: SeriesWrite) => ({
+  look: ['paper', 'ink', 'layout', 'feather'].some((column) => column in columns),
+  order: order !== undefined,
+});
 
 function wordsFor(problem: DraftProblem): string {
   const words = WORDS.errors;

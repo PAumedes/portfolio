@@ -47,10 +47,42 @@ export function markOf(series: Editable): string {
   return markWith(series, ids, open);
 }
 
-/** Whether `series` is no longer what `mark` was made of. A mark that cannot be read: it is not. */
-export function movedSince(mark: string, series: Editable): boolean {
+/** The parts a save writes that a mark does not wholly hold. */
+export interface Writing {
+  readonly look?: boolean;
+  readonly order?: boolean;
+}
+
+/** Whether the photos a form did not know still follow the others, in the order they came. */
+function inOrderOfArrival(series: Editable, known: ReadonlySet<number>): boolean {
+  const ids = series.photos.map(({ id }) => id);
+  const added = ids.filter((id) => !known.has(id)).toSorted((a, b) => a - b);
+  const expected = [...ids.filter((id) => known.has(id)), ...added];
+  return ids.every((id, at) => expected[at] === id);
+}
+
+/**
+ * Whether `series` is no longer what `mark` was made of, as far as what is `writing` minds. A
+ * mark that cannot be read: it is not.
+ */
+export function movedSince(mark: string, series: Editable, writing: Writing = {}): boolean {
   const [, ids, open] = /^v1\.([\d-]*)\.([oc])\./.exec(mark) ?? [];
   if (ids === undefined) return true;
   const known = ids ? ids.split('-').map(Number) : [];
+  // Left out so that a look taken by itself changes nothing, not so that one is written over.
+  if (open === 'o' && writing.look && !isUntouchedLook(series)) return true;
+  // A form lists the photos added since after those it knew: writing that order undoes another.
+  if (writing.order && !inOrderOfArrival(series, new Set(known))) return true;
   return markWith(series, known, open === 'o') !== mark;
+}
+
+/** A mark that nothing matches: something changed that the form does not show. */
+const BEHIND = 'v1..c.behind';
+
+/**
+ * The mark of a form that was loaded with `mark` of `before` and is now shown the look of
+ * `after`, so that the look is held to from then on.
+ */
+export function markShown(mark: string, before: Editable, after: Editable): string {
+  return movedSince(mark, before, { order: true }) ? BEHIND : markOf(after);
 }

@@ -768,6 +768,24 @@ test.describe('a series that gets its first photos', () => {
     problems.splice(0);
   });
 
+  test('holds the look it was shown: one changed in another tab is not written over', async ({
+    page,
+    problems,
+  }) => {
+    const id = await newSeries(page, 'Held to');
+    await page.getByLabel(/^Add photos/).setInputFiles([await upright('a')]);
+    await expect(note(page)).toHaveText(TAKEN);
+    await chooseElsewhere(page, id);
+
+    await openPart(page, 'Details');
+    await page.locator('#details').getByLabel('Title', { exact: true }).fill('Another name');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+
+    await expect(page.getByRole('alert')).toContainText('changed somewhere else');
+    // The browser reports the 409 itself.
+    problems.splice(0);
+  });
+
   test('asks nothing of a series that had photos', async ({ page }) => {
     await seriesWithPhoto(page, 'Had photos');
     const asked: string[] = [];

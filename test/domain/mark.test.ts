@@ -76,3 +76,29 @@ describe('the mark of what a form was loaded with', () => {
     expect(movedSince(bad, stored())).toBe(true);
   });
 });
+
+describe('what a save writes, against what the mark leaves out', () => {
+  const untouched = { ...NEUTRAL, layout: 'single' as const, feather: 8 };
+  const loaded = markOf(stored({ ...untouched, photos: [] }));
+  const ink = series('x').ink;
+
+  it('does not hold when the look is written over one taken or chosen since', () => {
+    const now = stored({ ...untouched, ink, photos: photos(null) });
+
+    expect(movedSince(loaded, now)).toBe(false);
+    expect(movedSince(loaded, now, { look: true })).toBe(true);
+    expect(movedSince(loaded, stored({ ...untouched, photos: [] }), { look: true })).toBe(false);
+  });
+
+  it('does not hold when the order is written over one that moved photos added since', () => {
+    const mark = markOf(stored());
+    const [first, second, third, fourth] = photos(0, null, null, null);
+    const reordered = stored({ photos: [first!, second!, fourth!, third!] });
+
+    expect(movedSince(mark, stored({ photos: photos(0, null, null, null) }), { order: true })).toBe(
+      false,
+    );
+    expect(movedSince(mark, reordered, { order: true })).toBe(true);
+    expect(movedSince(mark, reordered)).toBe(false);
+  });
+});

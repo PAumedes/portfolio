@@ -21,7 +21,7 @@ export function ownLook(forms: Forms): { afterUpload: () => Promise<void> } {
       // Only the first batch: from then on the series had photos.
       delete section.dataset.ownLook;
       if (PARTS.some((part) => forms.changed(form, part))) return;
-      const taken = await takeFrom(openingPhoto(), `${address}/auto`);
+      const taken = await takeFrom(openingPhoto(), `${address}/auto`, markField(form)?.value ?? '');
       if (!taken) {
         said.textContent = WORDS.ownLook.failed;
         return;
@@ -38,11 +38,14 @@ export function ownLook(forms: Forms): { afterUpload: () => Promise<void> } {
 function show(
   forms: Forms,
   form: HTMLFormElement,
-  result: (Pick<Taken, 'paper' | 'ink'> & { layout?: Taken['layout'] }) | Chosen,
+  result: Taken | Chosen,
   touched: readonly RegExp[],
 ): string {
   const chosen = 'chosen' in result;
   apply(forms, form, chosen ? result.chosen : result, touched);
+  const mark = markField(form);
+  if (mark) mark.value = result.mark;
+  forms.saved(form, /^mark$/);
   return chosen ? WORDS.ownLook.chosen : WORDS.ownLook.taken;
 }
 
@@ -54,11 +57,15 @@ function openingPhoto(): string {
   return opening?.value ?? document.querySelector('#sheet img')?.getAttribute('src') ?? '';
 }
 
-const takeFrom = (photo: string, address: string) =>
+const markField = (form: HTMLFormElement) =>
+  form.querySelector<HTMLInputElement>('input[name="mark"]');
+
+const takeFrom = (photo: string, address: string, mark: string) =>
   takeLook({
     read: () => pixelsOf(photo),
     send: (to, init) => fetch(to, init),
     address,
+    mark,
   });
 
 /** The choices of a look, each of them one or several fields. */
