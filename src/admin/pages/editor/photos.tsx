@@ -149,8 +149,8 @@ function Frame({ photo, stored, number, ticked, mark, phone }: FrameProps) {
     // Its mark as stored: the script says by it what would open the series.
     <li data-item={photo.id} data-home={stored ?? ''}>
       <input type="hidden" name="photo" value={String(photo.id)} />
-      <div class="shot">
-        <label class="pick" data-handle>
+      <div class="shot" data-handle>
+        <label class="pick">
           <input
             type="checkbox"
             name="opens"
@@ -186,7 +186,6 @@ function Frame({ photo, stored, number, ticked, mark, phone }: FrameProps) {
           class="choose-phone"
           aria-pressed={String(phone.chosen)}
           aria-describedby={`${named} ${onPhones}`}
-          data-handle
           data-choose-phone
           hidden
         >

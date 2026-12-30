@@ -4,6 +4,7 @@
  */
 import type { Page } from '@playwright/test';
 
+import { drag, ids } from './admin-drags';
 import { newSeries, picture, upload } from './admin-pages';
 import { ADMIN } from './admin-server';
 import { expect, PHONE, test } from './fixtures';
@@ -108,6 +109,21 @@ test('Computer turns taps and the preview back, and the preview switches no taps
   await expect(choice(page)).toBeVisible();
   await expect(device(page, 'Computer')).toHaveAttribute('aria-pressed', 'true');
   expect(await marks(page)).toEqual(['Opens', '', 'Phone']);
+});
+
+test('dragging a photo while taps choose for phones moves it and chooses nothing', async ({
+  page,
+}) => {
+  await opensWide(page, 'Dragged');
+  await device(page, 'Phone').click();
+  const before = await ids(page);
+
+  await drag(page, 2, 1);
+
+  expect(await ids(page)).toEqual([before[0], before[2], before[1]]);
+  // Still the first vertical one, which is now the other: by itself, not by a choice.
+  expect(await marks(page)).toEqual(['Opens', 'Phone', '']);
+  await expect(forPhones(page, 1)).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('a horizontal one for phones leads to the point that stays visible', async ({ page }) => {

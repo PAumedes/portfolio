@@ -1060,10 +1060,15 @@ button:disabled,
   text-align: center;
 }
 
+.shot {
+  position: relative;
+  cursor: pointer;
+}
+
 .pick {
   position: relative;
   display: block;
-  cursor: pointer;
+  cursor: inherit;
 }
 
 .pick input {
@@ -1139,6 +1144,10 @@ button:disabled,
   column-gap: 1.25rem;
 }
 
+.opens-on {
+  margin-bottom: 0.5rem;
+}
+
 .opens-on p {
   margin: 0;
 }
@@ -1152,13 +1161,10 @@ button:disabled,
   margin-bottom: 0;
 }
 
-.shot {
-  position: relative;
-}
-
 .choose-phone {
   position: absolute;
   inset: 0;
+  cursor: inherit;
   border: 0;
   background: transparent;
   padding: 0;
