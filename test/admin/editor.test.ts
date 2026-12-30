@@ -352,7 +352,7 @@ describe('a button that moves or takes something out', () => {
 });
 
 describe('a page of the editor opened before it had one form', () => {
-  it.each(['details', 'look', 'credits', 'publish', 'unpublish'])(
+  it.each(['details', 'look', 'look/colours', 'credits', 'publish', 'unpublish'])(
     'is told to open the series again, and nothing is written: %s',
     async (address) => {
       const id = await add('Lilac');

@@ -127,7 +127,7 @@ The editor is one form, posted to `/admin/series/:id` with `action` `save`, `pub
 - **Changed elsewhere.** The form carries a mark of what it was loaded with (`domain/mark.ts`: details, look, whether it has a place on the home page, credits, the order and marks of the photos it showed). Another mark now means 409, nothing written, and the page with what was typed and a new mark. Photos added meanwhile, publishing, and a look taken by itself by a series that had none (`look_new`) do not count, except where the save would write over it: the look, or the order of photos added since that someone moved. Once the script shows a series its look, `look/auto` answers with a new mark that holds it, or with one nothing matches when something else had changed.
 - **Inside the write.** The route reads a revision of the series, then the series. The batch begins with a statement that fails (a null into a `NOT NULL` column) when the revision is no longer that, which rolls back the whole batch; the route then reads again.
 - The `add`, `up:n`, `down:n`, `remove:n`, `earlier:id` and `later:id` actions draw the page again as asked and write nothing.
-- The addresses of the old forms of the editor (`…/details`, `look`, `credits`, `publish`, `unpublish`, `order`) answer 409 and write nothing, for a page left open across a deploy.
+- The addresses of the old forms of the editor (`…/details`, `look`, `look/colours`, `credits`, `publish`, `unpublish`, `order`) answer 409 and write nothing, for a page left open across a deploy.
 
 ### The script of the admin
 

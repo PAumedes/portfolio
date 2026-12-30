@@ -7,7 +7,8 @@ import { show } from '../respond';
 import type { AdminAssets } from '../view';
 import { WORDS } from '../words';
 
-const FORMS = ['details', 'look', 'credits', 'publish', 'unpublish'] as const;
+// `look/colours` is what the script of such a page sent for a series that was still white.
+const FORMS = ['details', 'look', 'look/colours', 'credits', 'publish', 'unpublish'] as const;
 
 export function addStaleAnswers(admin: Admin, assets: AdminAssets): void {
   const words = WORDS.stale;
