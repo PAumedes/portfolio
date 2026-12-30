@@ -37,11 +37,13 @@ export interface HomeShot {
   /** The layout of its scene, and the photos that share the stage there. */
   readonly layout: Layout;
   readonly opening: readonly Shape[];
+  /** Whether it fills an upright screen, cropped to it. */
+  readonly fills: boolean;
 }
 
 export function homeSizes(shot: HomeShot): string {
   const ratio = ratioOf(shot.photo);
-  const upright = isLandscape(shot.photo) ? fillingLength : uprightLength;
+  const upright = shot.fills ? fillingLength : uprightLength;
   return list(
     [
       [PHONE, upright(PHONE_PHOTO, ratio)],
@@ -58,7 +60,7 @@ function uprightLength(height: string, ratio: number): string {
   return `max(${boxWidth}, ${boxHeight})`;
 }
 
-/** A horizontal one fills the stage: as wide as the screen, or wider, cropped at its sides. */
+/** A horizontal one chosen for phones fills the stage: as wide as the screen, or wider, cropped at its sides. */
 const fillingLength = (height: string, ratio: number): string =>
   `max(100vw, (${height}) * ${times(ratio)})`;
 

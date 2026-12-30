@@ -118,7 +118,7 @@ function SceneView(props: {
     theme.feather(series.feather),
     isGraded(series.paper) ? 'graded' : '',
     isGraded(uprightLook.paper) ? 'graded-upright' : '',
-    isLandscape(upright) ? 'wide-upright' : '',
+    fillsUpright(upright) ? 'filled-upright' : '',
   ];
   return (
     <section
@@ -165,13 +165,24 @@ function SceneView(props: {
 }
 
 /**
+ * A horizontal photo chosen for phones fills an upright screen. One shown there for want of any
+ * vertical is left as the strip it is: nobody asked for it to be cropped.
+ */
+const fillsUpright = (upright: StoredPhoto) => upright.onPhone && isLandscape(upright);
+
+/**
  * The photos of a scene: how large each is drawn, and whether it is for wide screens, upright
  * ones or both.
  */
 function shotsOf({ photos, upright, layout }: Scene) {
   const shot = (photo: StoredPhoto, wide: boolean, narrow: boolean) => ({
     photo,
-    sizes: homeSizes({ photo, layout, opening: photos }),
+    sizes: homeSizes({
+      photo,
+      layout,
+      opening: photos,
+      fills: photo === upright && fillsUpright(upright),
+    }),
     wide,
     narrow,
   });

@@ -454,17 +454,29 @@ describe('the opening of a series on an upright screen', () => {
     const body = await home([{ ...wide, onPhone: true }, {}]);
 
     expect(boxes(body)).toEqual([['lilac-0', 'for-wide for-upright']]);
-    expect(body).toMatch(/<section class="scene [^"]*\bwide-upright\b/);
+    expect(body).toMatch(/<section class="scene [^"]*\bfilled-upright\b/);
     // As wide as the screen, or as the stage is tall once cropped to it.
     expect(attribute(tags(body, 'img')[0] ?? '', 'sizes')).toContain(
       '(width &lt;= 600px) max(100vw, (max(100vh, 34rem) - 210px) * 1.5000)',
     );
   });
 
+  it('is left as it was for a horizontal one that nobody chose, for want of a vertical', async () => {
+    const body = await home([wide, wide]);
+
+    expect(boxes(body)).toEqual([['lilac-0', 'for-wide for-upright']]);
+    expect(body).not.toContain('filled-upright');
+    // The sizes of the strip, at least 78% of the photo in sight.
+    expect(attribute(tags(body, 'img')[0] ?? '', 'sizes')).toContain(
+      '(width &lt;= 600px) max(min(100vw, (max(100vh, 34rem) - 210px) * 1.9231), ' +
+        'min((max(100vh, 34rem) - 210px) * 1.5000, 128.2051vw))',
+    );
+  });
+
   it('fills nothing where the one shown is vertical', async () => {
     const body = await home([wide, {}]);
 
-    expect(body).not.toContain('wide-upright');
+    expect(body).not.toContain('filled-upright');
   });
 
   it('pays no heed to the choice where the series opens vertical', async () => {

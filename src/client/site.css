@@ -576,10 +576,15 @@ img.failed {
     height: min(100cqh, 100cqw / 0.78 / var(--ratio));
   }
 
-  /* A horizontal one kept so would be a strip: it fills the stage, around its focus point. */
-  .scene.wide-upright .photos img {
+  /* A horizontal one chosen for phones fills the stage instead, around its focus point, */
+  .scene.filled-upright .photos img {
     width: 100cqw;
     height: 100cqh;
+  }
+
+  /* and the gradient behind it is as tall as the stage. */
+  .scene.filled-upright.graded-upright picture {
+    background-size: 100% 100%;
   }
 }
 
