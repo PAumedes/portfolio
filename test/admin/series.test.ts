@@ -550,7 +550,7 @@ describe('credits', () => {
     Object.fromEntries(
       tags(body, 'button')
         .filter((tag) => /^(up|down):/.test(attribute(tag, 'value') ?? ''))
-        .map((tag) => [attribute(tag, 'value'), !/\shidden\b/.test(tag)]),
+        .map((tag): [string, boolean] => [attribute(tag, 'value') ?? '', !/\shidden\b/.test(tag)]),
     );
 
   it('offer no way up from the first, nor down from the last, and say little', async () => {
