@@ -773,7 +773,10 @@ test.describe('a series that gets its first photos', () => {
     problems,
   }) => {
     const id = await newSeries(page, 'Held to');
-    await page.getByLabel(/^Add photos/).setInputFiles([await upright('a')]);
+    // A light photo, so that the ink it gives reads on the paper chosen after it: the series
+    // stays in the list, which other tests check for contrast.
+    const light = { ...(await upright('a')), buffer: await picture(600, 900, '#f4d9e8') };
+    await page.getByLabel(/^Add photos/).setInputFiles([light]);
     await expect(note(page)).toHaveText(TAKEN);
     await chooseElsewhere(page, id);
 
