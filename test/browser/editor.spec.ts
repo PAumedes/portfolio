@@ -750,7 +750,9 @@ test.describe('the preview of what is not saved', () => {
     PHONE,
     { width: 360, height: 640 },
   ]) {
-    test(`is whole and in sight at ${size.width}x${size.height}, with Save`, async ({ page }) => {
+    test(`is whole and in sight at ${size.width}x${size.height}, with what the bar is for`, async ({
+      page,
+    }) => {
       await page.setViewportSize(size);
       await seriesWithPhoto(page, `Fits ${size.width} ${size.height}`);
 
@@ -760,14 +762,19 @@ test.describe('the preview of what is not saved', () => {
         expect((screen?.y ?? 0) + (screen?.height ?? 0)).toBeLessThanOrEqual(size.height);
         expect(screen?.width).toBeGreaterThan(60);
       }).toPass();
-      await expect(save(page)).toBeInViewport({ ratio: 1 });
+      // A draft with nothing to save: a narrow bar holds Publish in the place of Save.
+      const action =
+        size.width < 1024
+          ? page.locator('.topbar').getByRole('button', { name: 'Publish' })
+          : save(page);
+      await expect(action).toBeInViewport({ ratio: 1 });
       for (const name of ['Photos', 'Look', 'Credits', 'Details']) {
         await expect(tab(page, name)).toBeInViewport({ ratio: 1 });
       }
       await openPart(page, 'Details');
       await page.locator('#details').getByRole('link', { name: 'Delete this series' }).focus();
       await expect(page.locator('[data-preview] .screen')).toBeInViewport({ ratio: 0.9 });
-      await expect(save(page)).toBeInViewport({ ratio: 1 });
+      await expect(action).toBeInViewport({ ratio: 1 });
     });
   }
 });
