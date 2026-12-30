@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { peopleRepository } from '../../src/data/people';
 import { photoRepository } from '../../src/data/photos';
 import { seriesRepository } from '../../src/data/series';
@@ -920,6 +920,29 @@ describe('publishing', () => {
     for (const path of ['home/lilac', 'series/lilac', 'en/home/lilac', 'en/series/lilac']) {
       expect(links).toContain(`/admin/preview/${path}`);
     }
+  });
+});
+
+describe('a save the database does not take', () => {
+  it('writes nothing, keeps what was typed, says so in words and logs why', async () => {
+    const id = await add('Lilac');
+    await env.DB.exec(
+      "CREATE TRIGGER broken BEFORE UPDATE ON series BEGIN SELECT RAISE(ABORT, 'disk is full'); END",
+    );
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const response = await save(id, { title_es: 'Escrito a mano' });
+    const body = await response.text();
+
+    expect(response.status).toBe(500);
+    expect(valuesOf(body, 'title_es')).toEqual(['Escrito a mano']);
+    expect(textOf(body)).toContain('Not saved');
+    expect(textOf(body)).toContain('press Save again');
+    expect(body).toContain('data-unsaved');
+    expect(String(log.mock.calls[0]?.[0])).toContain('disk is full');
+    expect((await stored(id)).title.es).toBe('Lilac');
+    await env.DB.exec('DROP TRIGGER broken');
+    log.mockRestore();
   });
 });
 

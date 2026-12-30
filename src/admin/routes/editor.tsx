@@ -27,6 +27,8 @@ export interface EditorServices {
 
 type Errors = Record<string, string>;
 
+const STATUS = { refused: 422, changed: 409, failed: 500, draft: 200 } as const;
+
 /** How often a save reads again after something moved under it. */
 const ATTEMPTS = 3;
 
@@ -59,7 +61,7 @@ export function addEditorPages(admin: Admin, services: EditorServices): void {
       assets,
       found.title.en,
       (view) => <Editor view={view} state={state} />,
-      typed?.notice === 'refused' ? 422 : typed?.notice === 'changed' ? 409 : 200,
+      typed ? STATUS[typed.notice] : 200,
       { bare: true },
     );
   };
@@ -80,7 +82,14 @@ export function addEditorPages(admin: Admin, services: EditorServices): void {
         return render(c, found, refused, mark);
       }
       if (Object.keys(read.write).length > 0 && movedSince(mark, found, writing(read.write))) break;
-      const done = await series.saveEdit(id, revision, read.write);
+      let done;
+      try {
+        done = await series.saveEdit(id, revision, read.write);
+      } catch (error) {
+        // The page comes back with what was typed: a plain error page would lose it.
+        console.error(error);
+        return render(c, found, { values, notice: 'failed' }, mark);
+      }
       if (done === 'saved') return redirect(c, `/admin/series/${id}?saved=series`);
       if (done === 'slugTaken') {
         const errors = { slug: WORDS.errors.slugTaken };

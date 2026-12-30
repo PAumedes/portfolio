@@ -161,6 +161,8 @@ export const WORDS = {
     refused: 'Nothing was saved. Look at:',
     changed:
       'This series was changed somewhere else since this page was opened, so nothing was saved. What you typed is still here: press Save again to write it.',
+    failed:
+      'Not saved: something went wrong on the server. What you typed is still here: press Save again to try once more.',
     toCheck: (part: string) => `${part}: check this`,
   },
   stale: {

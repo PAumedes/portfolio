@@ -17,7 +17,7 @@ import { PreviewPane } from './preview';
 import { PARTS, partOfField, Warnings, type Part } from './warnings';
 
 /** Why the page holds something that is not stored. */
-export type Notice = 'refused' | 'changed' | 'draft';
+export type Notice = 'refused' | 'changed' | 'failed' | 'draft';
 
 export interface EditorState {
   /** As it is stored. */
@@ -138,11 +138,11 @@ function TopBar({ state }: { state: EditorState }) {
 
 /** Why nothing was saved, with the way to each part that has something wrong. */
 function Alert({ notice, refused }: { notice: Notice | null; refused: ReadonlySet<Part> }) {
-  if (notice !== 'refused' && notice !== 'changed') return null;
+  if (notice === null || notice === 'draft') return null;
   return (
     <div class="notice" role="alert">
-      {notice === 'changed' ? (
-        <p>{WORDS.editor.changed}</p>
+      {notice !== 'refused' ? (
+        <p>{WORDS.editor[notice]}</p>
       ) : (
         <p>
           {WORDS.editor.refused}{' '}
