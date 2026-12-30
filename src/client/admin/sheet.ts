@@ -1,10 +1,12 @@
 /**
- * The contact sheet: a tap says which photos open the series, the marks follow at once, and the
- * buttons of the keyboard move a photo on the page. All of it is unsaved until Save.
+ * The contact sheet: a tap says which photos open the series, or which one phones open it with,
+ * the marks follow at once, and the buttons of the keyboard move a photo on the page. All of it
+ * is unsaved until Save.
  */
 import { WORDS } from '../../admin/words';
 import { changed, number } from './dom';
 import { layoutChosen, layoutStored, sheetPhotos, tappedOf } from './sheet-page';
+import { phoneChoice } from './phone-choice';
 import { afterTap, openingNow } from './sheet-state';
 
 export function contactSheet(): void {
@@ -14,6 +16,7 @@ export function contactSheet(): void {
   if (!form || !list || !order) return;
   const told = form.querySelector<HTMLInputElement>('[data-taps-told]');
   if (told) told.value = '1';
+  const phones = phoneChoice(form, list);
 
   const show = () => {
     const [layout, photos] = [layoutChosen(form), sheetPhotos(form)];
@@ -27,6 +30,7 @@ export function contactSheet(): void {
       const image = item.querySelector('img');
       if (image) image.style.objectPosition = image.dataset.focus ?? '';
     }
+    phones.show();
   };
 
   form.addEventListener('change', (event) => {
@@ -58,5 +62,6 @@ export function contactSheet(): void {
   for (const name of ['appended', 'refreshed', 'lookstored']) {
     document.addEventListener(name, show);
   }
+  phones.listen(show);
   show();
 }

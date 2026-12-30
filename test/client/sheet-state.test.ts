@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { afterTap, openingNow, type SheetPhoto } from '../../src/client/admin/sheet-state';
+import {
+  afterPhoneTap,
+  afterTap,
+  openingNow,
+  phoneNow,
+  type SheetPhoto,
+} from '../../src/client/admin/sheet-state';
 
 const upright = (id: number, homePosition: number | null = null): SheetPhoto => ({
   id,
@@ -49,5 +55,31 @@ describe('the room of the layout chosen', () => {
 
   it('shows what is stored over it as it is', () => {
     expect(openingNow('single', marked, [], 'single')).toEqual([1, 2]);
+  });
+});
+
+describe('the photo of the sheet that phones open with', () => {
+  const wide = (id: number): SheetPhoto => ({ ...upright(id), width: 900, height: 600 });
+  const photos = [wide(1), upright(2), upright(3)];
+
+  it('is the chosen one, or else the first vertical, before a horizontal opening', () => {
+    expect(phoneNow('cover', photos, [], 'cover')).toBe(2);
+    const chosen = photos.map((one) => ({ ...one, onPhone: one.id === 3 }));
+    expect(phoneNow('cover', chosen, [], 'cover')).toBe(3);
+  });
+
+  it('is none where the series opens with a vertical one, by what was tapped', () => {
+    expect(phoneNow('single', photos, [2], 'single')).toBeUndefined();
+    expect(phoneNow('single', photos, [], 'single')).toBe(2);
+  });
+
+  it('follows the layout, which may open with other photos', () => {
+    expect(phoneNow('pair', photos, [], 'cover')).toBeUndefined();
+  });
+
+  it('is chosen by a tap, and left to phones by a second one', () => {
+    expect(afterPhoneTap(undefined, 3)).toBe(3);
+    expect(afterPhoneTap(2, 3)).toBe(3);
+    expect(afterPhoneTap(3, 3)).toBeUndefined();
   });
 });

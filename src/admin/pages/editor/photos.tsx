@@ -99,9 +99,9 @@ function PhoneChoice({ phone, chosen }: { phone: Shot | undefined; chosen: numbe
       <div class="opens-on" data-opens-on hidden>
         <p id="opens-on">{words.opensOn}</p>
         <div role="group" aria-labelledby="opens-on">
-          {(['computer', 'phone'] as const).map((screen) => (
-            <button type="button" data-screen={screen} aria-pressed={String(screen === 'computer')}>
-              {words[screen]}
+          {(['computer', 'phone'] as const).map((device) => (
+            <button type="button" data-device={device} aria-pressed={String(device === 'computer')}>
+              {words[device]}
             </button>
           ))}
         </div>

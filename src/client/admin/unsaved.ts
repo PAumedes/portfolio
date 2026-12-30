@@ -71,7 +71,7 @@ const refused = (form: HTMLFormElement) =>
 function withAdded(loaded: string, items: readonly Element[]): string {
   const fields = new URLSearchParams(loaded);
   for (const input of items.flatMap((item) => [...item.querySelectorAll('input')])) {
-    const unticked = input.type === 'checkbox' && !input.checked;
+    const unticked = (input.type === 'checkbox' || input.type === 'radio') && !input.checked;
     if (input.name && !unticked) fields.append(input.name, input.value);
   }
   return sorted(fields);
