@@ -284,11 +284,11 @@ async function chooseFirst(page: Page) {
 }
 
 test('a horizontal photo chosen for phones fills the screen, under the title', async ({ page }) => {
-  await opensWide(page, 'Filled', [HORIZONTAL]);
+  await opensWide(page, 'Chosen fills', [HORIZONTAL]);
   await chooseFirst(page);
   await page.setViewportSize(PHONE);
 
-  await page.goto('/admin/preview/home/filled');
+  await page.goto('/admin/preview/home/chosen-fills');
   const boxes = await uprightBoxes(page);
 
   expect(boxes.image).toEqual(boxes.photos);
@@ -297,10 +297,10 @@ test('a horizontal photo chosen for phones fills the screen, under the title', a
 });
 
 test('a horizontal one that nobody chose is the strip it was', async ({ page }) => {
-  await opensWide(page, 'Strip', [HORIZONTAL]);
+  await opensWide(page, 'Nobody chose', [HORIZONTAL]);
   await page.setViewportSize(PHONE);
 
-  await page.goto('/admin/preview/home/strip');
+  await page.goto('/admin/preview/home/nobody-chose');
   const { image } = await uprightBoxes(page);
 
   expect(image.right - image.left).toBe(PHONE.width);
@@ -311,7 +311,7 @@ test('a horizontal one that nobody chose is the strip it was', async ({ page }) 
 test('a gradient paper covers the whole stage behind a chosen horizontal photo', async ({
   page,
 }) => {
-  await opensWide(page, 'Graded', [HORIZONTAL]);
+  await opensWide(page, 'Chosen on a gradient', [HORIZONTAL]);
   await page.getByRole('tab', { name: 'Look' }).click();
   await page.getByText('Choose my own colours').click();
   await page.getByText('Add a colour').click();
@@ -321,7 +321,7 @@ test('a gradient paper covers the whole stage behind a chosen horizontal photo',
   await chooseFirst(page);
   await page.setViewportSize(PHONE);
 
-  await page.goto('/admin/preview/home/graded');
+  await page.goto('/admin/preview/home/chosen-on-a-gradient');
   const picture = page.locator('.scene.current.graded-upright picture.for-upright');
 
   await expect(picture).toHaveCSS('background-size', '100% 100%');
