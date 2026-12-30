@@ -24,9 +24,10 @@ const editor = () => page(`/admin/series/${id}`);
 const photoPage = (photoId: number) => page(`/admin/photos/${photoId}`);
 /** The items of the contact sheet: where each leads, and what is written under its photo. */
 const sheet = (body: string) =>
-  [...body.matchAll(/<li data-item="\d+">([\s\S]*?)<\/li>/g)].map(([, inside = '']) => [
+  [...body.matchAll(/<li data-item="\d+"[^>]*>([\s\S]*?)<\/li>/g)].map(([, inside = '']) => [
     /<a class="edit" href="([^"]+)"/.exec(inside)?.[1],
     textOf(/<span class="about">([\s\S]*?)<span class="moves">/.exec(inside)?.[1] ?? '').trim(),
+    /data-opens-mark[^>]*>([^<]*)</.exec(inside)?.[1] ?? '',
   ]);
 const linksOf = (body: string) =>
   Object.fromEntries(
@@ -83,10 +84,10 @@ describe('the contact sheet of the editor', () => {
     await seriesRepository(env.DB).update(id, { layout: 'pair' });
     await add('three', { homePosition: 1, alt: { es: 'Retrato', en: '' } });
 
-    expect(sheet(await editor()).map(([, text]) => text)).toEqual([
-      'Photo 1 Opens',
-      'Photo 2',
-      'Photo 3 Second No description',
+    expect(sheet(await editor()).map(([, ...said]) => said)).toEqual([
+      ['Photo 1', 'Opens'],
+      ['Photo 2', ''],
+      ['Photo 3 No description', 'Second'],
     ]);
   });
 });

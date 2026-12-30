@@ -252,6 +252,9 @@ export const WORDS = {
     feather: 'Feather (0 to 30)',
     featherHint:
       'How much of each side of the photo fades into the paper, in percent of its width.',
+    hardToRead: 'Hard to read: the ink is too close in colour to the paper. You can still save it.',
+    ratio: (ratio: string) =>
+      `Contrast of the ink on this paper: ${ratio} to 1. 4.5 or more reads well.`,
     legible: (ratio: string) => `Ink on this paper: ${ratio} to 1. Easy to read.`,
     illegible: (ratio: string) =>
       `Ink on this paper: ${ratio} to 1. Hard to read: aim for 4.5 or more. You can still save it.`,

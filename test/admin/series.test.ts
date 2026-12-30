@@ -476,12 +476,31 @@ describe('the look', () => {
     expect(body.indexOf('data-contrast')).toBeLessThan(body.indexOf('class="own-colours-fold"'));
   });
 
-  it('says whether the ink can be read', async () => {
-    expect(textOf(await page(`/admin/series/${id}`))).toMatch(/easy to read/i);
+  /** The line about reading the ink, which stands outside the folded colours. */
+  const warningOf = async () => {
+    const body = await page(`/admin/series/${id}`);
+    const [, attributes = '', said = ''] =
+      /<p\b([^>]*data-contrast[^>]*)>([^<]*)<\/p>/.exec(body) ?? [];
+    return { hidden: /\shidden\b/.test(attributes), said, body };
+  };
 
+  it('says nothing of an ink that can be read, and its figure only among its own colours', async () => {
+    const { hidden, body } = await warningOf();
+
+    expect(hidden).toBe(true);
+    const fold = body.indexOf('class="own-colours-fold"');
+    expect(textOf(body.slice(0, fold))).not.toMatch(/ to 1\b/);
+    expect(textOf(body.slice(fold))).toMatch(/[0-9.]+ to 1\b/);
+  });
+
+  it('says in plain words that an ink is hard to read', async () => {
     await saveLook({ ink: '#112233' });
 
-    expect(textOf(await page(`/admin/series/${id}`))).toMatch(/hard to read/i);
+    const { hidden, said } = await warningOf();
+
+    expect(hidden).toBe(false);
+    expect(said).toMatch(/hard to read/i);
+    expect(said).not.toMatch(/[0-9]/);
   });
 });
 

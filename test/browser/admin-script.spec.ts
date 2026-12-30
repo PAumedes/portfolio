@@ -103,9 +103,10 @@ test.describe('the look', () => {
 
     await look.getByLabel(/^Ink \(/).fill('#eeeeee');
     await expect(look.locator('[data-contrast]')).toContainText('Hard to read');
+    await expect(look.locator('[data-ratio]')).toContainText(' to 1');
 
     await look.getByLabel('Colour 1', { exact: true }).fill('#101010');
-    await expect(look.locator('[data-contrast]')).toContainText('Easy to read');
+    await expect(look.locator('[data-contrast]')).toBeHidden();
   });
 
   test('suggests colours from a photo, and saves none until told', async ({ page }) => {
@@ -121,7 +122,7 @@ test.describe('the look', () => {
     const name = (await ink.getAttribute('aria-label')) ?? '';
     await ink.click();
     await expect(look.getByLabel(/^Ink \(/)).toHaveValue(name.replace('Use ink ', ''));
-    await expect(look.locator('[data-contrast]')).toContainText('Easy to read');
+    await expect(look.locator('[data-contrast]')).toBeHidden();
     await expect(look).not.toContainText('too busy');
     const stored = await (await page.request.get(page.url())).text();
     expect(stored).toContain('value="#ffffff"');

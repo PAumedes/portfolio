@@ -70,7 +70,7 @@ for (const [device, viewport] of [
       await credits.getByRole('group', { name: 'Roles of person 1' }).getByLabel('Model').check();
       await save(page).click();
       await expect(saved(page)).toHaveText('Saved');
-      await expect(look).toContainText('Easy to read');
+      await expect(look.locator('[data-contrast]')).toBeHidden();
 
       // Not on the site yet, and on show in the preview.
       expect((await page.request.get(`/series/${slug}`)).status()).toBe(404);

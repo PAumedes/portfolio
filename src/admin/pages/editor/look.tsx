@@ -2,7 +2,7 @@ import { openingPhotos } from '../../../domain/opening';
 import { isUntouchedLook } from '../../../domain/own-look';
 import { MAXIMUM_FEATHER, type Layout } from '../../../domain/series';
 import { ColourField, NumberField, Problem } from '../../fields';
-import { Contrast, smallestOf, Suggest } from '../../look-helpers';
+import { HardToRead, Ratio, smallestOf, Suggest } from '../../look-helpers';
 import { PaperFields } from '../../paper-fields';
 import { WORDS } from '../../words';
 import type { SectionProps } from './editor';
@@ -64,12 +64,13 @@ export function LookSection({ view, state, form }: SectionProps) {
           <span class="visually-hidden">{words.current}</span>
         </span>
       </fieldset>
-      <Contrast ink={drafted.ink} paper={drafted.paper} />
+      <HardToRead ink={drafted.ink} paper={drafted.paper} />
       <details class="own-colours-fold" open={open}>
         <summary>{words.own}</summary>
         <Suggest id="look-from" photos={photos} chosen={opening} />
         <PaperFields form={form} paper={series.paper} />
         <ColourField form={form} name="ink" label={words.ink} stored={series.ink} />
+        <Ratio ink={drafted.ink} paper={drafted.paper} />
         <div class="feather">
           <NumberField
             form={form}

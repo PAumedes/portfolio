@@ -22,6 +22,8 @@ function liveLook(form: HTMLFormElement, fieldset: Element): void {
   const part = fieldset.closest('[data-colours]') ?? fieldset.parentElement ?? form;
   const contrast = part.querySelector('[data-contrast]');
 
+  const ratio = part.querySelector('[data-ratio]');
+
   const show = () => {
     const values = fieldsOf(form);
     const paper = paperFromFields(values);
@@ -30,6 +32,10 @@ function liveLook(form: HTMLFormElement, fieldset: Element): void {
     // Nothing to suggest from until there is a photo.
     if (suggest) suggest.hidden = !suggest.querySelector('option');
     if (contrast) sayContrast(contrast, ink.value, paper.value);
+    if (ratio) {
+      const { worstContrast } = legibility(ink.value, paper.value);
+      ratio.textContent = WORDS.look.ratio(shownContrast(worstContrast));
+    }
   };
   form.addEventListener('input', show);
   form.addEventListener('change', show);
@@ -40,6 +46,11 @@ function liveLook(form: HTMLFormElement, fieldset: Element): void {
 
 function sayContrast(line: Element, ink: Colour, paper: Paper): void {
   const { worstContrast, warning } = legibility(ink, paper);
+  // The look of a series says it only when it is hard to read, in words alone.
+  if (line instanceof HTMLElement && 'onlyHard' in line.dataset) {
+    line.hidden = !warning;
+    return;
+  }
   const words = warning ? WORDS.look.illegible : WORDS.look.legible;
   const text = words(shownContrast(worstContrast));
   // Said again only when it changes, so that a screen reader is not told it at every step.

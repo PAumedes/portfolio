@@ -356,7 +356,7 @@ test.describe('the look, drawn with his photos', () => {
     await expect(page.locator('[data-pairs] [aria-pressed="true"]')).toHaveCount(1);
     await expect(page.locator('#look [name="colour0"]')).not.toHaveValue('#ffffff');
     await expect(status(page)).toHaveText('Not saved yet.');
-    await expect(page.locator('#look [data-contrast]')).toContainText('Easy to read');
+    await expect(page.locator('#look [data-contrast]')).toBeHidden();
     // What it had stays on offer, to go back to.
     await pairs.first().click();
     await expect(status(page)).toHaveText('Saved');
