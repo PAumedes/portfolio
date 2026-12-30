@@ -76,7 +76,7 @@ export function DetailsSection({ state, form }: SectionProps) {
             </p>
           </>
         ) : (
-          // In the bar where there is room for it.
+          // For a narrow window without the script, whose bar holds Save alone.
           <button class="publish-narrow" name="action" value="publish">
             {WORDS.publishing.publish}
           </button>

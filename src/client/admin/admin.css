@@ -844,10 +844,6 @@ button:disabled,
     order: 4;
     padding: 0 1.25rem 3rem;
   }
-
-  button.publish-wide {
-    display: none;
-  }
 }
 
 /* A phone on its side: nothing is held at the top but the bar. */
@@ -858,15 +854,30 @@ button:disabled,
   }
 }
 
-/* Without the script the preview is of what is stored, and takes less room. */
+/*
+ * Without the script nothing tells whether something is unsaved, so that Save stays in the bar and
+ * Publish is at the end of Details. The preview is of what is stored, and takes less room.
+ */
 @media (width < 1024px) and (scripting: none) {
+  button.publish-wide {
+    display: none;
+  }
+
   main.editor {
     --stage: clamp(9rem, 30vh, 17rem);
   }
 }
 
+/* One place in the bar: Publish while there is nothing to save, else Save, with Undo. */
 @media (width < 1024px) and (scripting: enabled) {
-  .topbar:not([data-changed]) .undo {
+  .topbar .publish-wide {
+    grid-area: save;
+  }
+
+  .topbar:not([data-changed]) .undo,
+  .topbar:not([data-changed]) [data-save]:has(~ [data-publish]),
+  .topbar[data-changed] .publish-wide,
+  button.publish-narrow {
     display: none;
   }
 }

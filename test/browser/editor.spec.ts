@@ -1015,3 +1015,42 @@ test.describe('the opening while it has not been chosen', () => {
     expect(await stored(page)).toBe(',');
   });
 });
+
+test.describe('Publish on a phone', () => {
+  test.use({ viewport: PHONE });
+  const publish = (page: Page) => page.getByRole('button', { name: 'Publish', exact: true });
+
+  test('stands in the bar while there is nothing to save, and only there', async ({ page }) => {
+    await seriesWithPhoto(page, 'Found');
+    await openPart(page, 'Details');
+    await expect(publish(page)).toHaveCount(1);
+    await expect(page.locator('.topbar').getByRole('button', { name: 'Publish' })).toBeVisible();
+    await expect(save(page)).toBeHidden();
+    await expect(undo(page)).toBeHidden();
+
+    await title(page).fill('Changed');
+
+    await expect(publish(page)).toHaveCount(0);
+    await expect(save(page)).toBeVisible();
+    await expect(undo(page)).toBeVisible();
+    await save(page).click();
+    await publish(page).click();
+    await expect(status(page)).toHaveText('Saved');
+    // Published: Save, quiet, is back in its place.
+    await expect(publish(page)).toHaveCount(0);
+    await expect(save(page)).toBeVisible();
+    await expect(save(page)).toBeDisabled();
+  });
+
+  test('says why a series without photos is not published', async ({ page, problems }) => {
+    await newSeries(page, 'Nothing to publish');
+
+    await publish(page).click();
+
+    await expect(page.getByRole('alert')).toContainText('Nothing was saved');
+    await openPart(page, 'Photos');
+    await expect(page.locator('#photos')).toContainText('at least one photo');
+    // The browser reports the 422 itself.
+    problems.splice(0);
+  });
+});
