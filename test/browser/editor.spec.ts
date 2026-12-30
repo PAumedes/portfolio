@@ -104,6 +104,26 @@ test.describe('the parts', () => {
     problems.splice(0);
   });
 
+  test('show a number that is out of range, on a save from another part', async ({
+    page,
+    problems,
+  }) => {
+    await seriesWithPhoto(page, 'Out of range');
+    await openPart(page, 'Look');
+    await page.getByText('Choose my own colours').click();
+    await page.getByLabel('Feather').fill('50');
+    await page.getByText('Choose my own colours').click();
+    await openPart(page, 'Details');
+
+    await save(page).click();
+
+    await expect(page.getByRole('alert')).toContainText('Look');
+    await expect(tab(page, 'Look')).toHaveAttribute('data-refused', '');
+    await expect(page.getByLabel('Feather')).toHaveValue('50');
+    // The browser reports the 422 itself.
+    problems.splice(0);
+  });
+
   test('are reached from the list of what is missing', async ({ page }) => {
     await seriesWithPhoto(page, 'Led there');
     await page.getByText(/things to look at/).click();

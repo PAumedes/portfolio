@@ -74,6 +74,8 @@ export function Editor({ view, state }: Omit<SectionProps, 'form'>) {
           data-look
           // A page opened again shows what is stored, not what the browser remembers typed.
           autocomplete="off"
+          // The server says what is wrong: the browser would keep quiet about a field out of sight.
+          novalidate
           data-unsaved={notice ? '' : undefined}
         >
           <input type="hidden" name="mark" value={mark} data-mark-of-loaded />
