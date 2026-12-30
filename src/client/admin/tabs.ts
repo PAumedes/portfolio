@@ -94,14 +94,51 @@ export function tabs(): void {
     else show(names[0] ?? '');
     if (asked && name === asked) open(asked);
   }
+  rememberHow(form, memory);
   // Once loaded: going to the part that the address names takes the focus away until then.
   if (new URLSearchParams(location.search).has('saved')) {
     window.addEventListener('load', () => {
       window.setTimeout(() => {
-        links[names.indexOf(current)]?.focus({ preventScroll: true });
+        const link = links[names.indexOf(current)];
+        if (!link) return;
+        if (memory.read('sent') === 'pointer') quiet(link);
+        link.focus({ preventScroll: true });
       });
     });
   }
+}
+
+/** Whether the form was sent by the pointer, a finger being one, or by keys. */
+function rememberHow(form: HTMLFormElement, memory: ReturnType<typeof memoryOf>): void {
+  let by = 'keys';
+  for (const [type, how] of [
+    ['pointerdown', 'pointer'],
+    ['keydown', 'keys'],
+  ] as const) {
+    document.addEventListener(
+      type,
+      () => {
+        by = how;
+      },
+      true,
+    );
+  }
+  form.addEventListener('submit', () => {
+    memory.write('sent', by);
+  });
+}
+
+/** Takes the focus without a ring drawn for it, until a key is pressed or it moves on. */
+function quiet(link: HTMLElement): void {
+  link.setAttribute('data-quiet', '');
+  const loud = () => {
+    link.removeAttribute('data-quiet');
+  };
+  link.addEventListener('keydown', loud);
+  link.addEventListener('blur', () => {
+    // Not when it is the window that loses the focus.
+    if (document.activeElement !== link) loud();
+  });
 }
 
 /** A part chosen with the page scrolled shows from its start, below the tabs. */

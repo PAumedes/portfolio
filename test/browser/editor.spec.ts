@@ -61,6 +61,28 @@ test.describe('the parts', () => {
     await expect(page).toHaveURL(/#details$/);
   });
 
+  test('draw no ring round the tab after Save by the pointer, and draw it by keys', async ({
+    page,
+  }) => {
+    await seriesWithPhoto(page, 'Ringed');
+    await openPart(page, 'Details');
+    const chosen = tab(page, 'Details');
+
+    await title(page).fill('Ringed once');
+    await save(page).click();
+    await expect(chosen).toBeFocused();
+    await expect(chosen).toHaveCSS('outline-style', 'none');
+    // The ring comes back with the first key.
+    await page.keyboard.press('Shift');
+    await expect(chosen).toHaveCSS('outline-style', 'solid');
+
+    await title(page).fill('Ringed twice');
+    await save(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(chosen).toBeFocused();
+    await expect(chosen).toHaveCSS('outline-style', 'solid');
+  });
+
   test('underline nothing under the pointer, the line below saying which is chosen', async ({
     page,
   }) => {

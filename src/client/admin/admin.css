@@ -597,6 +597,11 @@ button:disabled,
   color: #a3121a;
 }
 
+/* Given the focus after a save made by the pointer: no ring until a key is pressed. */
+.tabs a[data-quiet]:focus-visible {
+  outline: none;
+}
+
 .panel section {
   margin-top: 2rem;
 }
