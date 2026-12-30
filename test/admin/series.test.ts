@@ -1,5 +1,6 @@
+import { changeSeries } from '../support/change-series';
 import { env } from 'cloudflare:workers';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { peopleRepository } from '../../src/data/people';
 import { photoRepository } from '../../src/data/photos';
 import { seriesRepository } from '../../src/data/series';
@@ -17,6 +18,7 @@ import { person, photo, series } from '../support/builders';
 import { ROLES } from '../../src/domain/credits';
 import { NEUTRAL } from '../../src/domain/own-look';
 import { freshDatabase } from '../support/database';
+import { fieldsOfEditor, loaded, save, send, type Typed } from '../support/editor-form';
 import { valueOf } from '../support/result';
 
 const all = () => seriesRepository(env.DB);
@@ -124,7 +126,7 @@ describe('a new series', () => {
   const create = (es: string, en = 'Red gloss', category = 'beauty') =>
     submit('/admin/series/new', { title_es: es, title_en: en, category });
 
-  it('is a draft on neutral paper, and opens in the editor', async () => {
+  it('is a draft on neutral paper, with a place on the home page, open in the editor', async () => {
     const response = await create(' Gloss rojo ');
 
     expect(response.status).toBe(303);
@@ -134,7 +136,7 @@ describe('a new series', () => {
       title: { es: 'Gloss rojo', en: 'Red gloss' },
       layout: 'single',
       published: false,
-      homePosition: null,
+      homePosition: 0,
       paper: { stops: [{ colour: '#ffffff' }] },
       ink: '#14110f',
     });
@@ -197,20 +199,35 @@ describe('a new series', () => {
 });
 
 describe('the editor', () => {
-  it('has its sections, and says whether the series is on the site', async () => {
+  it('has its four parts, and says whether the series is on the site', async () => {
     const id = await add('Lilac');
     const body = await page(`/admin/series/${id}`);
 
-    for (const section of ['photos', 'look', 'details', 'credits', 'publish', 'delete']) {
-      expect(body).toContain(`id="${section}"`);
-      expect(body).toContain(`href="#${section}"`);
+    for (const part of ['photos', 'look', 'credits', 'details']) {
+      expect(body).toContain(`id="${part}"`);
+      expect(body).toContain(`href="#${part}"`);
     }
+    expect(body.match(/<form\b/g)).toHaveLength(1);
     expect(textOf(body)).toContain('Draft');
-    expect(textOf(body)).not.toContain('as soon as you save');
+    expect(body).toContain('href="/admin/series/1/delete"');
 
-    await all().update(id, series('Lilac', { published: true }));
+    await changeSeries(id, series('Lilac', { published: true }));
 
-    expect(textOf(await page(`/admin/series/${id}`))).toContain('as soon as you save');
+    expect(textOf(await page(`/admin/series/${id}`))).toContain('Published');
+  });
+
+  it('has a bar of its own in place of the navigation, with Save before Publish', async () => {
+    const id = await add('Lilac');
+    await addPhoto(id, 'one');
+    const body = await page(`/admin/series/${id}`);
+
+    expect(body).not.toContain('href="/admin/people"');
+    const buttons = tags(body, 'button').filter((tag) => attribute(tag, 'form') === 'editor');
+    // Enter presses the first button that sends the form.
+    expect(buttons.map((tag) => attribute(tag, 'value'))).toEqual(['save', 'publish']);
+    expect(body.indexOf('value="save"')).toBeLessThan(body.indexOf('value="earlier'));
+    expect(body).toContain(`href="/admin/series/${id}" data-undo`);
+    expect(textOf(body)).toContain('Added photos are saved at once.');
   });
 
   it('loads the script of the admin, which the previews do without', async () => {
@@ -222,13 +239,14 @@ describe('the editor', () => {
 
   it('is not there for a series that does not exist', async () => {
     expect((await get('/admin/series/9')).status).toBe(404);
-    expect((await submit('/admin/series/9/details', {})).status).toBe(404);
+    expect((await submit('/admin/series/9', {})).status).toBe(404);
   });
 });
 
 describe('details', () => {
   const details = {
     title_es: 'Lila',
+    own_en: ['0', '1'],
     title_en: 'Lilac',
     category: 'test',
     publication: ' Invented Magazine ',
@@ -241,17 +259,17 @@ describe('details', () => {
   });
 
   it('are saved, and said to be', async () => {
-    const response = await submit(`/admin/series/${id}/details`, details);
+    const response = await save(id, details);
 
     expect(response.status).toBe(303);
-    expect(response.headers.get('Location')).toBe(`/admin/series/${id}?saved=details#details`);
+    expect(response.headers.get('Location')).toBe(`/admin/series/${id}?saved=series`);
     expect(await stored(id)).toMatchObject({
       title: { es: 'Lila', en: 'Lilac' },
       category: 'test',
       publication: 'Invented Magazine',
       slug: 'lilac-two',
     });
-    expect(textOf(await page(`/admin/series/${id}?saved=details`))).toContain('Saved');
+    expect(textOf(await page(`/admin/series/${id}?saved=series`))).toContain('Saved');
   });
 
   it.each([
@@ -260,7 +278,7 @@ describe('details', () => {
     ['publication', 200],
   ])('take, as %s, %i characters and no more', async (field, most) => {
     const send = (length: number) =>
-      submit(`/admin/series/${id}/details`, {
+      save(id, {
         ...details,
         slug: 'lilac',
         [field]: 'a'.repeat(length),
@@ -274,18 +292,37 @@ describe('details', () => {
   });
 
   it('keep the publication of a post without the field, and clear it when it is empty', async () => {
-    const { publication, ...without } = details;
-    await submit(`/admin/series/${id}/details`, details);
+    const { publication } = details;
+    await save(id, details);
 
-    expect((await submit(`/admin/series/${id}/details`, without)).status).toBe(303);
+    expect((await save(id, { publication: null })).status).toBe(303);
     expect((await stored(id)).publication).toBe(publication.trim());
 
-    await submit(`/admin/series/${id}/details`, { ...details, publication: '' });
+    await save(id, { ...details, publication: '' });
     expect((await stored(id)).publication).toBeNull();
   });
 
+  it('give the English title the Spanish one while no other is asked for', async () => {
+    const body = await page(`/admin/series/${id}`);
+    const box = () =>
+      tags(body, 'input').find(
+        (tag) => attribute(tag, 'value') === '1' && attribute(tag, 'name') === 'own_en',
+      );
+    expect(box()).not.toContain('checked');
+
+    await save(id, { title_es: 'Lila' });
+
+    expect((await stored(id)).title).toEqual({ es: 'Lila', en: 'Lila' });
+
+    await save(id, details);
+    const after = await page(`/admin/series/${id}`);
+    expect(tags(after, 'input').find((tag) => / name="own_en" value="1"/.test(tag))).toContain(
+      'checked',
+    );
+  });
+
   it('make an address from the title when it is left empty', async () => {
-    await submit(`/admin/series/${id}/details`, { ...details, slug: '' });
+    await save(id, { ...details, slug: '' });
 
     expect((await stored(id)).slug).toBe('lila');
   });
@@ -298,12 +335,14 @@ describe('details', () => {
   ])('are refused for %o, keeping what was typed', async (change, message) => {
     await add('Taken');
 
-    const response = await submit(`/admin/series/${id}/details`, { ...details, ...change });
+    const response = await save(id, { ...details, ...change });
     const body = await response.text();
 
     expect(response.status).toBe(422);
     expect(textOf(body)).toContain(message);
     expect(valuesOf(body, 'publication')).toEqual([details.publication]);
+    expect(textOf(body)).toContain('Nothing was saved');
+    expect(body).toContain('href="#details"');
     expect(body).toContain('aria-invalid="true"');
     expect((await stored(id)).slug).toBe('lilac');
   });
@@ -316,7 +355,7 @@ describe('details', () => {
   });
 
   it('escape what was typed', async () => {
-    const response = await submit(`/admin/series/${id}/details`, {
+    const response = await save(id, {
       ...details,
       title_es: HOSTILE,
       publication: HOSTILE,
@@ -347,13 +386,12 @@ describe('the look', () => {
     id = await add('Lilac');
   });
 
-  const save = (changes: Record<string, string> = {}) =>
-    submit(`/admin/series/${id}/look`, { ...look, ...changes });
+  const saveLook = (changes: Typed = {}) => save(id, { ...look, ...changes });
 
   it('is saved, with only the colours in use', async () => {
-    const response = await save();
+    const response = await saveLook();
 
-    expect(response.headers.get('Location')).toBe(`/admin/series/${id}?saved=look#look`);
+    expect(response.headers.get('Location')).toBe(`/admin/series/${id}?saved=series`);
     expect(await stored(id)).toMatchObject({
       layout: 'framed',
       ink: '#ffffff',
@@ -369,7 +407,7 @@ describe('the look', () => {
   });
 
   it('spreads colours that have no position evenly', async () => {
-    await save({ position0: '', position1: '', use2: 'on' });
+    await saveLook({ position0: '', position1: '', use2: 'on' });
 
     expect((await stored(id)).paper.stops.map(({ position }) => position)).toEqual([0, 50, 100]);
   });
@@ -380,7 +418,7 @@ describe('the look', () => {
       [`colour${index}`, '#101010'],
       [`position${index}`, String(index * 10)],
     ]);
-    await save(Object.fromEntries(colours.flat()));
+    await saveLook(Object.fromEntries(colours.flat()));
 
     const body = await page(`/admin/series/${id}`);
 
@@ -400,7 +438,7 @@ describe('the look', () => {
     [{ feather: '2.5' }, 'from 0 to 30'],
     [{ feather: '' }, 'from 0 to 30'],
   ])('is refused for %o, keeping what was typed', async (change, message) => {
-    const response = await save(change);
+    const response = await saveLook(change);
     const body = await response.text();
 
     expect(response.status).toBe(422);
@@ -422,16 +460,48 @@ describe('the look', () => {
     expect((await folded()).summary).toContain('Add a colour');
 
     // Those in use stay out, wherever they stand.
-    await save({ use1: '', use2: 'on' });
+    await saveLook({ use2: 'on' });
     expect((await folded()).folded).toEqual([3]);
   });
 
-  it('says whether the ink can be read', async () => {
-    expect(textOf(await page(`/admin/series/${id}`))).toMatch(/easy to read/i);
+  it('is offered as four layouts and the colours it has, the rest folded', async () => {
+    const body = await page(`/admin/series/${id}`);
 
-    await save({ ink: '#112233' });
+    expect(valuesOf(body, 'layout')).toEqual(['single']);
+    for (const name of ['Full screen', 'Two side by side', 'One on paper', 'Framed']) {
+      expect(textOf(body)).toContain(name);
+    }
+    expect(body).toContain('data-pairs');
+    expect(textOf(body)).toContain('Choose my own colours');
+    // The warning stands outside what is folded.
+    expect(body.indexOf('data-contrast')).toBeLessThan(body.indexOf('class="own-colours-fold"'));
+  });
 
-    expect(textOf(await page(`/admin/series/${id}`))).toMatch(/hard to read/i);
+  /** The line about reading the ink, which stands outside the folded colours. */
+  const warningOf = async () => {
+    const body = await page(`/admin/series/${id}`);
+    const [, attributes = '', said = ''] =
+      /<p\b([^>]*data-contrast[^>]*)>([^<]*)<\/p>/.exec(body) ?? [];
+    return { hidden: /\shidden\b/.test(attributes), said, body };
+  };
+
+  it('says nothing of an ink that can be read, and its figure only among its own colours', async () => {
+    const { hidden, body } = await warningOf();
+
+    expect(hidden).toBe(true);
+    const fold = body.indexOf('class="own-colours-fold"');
+    expect(textOf(body.slice(0, fold))).not.toMatch(/ to 1\b/);
+    expect(textOf(body.slice(fold))).toMatch(/[0-9.]+ to 1\b/);
+  });
+
+  it('says in plain words that an ink is hard to read', async () => {
+    await saveLook({ ink: '#112233' });
+
+    const { hidden, said } = await warningOf();
+
+    expect(hidden).toBe(false);
+    expect(said).toMatch(/hard to read/i);
+    expect(said).not.toMatch(/[0-9]/);
   });
 });
 
@@ -445,15 +515,17 @@ describe('credits', () => {
 
   /** A row of the form: the roles ticked, apart with spaces, and the name. */
   type Row = [roles: string, name: string];
-  const save = (rows: Row[], action = 'save') =>
-    submit(`/admin/series/${id}/credits`, {
-      row: rows.map((_, at) => String(at)),
-      name: rows.map(([, name]) => name),
-      ...Object.fromEntries(
-        rows.map(([roles], at) => [`roles-${at}`, roles.split(' ').filter(Boolean)]),
-      ),
-      action,
-    });
+  const typedRows = (rows: Row[]): Typed => ({
+    row: rows.map((_, at) => String(at)),
+    name: rows.map(([, name]) => name),
+    ...Object.fromEntries(
+      Array.from({ length: 12 }, (_, at) => [
+        `roles-${at}`,
+        rows[at]?.[0].split(' ').filter(Boolean) ?? null,
+      ]),
+    ),
+  });
+  const saveRows = (rows: Row[], action = 'save') => save(id, typedRows(rows), action);
   const credits = async () =>
     (await stored(id)).credits.map(({ role, person: who }) => `${role}:${who.name}`);
   const editor = async () => page(`/admin/series/${id}`);
@@ -474,10 +546,33 @@ describe('credits', () => {
     ['hair', ''],
   ];
 
-  it('are saved by name, known people found and new ones made', async () => {
-    const response = await save(rows);
+  /** Each button to move a person, by what it sends, and whether it is in sight. */
+  const moveButtons = (body: string) =>
+    Object.fromEntries(
+      tags(body, 'button')
+        .filter((tag) => /^(up|down):/.test(attribute(tag, 'value') ?? ''))
+        .map((tag): [string, boolean] => [attribute(tag, 'value') ?? '', !/\shidden\b/.test(tag)]),
+    );
 
-    expect(response.headers.get('Location')).toBe(`/admin/series/${id}?saved=credits#credits`);
+  it('offer no way up from the first, nor down from the last, and say little', async () => {
+    await saveRows(rows.slice(0, 2));
+
+    const body = await editor();
+
+    expect(moveButtons(body)).toEqual({
+      'up:0': false,
+      'down:0': true,
+      'up:1': true,
+      'down:1': false,
+    });
+    expect(textOf(body)).toContain('Write each name and tick what they did.');
+    expect(textOf(body)).not.toContain('is the same person');
+  });
+
+  it('are saved by name, known people found and new ones made', async () => {
+    const response = await saveRows(rows);
+
+    expect(response.headers.get('Location')).toBe(`/admin/series/${id}?saved=series`);
     expect(await credits()).toEqual([
       'model:Ada Invented',
       'makeup:Bo Invented',
@@ -514,18 +609,6 @@ describe('credits', () => {
     );
   };
 
-  /** What the credits form of a page sends when it is saved untouched. */
-  const fieldsOfForm = (body: string) => {
-    const form = /<form[^>]*data-credits[^>]*>([\s\S]*?)<\/form>/.exec(body)?.[1] ?? '';
-    const fields: Record<string, string[]> = {};
-    for (const tag of tags(form, 'input')) {
-      const name = attribute(tag, 'name') ?? '';
-      if (attribute(tag, 'type') === 'checkbox' && !/ checked/.test(tag)) continue;
-      (fields[name] ??= []).push(attribute(tag, 'value') ?? '');
-    }
-    return { ...fields, action: 'save' };
-  };
-
   it('are not changed by saving the form as it loads, whatever order they were in', async () => {
     const people = [1];
     for (const name of ['Bea Invented', 'Cy Invented', 'Dee Invented']) {
@@ -547,7 +630,7 @@ describe('credits', () => {
       valueOf(await all().setCredits(id, credits));
       const before = await byRole();
 
-      const response = await submit(`/admin/series/${id}/credits`, fieldsOfForm(await editor()));
+      const response = await save(id);
 
       expect(response.status, JSON.stringify(credits)).toBe(303);
       expect(await byRole(), JSON.stringify(credits)).toEqual(before);
@@ -555,17 +638,33 @@ describe('credits', () => {
   });
 
   it.each([
-    ['up:1', ['makeup', 'hair', 'model']],
-    ['down:0', ['makeup', 'hair', 'model']],
-    ['remove:0', ['makeup', 'hair']],
-  ])('move and go as asked: %s', async (action, roles) => {
-    await save(rows, action);
+    ['up:1', ['Bo Invented', 'ada invented', ''], ['makeup', 'hair', 'model']],
+    ['down:0', ['Bo Invented', 'ada invented', ''], ['makeup', 'hair', 'model']],
+    ['remove:0', ['Bo Invented', ''], ['makeup', 'hair']],
+  ])('move and go on the page as asked, saved only by Save: %s', async (action, names_, roles) => {
+    const response = await saveRows(rows, action);
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(names(body)).toEqual(names_);
+    expect(await credits()).toEqual([]);
+    expect(textOf(body)).toContain('Not saved yet.');
+
+    await send(id, fieldsOfEditor(body));
 
     expect((await stored(id)).credits.map(({ role }) => role)).toEqual(roles);
   });
 
+  it('can all be taken out', async () => {
+    await saveRows([['model', 'Ada Invented']]);
+
+    await saveRows([['', '']]);
+
+    expect(await credits()).toEqual([]);
+  });
+
   it('are offered with the names known, and one empty row to add to', async () => {
-    await save(rows);
+    await saveRows(rows);
     const body = await editor();
 
     expect(body).toContain('<datalist id="people">');
@@ -595,9 +694,9 @@ describe('credits', () => {
     [[['chef', 'Bo']], 'Tick at least one role'],
     [[['', 'Bo']], 'Tick at least one role'],
   ] as [Row[], string][])('are refused as a whole for %o', async (bad, message) => {
-    await save([['retouch', 'Ada Invented']]);
+    await saveRows([['retouch', 'Ada Invented']]);
 
-    const response = await save([['hair styling', 'Cy Invented'], ...bad]);
+    const response = await saveRows([['hair styling', 'Cy Invented'], ...bad]);
     const body = await response.text();
 
     expect(response.status).toBe(422);
@@ -610,7 +709,7 @@ describe('credits', () => {
 
   it('says what is missing beside the row that lacks it', async () => {
     const body = await (
-      await save([
+      await saveRows([
         ['model', 'Bo'],
         ['', 'Cy'],
       ])
@@ -622,23 +721,24 @@ describe('credits', () => {
   });
 
   it('refuses the form of a page opened before this one, and keeps what is stored', async () => {
-    await save([['retouch', 'Ada Invented']]);
+    await saveRows([['retouch', 'Ada Invented']]);
 
-    // That form sent a role and a name for each row, and nothing else.
+    // That form sent a role and a name for each row, to an address of its own.
     const response = await submit(`/admin/series/${id}/credits`, {
       role: ['model', 'makeup'],
       name: ['Ada Invented', ''],
       action: 'save',
     });
 
-    expect(response.status).toBe(422);
+    expect(response.status).toBe(409);
     expect(await credits()).toEqual(['retouch:Ada Invented']);
   });
 
   it('can be saved twice at once with a new name, which makes one person', async () => {
+    const form = await loaded(id);
     const answers = await Promise.all([
-      save([['model', 'Cy Invented']]),
-      save([['model', 'Cy Invented']]),
+      send(id, form, typedRows([['model', 'Cy Invented']])),
+      send(id, form, typedRows([['model', 'Cy Invented']])),
     ]);
 
     expect(answers.map(({ status }) => status)).toEqual([303, 303]);
@@ -650,18 +750,17 @@ describe('credits', () => {
     ]);
   });
 
-  it('saves what was typed when another person is asked for, and gives a new row', async () => {
-    const response = await save([['model', 'Cy Invented']], 'add');
+  it('keeps what was typed when another person is asked for, and gives a new row', async () => {
+    const response = await saveRows([['model', 'Cy Invented']], 'add');
+    const body = await response.text();
 
-    expect(response.headers.get('Location')).toBe(`/admin/series/${id}?saved=credits#credits`);
-    expect(await credits()).toEqual(['model:Cy Invented']);
-    const body = await editor();
+    expect(await credits()).toEqual([]);
     expect(textOf(body)).toContain('Add a person');
     expect(names(body)).toEqual(['Cy Invented', '']);
   });
 
   it('escape a name', async () => {
-    await save([['model', `Zed ${HOSTILE}`]]);
+    await saveRows([['model', `Zed ${HOSTILE}`]]);
 
     expect(unescaped(await editor())).toBe(false);
   });
@@ -686,120 +785,183 @@ describe('publishing', () => {
 
   beforeEach(async () => {
     id = await add('Lilac');
+    await all().appendToRack(id);
   });
 
   const published = async () => (await stored(id)).published;
+  const editor = () => page(`/admin/series/${id}`);
+  const rack = async () => (await all().listRack()).map(({ slug }) => slug);
+  const homeBox = async () =>
+    tags(await editor(), 'input').find(
+      (tag) => attribute(tag, 'name') === 'home' && attribute(tag, 'value') === '1',
+    );
 
-  it('is refused for a series without photos', async () => {
-    const response = await submit(`/admin/series/${id}/publish`);
+  it('is refused for a series without photos, with all that was typed kept', async () => {
+    const response = await save(id, { title_es: 'Otra', home: '0' }, 'publish');
+    const body = await response.text();
 
     expect(response.status).toBe(422);
-    expect(textOf(await response.text())).toContain('at least one photo');
-    expect(await published()).toBe(false);
+    expect(textOf(body)).toContain('at least one photo');
+    expect(valuesOf(body, 'title_es')).toEqual(['Otra']);
+    expect(await stored(id)).toMatchObject({ published: false, title: { es: 'Lilac' } });
+    expect((await stored(id)).homePosition).toBe(0);
   });
 
-  it('is never blocked by a warning, and can be undone', async () => {
+  it('keeps the box as it was left when it refuses', async () => {
+    const response = await save(id, { home: '0' }, 'publish');
+    const body = await response.text();
+
+    const box = tags(body, 'input').find((tag) => / name="home" value="1"/.test(tag));
+    expect(box).not.toContain('checked');
+  });
+
+  it('saves and publishes in one step, is never blocked by a warning, and is undone', async () => {
     await addPhoto(id, 'one', { alt: { es: '', en: '' } });
-    const body = textOf(await page(`/admin/series/${id}`));
+    const body = textOf(await editor());
     expect(body).toContain('without a description');
     expect(body).toContain('No credits');
 
-    const response = await submit(`/admin/series/${id}/publish`);
-    expect(response.headers.get('Location')).toBe(`/admin/series/${id}?saved=publish#publish`);
-    expect(await published()).toBe(true);
+    const response = await save(id, { title_es: 'Otra' }, 'publish');
+    expect(response.headers.get('Location')).toBe(`/admin/series/${id}?saved=series`);
+    expect(await stored(id)).toMatchObject({ published: true, title: { es: 'Otra' } });
+    expect(textOf(await editor())).toContain('Take it off the site');
 
-    await submit(`/admin/series/${id}/unpublish`);
-    expect(await published()).toBe(false);
+    await save(id, {}, 'unpublish');
+    expect(await stored(id)).toMatchObject({
+      published: false,
+      title: { es: 'Otra' },
+      homePosition: 0,
+    });
+    expect((await stored(id)).photos).toHaveLength(1);
   });
 
-  const rack = async () => (await all().listRack()).map(({ slug }) => slug);
-  const section = async () => {
-    const body = await page(`/admin/series/${id}`);
-    return body.slice(body.indexOf('<section id="publish"'), body.indexOf('<section id="delete"'));
-  };
-  const homeBox = async () =>
-    tags(await section(), 'input').find((tag) => attribute(tag, 'name') === 'home');
+  it('shows the box ticked while the series has a place on the home page', async () => {
+    expect(await homeBox()).toContain('checked');
+    expect(textOf(await editor())).toContain('Show it on the home page');
 
-  it('offers to put it on the home page too, ticked', async () => {
-    await addPhoto(id, 'one');
+    await all().setRack([]);
 
-    expect(await homeBox()).toMatch(/type="checkbox".* checked/);
-    expect(textOf(await section())).toContain('Show it on the home page too');
-    expect(textOf(await section())).not.toContain('Not on the home page');
+    expect(await homeBox()).not.toContain('checked');
+    // And a draft without a place is told so.
+    expect(textOf(await editor())).toContain('Not on the home page.');
   });
 
-  it('places it last on the home page when asked', async () => {
+  it('gives the last place to one that is ticked, and takes it from one that is not', async () => {
+    await all().setRack([]);
     await addPhoto(id, 'one');
     await addPhoto(await add('First', { published: true, homePosition: 0 }), 'two');
     await add('Waiting', { homePosition: 4 });
 
-    await submit(`/admin/series/${id}/publish`, { home: 'on' });
+    await save(id, { home: ['0', '1'] }, 'publish');
 
-    expect(await published()).toBe(true);
-    expect((await all().listAll()).map((one) => [one.slug, one.homePosition])).toEqual([
+    const places = async () => (await all().listAll()).map((one) => [one.slug, one.homePosition]);
+    expect(await places()).toEqual([
       ['lilac', 5],
       ['first', 0],
       ['waiting', 4],
     ]);
     expect(await rack()).toEqual(['first', 'lilac']);
+
+    await save(id, { home: '0' });
+
+    expect(await places()).toEqual([
+      ['lilac', null],
+      ['first', 0],
+      ['waiting', 4],
+    ]);
   });
 
   it('leaves it off the home page when the box is cleared', async () => {
     await addPhoto(id, 'one');
 
-    await submit(`/admin/series/${id}/publish`);
+    await save(id, { home: '0' }, 'publish');
 
+    expect(await published()).toBe(true);
     expect(await rack()).toEqual([]);
-    expect(await homeBox()).toBeUndefined();
-    expect(textOf(await section())).toContain('Not on the home page');
+    expect(textOf(await editor())).toContain('Not on the home page');
   });
 
-  it('says instead that it is there already, and keeps its place through it all', async () => {
+  it('keeps its place through publishing again and unpublishing', async () => {
     const other = await add('First', { published: true, homePosition: 1 });
-    await all().update(id, series('Lilac', { homePosition: 0 }));
     await addPhoto(id, 'one');
     await addPhoto(other, 'two');
 
-    expect(await homeBox()).toBeUndefined();
-    expect(textOf(await section())).toContain('It is on the home page');
-
-    const again = await submit(`/admin/series/${id}/publish`, { home: 'on' });
-    expect(again.status).toBe(303);
+    await save(id, {}, 'publish');
+    await save(id, {}, 'publish');
     expect(await rack()).toEqual(['lilac', 'first']);
-    await submit(`/admin/series/${id}/unpublish`);
+    await save(id, {}, 'unpublish');
     expect((await stored(id)).homePosition).toBe(0);
   });
 
-  it('keeps the box as it was left when it refuses', async () => {
-    const response = await submit(`/admin/series/${id}/publish`);
-    const body = await response.text();
-
-    const box = tags(body, 'input').find((tag) => attribute(tag, 'name') === 'home');
-    expect(box).not.toContain('checked');
-  });
-
-  it('warns first that the colours are those of a new series, with the ways to change', async () => {
-    await all().update(id, series('Lilac', NEUTRAL));
+  it('warns that the colours are those of a new series, and leads to Look', async () => {
+    await changeSeries(id, series('Lilac', NEUTRAL));
     await addPhoto(id, 'one');
 
-    const body = await section();
-    const first = body.slice(body.indexOf('<li>'), body.indexOf('</li>'));
-    const [button = ''] = tags(first, 'button');
+    const body = await editor();
+    const warning = tags(body, 'a').find((tag) => attribute(tag, 'data-tab-link') === 'look');
 
-    expect(textOf(first)).toContain('still white');
-    expect(textOf(first)).toContain('Use the colours of my photo');
-    // It needs the script, which shows it.
-    expect(button).toContain('hidden');
-    expect(attribute(button, 'data-take-colours')).toBe(`/admin/series/${id}/look/colours`);
-    expect(tags(first, 'a').map((tag) => attribute(tag, 'href'))).toEqual(['#look']);
+    expect(attribute(warning ?? '', 'href')).toBe('#look');
+    expect(textOf(body)).toContain('still white');
   });
 
-  it('links to the previews', async () => {
-    const links = tags(await page(`/admin/series/${id}`), 'a').map((tag) => attribute(tag, 'href'));
+  it('folds a long list of what is missing into one line', async () => {
+    await changeSeries(id, series('Lilac', NEUTRAL));
+    await all().setRack([]);
+    await addPhoto(id, 'one', { alt: { es: '', en: '' } });
+
+    const body = await editor();
+
+    expect(body).toMatch(/<details class="missing"/);
+    expect(textOf(body)).toContain('4 things to look at');
+  });
+
+  it('links to the saved previews', async () => {
+    await addPhoto(id, 'one');
+
+    const links = tags(await editor(), 'a').map((tag) => attribute(tag, 'href'));
 
     for (const path of ['home/lilac', 'series/lilac', 'en/home/lilac', 'en/series/lilac']) {
       expect(links).toContain(`/admin/preview/${path}`);
     }
+  });
+
+  it('has no saved pages to link and no place among the papers before the first photo', async () => {
+    const body = await editor();
+
+    expect(tags(body, 'a').map((tag) => attribute(tag, 'href'))).not.toContain(
+      '/admin/preview/home/lilac',
+    );
+    expect(textOf(body)).not.toContain('papers of the home page');
+    expect(textOf(body)).toContain('The preview shows once there is a photo.');
+  });
+
+  it('says that it is taking it off that deletes nothing, with deleting just below', async () => {
+    await changeSeries(id, { published: true });
+
+    expect(textOf(await editor())).toContain('Taking it off deletes nothing.');
+  });
+});
+
+describe('a save the database does not take', () => {
+  it('writes nothing, keeps what was typed, says so in words and logs why', async () => {
+    const id = await add('Lilac');
+    await env.DB.exec(
+      "CREATE TRIGGER broken BEFORE UPDATE ON series BEGIN SELECT RAISE(ABORT, 'disk is full'); END",
+    );
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const response = await save(id, { title_es: 'Escrito a mano' });
+    const body = await response.text();
+
+    expect(response.status).toBe(500);
+    expect(valuesOf(body, 'title_es')).toEqual(['Escrito a mano']);
+    expect(textOf(body)).toContain('Not saved');
+    expect(textOf(body)).toContain('press Save again');
+    expect(body).toContain('data-unsaved');
+    expect(String(log.mock.calls[0]?.[0])).toContain('disk is full');
+    expect((await stored(id)).title.es).toBe('Lilac');
+    await env.DB.exec('DROP TRIGGER broken');
+    log.mockRestore();
   });
 });
 

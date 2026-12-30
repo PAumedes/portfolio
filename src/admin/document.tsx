@@ -9,8 +9,18 @@ const SECTIONS = [
   ['/admin/texts', WORDS.texts],
 ] as const;
 
+export interface PageOptions {
+  /** Without the navigation of the admin, for a page with a bar of its own. */
+  readonly bare?: boolean;
+}
+
 /** A whole page of the admin around `body`. */
-export function adminDocument(view: AdminView, title: string, body: { toString(): string }) {
+export function adminDocument(
+  view: AdminView,
+  title: string,
+  body: { toString(): string },
+  { bare }: PageOptions = {},
+) {
   const { path, assets, nonce, theme } = view;
   // The body is rendered first: doing so collects the rules of the style element.
   const content = raw(String(body));
@@ -34,17 +44,19 @@ export function adminDocument(view: AdminView, title: string, body: { toString()
           <link rel="icon" href={assets.favicon} type="image/svg+xml" />
         </head>
         <body>
-          <header class="top">
-            <nav aria-label={WORDS.navigation}>
-              {SECTIONS.map(([address, name]) => (
-                <a href={address} aria-current={path === address ? 'page' : undefined}>
-                  {name}
-                </a>
-              ))}
-              <a href="/">{WORDS.viewSite}</a>
-              <a href="/cdn-cgi/access/logout">{WORDS.logOut}</a>
-            </nav>
-          </header>
+          {!bare && (
+            <header class="top">
+              <nav aria-label={WORDS.navigation}>
+                {SECTIONS.map(([address, name]) => (
+                  <a href={address} aria-current={path === address ? 'page' : undefined}>
+                    {name}
+                  </a>
+                ))}
+                <a href="/">{WORDS.viewSite}</a>
+                <a href="/cdn-cgi/access/logout">{WORDS.logOut}</a>
+              </nav>
+            </header>
+          )}
           {content}
         </body>
       </html>

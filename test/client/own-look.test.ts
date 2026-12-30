@@ -21,9 +21,9 @@ function server(answer: () => Response | Promise<Response>) {
 
 describe('the look read from a photo', () => {
   it('is sent to be saved, and returned with the layout it was given', async () => {
-    const { asked, send } = server(() => Response.json({ layout: 'pair' }));
+    const { asked, send } = server(() => Response.json({ layout: 'pair', mark: 'taken' }));
 
-    const taken = await takeLook({ read: night, send, address: ADDRESS });
+    const taken = await takeLook({ read: night, send, address: ADDRESS, mark: 'loaded' });
 
     expect(asked).toEqual([
       {
@@ -33,6 +33,7 @@ describe('the look read from a photo', () => {
           colour0: '#02080a',
           position0: '0',
           ink: '#ffffff',
+          mark: 'loaded',
         },
       },
     ]);
@@ -40,6 +41,7 @@ describe('the look read from a photo', () => {
       paper: { direction: 'vertical', stops: [{ colour: '#02080a', position: 0 }] },
       ink: '#ffffff',
       layout: 'pair',
+      mark: 'taken',
     });
   });
 
@@ -59,7 +61,7 @@ describe('the look read from a photo', () => {
       return photo;
     };
 
-    await takeLook({ read: busy, send, address: ADDRESS });
+    await takeLook({ read: busy, send, address: ADDRESS, mark: 'loaded' });
 
     expect(asked[0]?.body.busy).toBe('1');
   });
@@ -71,9 +73,14 @@ describe('the look read from a photo', () => {
       layout: 'framed',
       feather: 3,
     };
-    const { send } = server(() => Response.json({ error: 'No', look: stored }, { status: 409 }));
+    const { send } = server(() =>
+      Response.json({ error: 'No', look: stored, mark: 'chosen' }, { status: 409 }),
+    );
 
-    expect(await takeLook({ read: night, send, address: ADDRESS })).toEqual({ chosen: stored });
+    expect(await takeLook({ read: night, send, address: ADDRESS, mark: 'loaded' })).toEqual({
+      chosen: stored,
+      mark: 'chosen',
+    });
   });
 
   it.each([
@@ -83,14 +90,14 @@ describe('the look read from a photo', () => {
   ])('is nothing when it is %s', async (_what, answer) => {
     const { send } = server(answer);
 
-    expect(await takeLook({ read: night, send, address: ADDRESS })).toBeNull();
+    expect(await takeLook({ read: night, send, address: ADDRESS, mark: 'loaded' })).toBeNull();
   });
 
   it('is nothing, and nothing is sent, when the photo cannot be read', async () => {
     const { asked, send } = server(() => Response.json({ layout: 'pair' }));
     const broken = () => Promise.reject(new Error('No photo'));
 
-    expect(await takeLook({ read: broken, send, address: ADDRESS })).toBeNull();
+    expect(await takeLook({ read: broken, send, address: ADDRESS, mark: 'loaded' })).toBeNull();
     expect(asked).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 /** The admin as the owner uses it, on a phone and a desktop, with no script of its own. */
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { framesLoaded, newSeries, picture, upload } from './admin-pages';
+import { framesLoaded, newSeries, openPart, picture, upload } from './admin-pages';
 import { ADMIN, UNSIGNED } from './admin-server';
 import { expect, PHONE, test } from './fixtures';
 
@@ -10,7 +10,10 @@ test.use({ baseURL: ADMIN });
 const DESKTOP = { width: 1440, height: 900 };
 
 /** A photo on the contact sheet of the editor. */
-const onSheet = (page: Page, number: number) => page.locator('#sheet li a').nth(number - 1);
+const onSheet = (page: Page, number: number) => page.locator('#sheet li').nth(number - 1);
+const toItsPage = (page: Page, number: number) => onSheet(page, number).locator('a.edit');
+const saved = (page: Page) => page.locator('.topbar').getByRole('status');
+const save = (page: Page) => page.getByRole('button', { name: 'Save', exact: true });
 
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -43,7 +46,7 @@ for (const [device, viewport] of [
       await page.reload();
 
       expect(await loaded(page, '#photos img')).toBe(2);
-      await onSheet(page, 1).click();
+      await toItsPage(page, 1).click();
       await page.getByLabel('Description in Spanish').fill('Un bloque sobre rosa');
       await page.getByLabel('Description in English').fill('A block on pink');
       await page.getByLabel('Opens the series').selectOption('First');
@@ -52,23 +55,22 @@ for (const [device, viewport] of [
       await page.getByRole('link', { name: 'Next photo' }).click();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Photo 2 of 2');
       await page.getByRole('link', { name: `All photos of ${title}` }).click();
-      await expect(onSheet(page, 1)).toContainText('Home 1');
+      await expect(onSheet(page, 1)).toContainText('Opens');
       await expect(onSheet(page, 2)).toContainText('No description');
 
+      // All of it is one form, saved at once.
       const look = page.locator('#look');
-      await look.getByRole('radio', { name: /^Single/ }).check();
+      await look.getByRole('radio', { name: /^One on paper/ }).check();
+      await look.getByText('Choose my own colours').click();
       await look.getByLabel('Colour 1', { exact: true }).fill('#f4d9e8');
-      await look.getByLabel('Ink').fill('#5b1238');
+      await look.getByLabel('Ink (the colour').fill('#5b1238');
       await look.getByLabel('Feather').fill('12');
-      await look.getByRole('button', { name: 'Save look' }).click();
-      await expect(look.getByRole('status')).toHaveText('Saved');
-      await expect(look).toContainText('Easy to read');
-
       const credits = page.locator('#credits');
       await credits.getByLabel('Name of person 1').fill(`Model of ${device}`);
       await credits.getByRole('group', { name: 'Roles of person 1' }).getByLabel('Model').check();
-      await credits.getByRole('button', { name: 'Save credits' }).last().click();
-      await expect(credits.getByRole('status')).toHaveText('Saved');
+      await save(page).click();
+      await expect(saved(page)).toHaveText('Saved');
+      await expect(look.locator('[data-contrast]')).toBeHidden();
 
       // Not on the site yet, and on show in the preview.
       expect((await page.request.get(`/series/${slug}`)).status()).toBe(404);
@@ -78,9 +80,9 @@ for (const [device, viewport] of [
       await page.getByRole('link', { name: 'Back to the editor' }).click();
 
       await page.getByRole('button', { name: 'Publish', exact: true }).click();
-      await expect(page.locator('#publish').getByRole('status')).toHaveText('Saved');
+      await expect(saved(page)).toHaveText('Saved');
 
-      // The box beside Publish, ticked from the start, put it on the home page.
+      // Ticked from the start, it is on the home page.
       await page.goto('/en/');
       await expect(page.locator(`[data-scene="${slug}"]`)).toHaveCount(1);
 
@@ -90,15 +92,23 @@ for (const [device, viewport] of [
       expect(await loaded(page, 'main img')).toBe(2);
     });
 
-    test('a save that is refused keeps what was typed, beside why', async ({ page, problems }) => {
+    test('a save that is refused keeps what was typed, and leads to it', async ({
+      page,
+      problems,
+    }) => {
       await newSeries(page, `Refused on ${device}`);
       const details = page.locator('#details');
+      await details.getByText('Address of the page').click();
       await details.getByLabel('Address').fill('Not an address');
-      await details.getByRole('button', { name: 'Save details' }).click();
+      await save(page).click();
 
+      const why = page.getByRole('alert');
+      await expect(why).toContainText('Nothing was saved');
+      await expect(why).toBeInViewport();
+      await why.getByRole('link', { name: 'Details' }).click();
       await expect(details.getByLabel('Address')).toHaveValue('Not an address');
       await expect(details).toContainText('small letters');
-      await expect(details.getByLabel('Address')).toBeInViewport();
+      await expect(details.getByRole('heading', { name: 'Details' })).toBeInViewport();
       // The browser reports the 422 itself.
       problems.splice(0);
     });
@@ -126,14 +136,18 @@ test.describe('by keyboard alone', () => {
       await expect(target).toHaveCSS('outline-style', 'solid');
     };
 
-    await tabTo(onSheet(page, 2));
+    await tabTo(onSheet(page, 2).getByRole('button', { name: 'Move earlier' }));
+    await page.keyboard.press('Enter');
+    await expect(saved(page)).toHaveText('Not saved yet.');
+    expect(await widths()).toEqual(['900', '600']);
+    await tabTo(save(page));
+    await page.keyboard.press('Enter');
+    await expect(saved(page)).toHaveText('Saved');
+    expect(await widths()).toEqual(['900', '600']);
+
+    await tabTo(toItsPage(page, 1));
     await page.keyboard.press('Enter');
     await page.waitForURL(/\/admin\/photos\/\d+$/);
-    await tabTo(page.getByRole('button', { name: 'Move earlier' }));
-    await page.keyboard.press('Enter');
-    await page.waitForURL(/saved=photo/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Photo 1 of 2');
-
     const across = page.getByLabel('Across');
     await tabTo(across);
     for (let press = 0; press < 3; press++) await page.keyboard.press('ArrowRight');
@@ -164,7 +178,7 @@ test('the buttons of a strip stand at the end of its row on a desktop', async ({
 });
 
 test.describe('the contact sheet', () => {
-  test('holds twenty photos in two screens of a phone, whole and in columns', async ({ page }) => {
+  test('holds twenty photos in two screens of a phone, in columns', async ({ page }) => {
     await page.setViewportSize(PHONE);
     const id = await newSeries(page, 'Twenty');
     const [upright, across] = [
@@ -179,8 +193,8 @@ test.describe('the contact sheet', () => {
 
     for (const [width, columns] of [
       [390, 3],
-      [320, 2],
-      [1440, 5],
+      [320, 3],
+      [1440, 3],
     ] as const) {
       await page.setViewportSize({ width, height: PHONE.height });
       const boxes = await page.locator('#sheet .thumb').evaluateAll((all) =>
@@ -196,22 +210,28 @@ test.describe('the contact sheet', () => {
     const sheet = await page.locator('#sheet').boundingBox();
     expect(sheet?.height).toBeLessThanOrEqual(2 * PHONE.height);
     // The number of a photo stands under its middle, and a field is no wider than is read.
-    await expect(page.locator('#sheet a').first()).toHaveCSS('text-align', 'center');
+    await expect(page.locator('#sheet li').first()).toHaveCSS('text-align', 'center');
     await page.setViewportSize({ width: 1440, height: 900 });
-    const field = await page.locator('#details').getByLabel('Address').boundingBox();
+    await openPart(page, 'Details');
+    const field = await page.locator('#details').getByLabel('Title', { exact: true }).boundingBox();
     expect(field?.width).toBeLessThanOrEqual(640);
     await page.setViewportSize(PHONE);
-    // Whole photos, never cropped to fill their place.
-    await expect(page.locator('#sheet img').first()).toHaveCSS('object-fit', 'contain');
+    // Each fills its place, so that all are as tall.
+    await expect(page.locator('#sheet img').first()).toHaveCSS('object-fit', 'cover');
   });
 });
 
-test('the menu of a series stays at the top of a desktop', async ({ page }) => {
-  await page.goto('/admin/series/1');
-  await page.locator('#publish').scrollIntoViewIfNeeded();
-  const box = await page.getByRole('navigation', { name: 'Sections of this series' }).boundingBox();
+test('the bar of a series stays in sight, over the parts that scroll', async ({ page }) => {
+  for (const size of [DESKTOP, PHONE]) {
+    await page.setViewportSize(size);
+    await page.goto('/admin/series/1');
+    await openPart(page, 'Details');
+    await page.locator('#details').getByRole('link', { name: 'Delete this series' }).focus();
 
-  expect(box?.y).toBe(0);
+    const box = await page.locator('.topbar').boundingBox();
+    expect(box?.y, `${size.width} px`).toBe(0);
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeInViewport();
+  }
 });
 
 /** Every page of the admin, on the sample's series and one of its people. */

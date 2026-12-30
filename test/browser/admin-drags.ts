@@ -16,7 +16,8 @@ export const ids = (page: Page) =>
     .evaluateAll((items) => items.map((item) => item.getAttribute('data-item') ?? ''));
 
 export async function drag(page: Page, from: number, to: number): Promise<void> {
-  const items = page.locator('[data-reorder] > li a');
+  // A photo of the editor is taken hold of by itself, and not by the link to its page.
+  const items = page.locator('[data-reorder] > li :is([data-handle], a:not(.edit))');
   const [start, end] = [await centre(items.nth(from)), await centre(items.nth(to))];
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();

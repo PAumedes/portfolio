@@ -1,55 +1,45 @@
 import { rowsOfCredits, type CreditRow } from '../../../domain/credit-rows';
 import { ROLES } from '../../../domain/credits';
+import { typedRows } from '../../../domain/draft';
 import { Problem, TextField, type Form } from '../../fields';
-import { Saved } from '../../respond';
 import { WORDS } from '../../words';
-import { formOfSection, type SectionProps } from './editor';
+import type { SectionProps } from './editor';
 
 /** The empty row below the credits, to add to them. */
-const BLANK_ROWS = 1;
+const BLANK: CreditRow = { name: '', roles: [] };
 
-export function CreditsSection({ state }: SectionProps) {
-  const { series, names } = state;
+export function CreditsSection({ state, form }: SectionProps) {
+  const { series, names, typed } = state;
   const words = WORDS.credits;
-  const form = formOfSection(state, 'credits');
-  const typed = state.refused?.section === 'credits' ? state.refused.refused.values : null;
-  const stored = rowsOfCredits(series.credits);
-  const rows = typed ? typed.getAll('name').length : stored.length + BLANK_ROWS;
+  const kept = typed ? typedRows(typed.values) : [...rowsOfCredits(series.credits), BLANK];
+  // Never none: the script makes each new row from one.
+  const rows = kept.length > 0 ? kept : [BLANK];
   return (
-    <section id="credits" aria-labelledby="credits-heading">
+    <section id="credits" data-panel="credits" data-credits aria-labelledby="credits-heading">
       <h2 id="credits-heading">{WORDS.editor.credits}</h2>
-      <Saved when={state.saved === 'credits'} />
-      <p class="hint">{WORDS.credits.hint}</p>
-      <form method="post" action={`/admin/series/${series.id}/credits#credits`} data-credits>
-        {/* The first button of a form is the one that Enter presses: this one only saves. */}
-        <button class="visually-hidden" name="action" value="save" tabindex={-1} aria-hidden="true">
-          {WORDS.editor.saveCredits}
+      <input type="hidden" name="credits" value="1" />
+      <p class="hint">{words.hint}</p>
+      <ol class="rows">
+        {rows.map((credit, row) => (
+          <Row
+            form={form}
+            row={row}
+            credit={credit}
+            below={rows.slice(row + 1).some(({ name }) => name !== '')}
+          />
+        ))}
+      </ol>
+      <datalist id="people">
+        {names.map((name) => (
+          <option value={name}></option>
+        ))}
+      </datalist>
+      {/* Without the script the page comes back with another row, and nothing saved. */}
+      <p>
+        <button name="action" value="add" formaction="#credits" data-add-person>
+          {words.add}
         </button>
-        <ol class="rows">
-          {Array.from({ length: rows }, (_, row) => (
-            <Row
-              form={form}
-              row={row}
-              credit={stored[row]}
-              ticked={typed ? typed.getAll(`roles-${row}`) : (stored[row]?.roles ?? [])}
-            />
-          ))}
-        </ol>
-        <datalist id="people">
-          {names.map((name) => (
-            <option value={name}></option>
-          ))}
-        </datalist>
-        {/* Without the script this saves too, and the page comes back with an empty row. */}
-        <p>
-          <button name="action" value="add" data-add-person>
-            {words.add}
-          </button>
-        </p>
-        <button class="primary" name="action" value="save">
-          {WORDS.editor.saveCredits}
-        </button>
-      </form>
+      </p>
     </section>
   );
 }
@@ -64,20 +54,23 @@ function InRow({ label, row }: { label: string; row: number }) {
   );
 }
 
-function Row(props: {
-  form: Form;
-  row: number;
-  credit: CreditRow | undefined;
-  ticked: readonly string[];
-}) {
-  const { form, row, credit, ticked } = props;
+interface RowProps {
+  readonly form: Form;
+  readonly row: number;
+  readonly credit: CreditRow;
+  /** Whether somebody is credited further down. */
+  readonly below: boolean;
+}
+
+function Row({ form, row, credit, below }: RowProps) {
   const words = WORDS.credits;
   // Each row is a form of its own to the fields, for ids and errors that do not repeat.
   const fields = form.row(row);
+  // Nowhere to go up from the first, nor down where nobody is below.
   const actions = [
-    ['up', WORDS.moveUp],
-    ['down', WORDS.moveDown],
-    ['remove', words.remove],
+    ['up', WORDS.moveUp, row === 0],
+    ['down', WORDS.moveDown, !below],
+    ['remove', words.remove, false],
   ] as const;
   return (
     <li data-row>
@@ -86,7 +79,7 @@ function Row(props: {
         form={fields}
         name="name"
         label={<InRow label={words.name} row={row} />}
-        stored={credit?.name ?? ''}
+        stored={credit.name}
         list="people"
       />
       <fieldset
@@ -103,20 +96,23 @@ function Row(props: {
               id={`${fields.idOf('roles')}-${role}`}
               name={`roles-${row}`}
               value={role}
-              checked={ticked.includes(role)}
+              checked={credit.roles.includes(role)}
             />
             <span>{WORDS.roles[role]}</span>
           </label>
         ))}
       </fieldset>
       <Problem form={fields} name="credit" />
-      {credit && (
+      {credit.name !== '' && (
         <span class="moves">
-          {actions.map(([action, label]) => (
+          {actions.map(([action, label, nowhere]) => (
             <button
               name="action"
               value={`${action}:${row}`}
+              formaction="#credits"
               aria-label={WORDS.ofThing(label, words.rowThing(row + 1))}
+              data-credit-move={action}
+              hidden={nowhere}
             >
               {label}
             </button>

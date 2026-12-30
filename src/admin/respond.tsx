@@ -1,6 +1,6 @@
 /** The answers to a request: a page, a move to where a save shows, or a refusal. */
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
-import { adminDocument } from './document';
+import { adminDocument, type PageOptions } from './document';
 import { WORDS } from './words';
 import { viewOf, type AdminAssets, type AdminContext, type AdminView } from './view';
 
@@ -11,9 +11,10 @@ export function show(
   title: string,
   body: (view: AdminView) => { toString(): string },
   status: ContentfulStatusCode = 200,
+  options: PageOptions = {},
 ) {
   const view = viewOf(c, assets);
-  return c.html(adminDocument(view, title, body(view)), status);
+  return c.html(adminDocument(view, title, body(view), options), status);
 }
 
 /** After a change: a GET of the page, so reloading it sends nothing again. */

@@ -1,16 +1,18 @@
 import { openingPhotos } from '../../../domain/opening';
 import { isUntouchedLook } from '../../../domain/own-look';
-import { LAYOUTS, MAXIMUM_FEATHER, type Layout } from '../../../domain/series';
+import { MAXIMUM_FEATHER, type Layout } from '../../../domain/series';
 import { ColourField, NumberField, Problem } from '../../fields';
-import { Contrast, smallestOf, Suggest } from '../../look-helpers';
+import { HardToRead, Ratio, smallestOf, Suggest } from '../../look-helpers';
 import { PaperFields } from '../../paper-fields';
-import { Saved } from '../../respond';
 import { WORDS } from '../../words';
-import { formOfSection, type SectionProps } from './editor';
+import type { SectionProps } from './editor';
+import { partOfField } from './warnings';
 
-export function LookSection({ state }: SectionProps) {
-  const { series } = state;
-  const form = formOfSection(state, 'look');
+/** In the order they are offered. */
+const LAYOUTS_SHOWN: readonly Layout[] = ['cover', 'pair', 'single', 'framed'];
+
+export function LookSection({ view, state, form }: SectionProps) {
+  const { series, drafted, typed } = state;
   const words = WORDS.look;
   const [cover] = openingPhotos(series.layout, series.photos);
   const photos = series.photos.map((photo, place) => ({
@@ -18,10 +20,14 @@ export function LookSection({ state }: SectionProps) {
     number: place + 1,
   }));
   const opening = series.photos.findIndex(({ id }) => id === cover?.id) + 1;
+  // The address alone, or a new password, would not be found folded away.
+  const open = Object.keys(typed?.errors ?? {}).some((field) => partOfField(field) === 'look');
   return (
     <section
       id="look"
+      data-panel="look"
       aria-labelledby="look-heading"
+      data-colours
       // The script gives a series its look from its first photos.
       data-own-look={
         series.photos.length === 0 && isUntouchedLook(series)
@@ -30,29 +36,41 @@ export function LookSection({ state }: SectionProps) {
       }
     >
       <h2 id="look-heading">{WORDS.editor.look}</h2>
-      <Saved when={state.saved === 'look'} />
       <p class="saved" aria-live="polite" data-own-look-said></p>
-      <form method="post" action={`/admin/series/${series.id}/look#look`} data-look>
-        <fieldset class="layouts">
-          <legend>{words.layout}</legend>
-          {LAYOUTS.map((layout) => (
-            <label>
-              <input
-                type="radio"
-                name="layout"
-                value={layout}
-                checked={form.text('layout', series.layout) === layout}
-              />
+      <fieldset class="layouts">
+        <legend>{words.layout}</legend>
+        {LAYOUTS_SHOWN.map((layout) => (
+          <label>
+            <input
+              type="radio"
+              name="layout"
+              value={layout}
+              checked={form.text('layout', series.layout) === layout}
+            />
+            <span class="picture" data-layout-picture={layout}>
               <Drawing layout={layout} />
-              <strong>{words.layouts[layout][0]}</strong>
-              <span>{words.layouts[layout][1]}</span>
-            </label>
-          ))}
-          <Problem form={form} name="layout" />
-        </fieldset>
+            </span>
+            <strong>{words.layouts[layout][0]}</strong>
+            <span class="fits">{words.layouts[layout][1]}</span>
+          </label>
+        ))}
+        <Problem form={form} name="layout" />
+      </fieldset>
+      {/* The script offers the pairs of the opening photos here, the current one among them. */}
+      <fieldset class="pairs" data-pairs>
+        <legend>{words.pairs}</legend>
+        <span class={`pair ${view.theme.look(drafted)}`} data-current-pair>
+          <span aria-hidden="true">{words.specimen}</span>
+          <span class="visually-hidden">{words.current}</span>
+        </span>
+      </fieldset>
+      <HardToRead ink={drafted.ink} paper={drafted.paper} />
+      <details class="own-colours-fold" open={open}>
+        <summary>{words.own}</summary>
         <Suggest id="look-from" photos={photos} chosen={opening} />
         <PaperFields form={form} paper={series.paper} />
         <ColourField form={form} name="ink" label={words.ink} stored={series.ink} />
+        <Ratio ink={drafted.ink} paper={drafted.paper} />
         <div class="feather">
           <NumberField
             form={form}
@@ -63,35 +81,29 @@ export function LookSection({ state }: SectionProps) {
             max={MAXIMUM_FEATHER}
           />
         </div>
-        <Contrast ink={series.ink} paper={series.paper} />
-        <div class="sample" data-sample hidden>
-          <p>{series.title.en}</p>
-          <span data-refresh="sample-photo">{cover && <img src={smallestOf(cover)} alt="" />}</span>
-        </div>
-        <button class="primary">{WORDS.editor.saveLook}</button>
-      </form>
+      </details>
     </section>
   );
 }
 
-/** The photos of each layout on a screen 48 by 32, as blocks. */
+/** The photos of each layout on a screen 48 by 26, as blocks. */
 const BLOCKS: Record<Layout, readonly (readonly [x: number, y: number, w: number, h: number])[]> = {
-  cover: [[0, 0, 48, 32]],
-  single: [[15, 4, 18, 28]],
+  cover: [[0, 0, 48, 26]],
+  single: [[16, 0, 16, 26]],
   pair: [
-    [3, 4, 20, 28],
-    [25, 4, 20, 28],
+    [0, 0, 23.5, 26],
+    [24.5, 0, 23.5, 26],
   ],
   framed: [
-    [15, 8, 15, 24],
-    [32, 8, 16, 24],
+    [16, 4, 15, 22],
+    [32, 4, 16, 22],
   ],
 };
 
 function Drawing({ layout }: { layout: Layout }) {
   return (
-    <svg class="drawing" viewBox="0 0 48 32" width="96" height="64" aria-hidden="true">
-      <rect class="sheet" x="0.5" y="0.5" width="47" height="31" />
+    <svg class="drawing" viewBox="0 0 48 26" width="96" height="52" aria-hidden="true">
+      <rect class="sheet" x="0.5" y="0.5" width="47" height="25" />
       {BLOCKS[layout].map(([x, y, width, height]) => (
         <rect x={x} y={y} width={width} height={height} />
       ))}

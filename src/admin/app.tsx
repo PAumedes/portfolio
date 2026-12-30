@@ -24,7 +24,7 @@ import { WORDS } from './words';
 export interface AdminServices
   extends
     Omit<SeriesServices, 'series' | 'people' | 'store' | 'assets'>,
-    Omit<PhotoServices, 'series' | 'people' | 'store' | 'photos' | 'assets'>,
+    Omit<PhotoServices, 'series' | 'store' | 'photos' | 'assets'>,
     Omit<UploadServices, 'series' | 'photos' | 'store'>,
     Omit<HomeServices, 'series' | 'assets'>,
     Omit<PeopleServices, 'people' | 'assets'>,
@@ -49,7 +49,7 @@ export type Admin = Hono<AdminEnv>;
 
 /** The addresses of what the script sends: the steps of an upload, and a look it read. */
 const SCRIPTED =
-  /^\/admin\/(photos\/[\w-]+\/(sizes\/\d+|discard)|series\/\d+\/(photos(\/[\w-]+)?|look\/(auto|colours)))$/;
+  /^\/admin\/(photos\/[\w-]+\/(sizes\/\d+|discard)|series\/\d+\/(photos(\/[\w-]+)?|look\/auto|order))$/;
 
 export function createAdmin(services: AdminServices): Admin {
   const admin: Admin = new Hono();
@@ -68,7 +68,14 @@ export function createAdmin(services: AdminServices): Admin {
   addPeoplePages(admin, services);
   addTextPages(admin, services);
   addUploads(admin, services);
-  addPreviewPages(admin, services);
+  // The preview is given nothing that writes.
+  addPreviewPages(admin, {
+    series: { listAll: services.series.listAll },
+    people: { list: services.people.list },
+    settings: { read: services.settings.read },
+    assets: services.assets,
+    origin: services.origin,
+  });
   admin.get('/admin/files/*', services.file);
 
   const message = (c: AdminContext, text: string, status: 404 | 500) =>

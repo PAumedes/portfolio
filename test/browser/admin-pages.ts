@@ -71,3 +71,11 @@ export async function framesLoaded(page: Page): Promise<void> {
       .toBe(true);
   }
 }
+
+/** Brings one of the parts of the editor into sight. */
+export async function openPart(
+  page: Page,
+  name: 'Photos' | 'Look' | 'Credits' | 'Details',
+): Promise<void> {
+  await page.getByRole('tab', { name }).click();
+}

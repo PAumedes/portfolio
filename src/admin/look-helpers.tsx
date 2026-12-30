@@ -21,6 +21,29 @@ export function Contrast({ ink, paper }: { ink: Colour; paper: Paper }) {
   );
 }
 
+/** For the look of a series: in sight only when it is hard to read, and without figures. */
+export function HardToRead({ ink, paper }: { ink: Colour; paper: Paper }) {
+  return (
+    <p
+      class="contrast warning"
+      data-contrast
+      data-only-hard
+      hidden={!legibility(ink, paper).warning}
+    >
+      {WORDS.look.hardToRead}
+    </p>
+  );
+}
+
+/** The figure of the contrast, for who chooses colours by hand. */
+export function Ratio({ ink, paper }: { ink: Colour; paper: Paper }) {
+  return (
+    <p class="hint" data-ratio>
+      {WORDS.look.ratio(shownContrast(legibility(ink, paper).worstContrast))}
+    </p>
+  );
+}
+
 /** Where the script offers colours from one of `photos`; hidden without it. */
 export function Suggest(props: {
   id: string;

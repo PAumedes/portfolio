@@ -1,6 +1,6 @@
 /**
- * The colours of a form as they are chosen: what the contrast says, a small sample, and the
- * colours suggested from a photo. The rules are those of the server, from domain/.
+ * The colours of a form as they are chosen: what the contrast says, and the colours suggested
+ * from a photo. The rules are those of the server, from domain/.
  */
 import { WORDS } from '../../admin/words';
 import { parseColour, type Colour } from '../../domain/colour';
@@ -18,9 +18,11 @@ export function liveLooks(): void {
 
 function liveLook(form: HTMLFormElement, fieldset: Element): void {
   // The fields of a photo hold its own colours in a part of the form.
-  const part = fieldset.parentElement ?? form;
+  // In the editor, all of the look: its warning stands outside what folds the colours away.
+  const part = fieldset.closest('[data-colours]') ?? fieldset.parentElement ?? form;
   const contrast = part.querySelector('[data-contrast]');
-  const sample = part.querySelector<HTMLElement>('[data-sample]');
+
+  const ratio = part.querySelector('[data-ratio]');
 
   const show = () => {
     const values = fieldsOf(form);
@@ -30,35 +32,30 @@ function liveLook(form: HTMLFormElement, fieldset: Element): void {
     // Nothing to suggest from until there is a photo.
     if (suggest) suggest.hidden = !suggest.querySelector('option');
     if (contrast) sayContrast(contrast, ink.value, paper.value);
-    if (sample) paint(sample, ink.value, paper.value, values);
+    if (ratio) {
+      const { worstContrast } = legibility(ink.value, paper.value);
+      ratio.textContent = WORDS.look.ratio(shownContrast(worstContrast));
+    }
   };
   form.addEventListener('input', show);
   form.addEventListener('change', show);
   const suggest = part.querySelector<HTMLElement>('[data-suggest]');
   if (suggest) offerSuggestions(suggest, form, fieldset);
-  if (sample) sample.hidden = false;
   show();
 }
 
 function sayContrast(line: Element, ink: Colour, paper: Paper): void {
   const { worstContrast, warning } = legibility(ink, paper);
+  // The look of a series says it only when it is hard to read, in words alone.
+  if (line instanceof HTMLElement && 'onlyHard' in line.dataset) {
+    line.hidden = !warning;
+    return;
+  }
   const words = warning ? WORDS.look.illegible : WORDS.look.legible;
   const text = words(shownContrast(worstContrast));
   // Said again only when it changes, so that a screen reader is not told it at every step.
   if (line.textContent !== text) line.textContent = text;
   line.classList.toggle('warning', warning);
-}
-
-function paint(sample: HTMLElement, ink: Colour, paper: Paper, values: URLSearchParams): void {
-  sample.style.background = paperToCss(paper);
-  sample.style.color = ink;
-  const photo = sample.querySelector('img');
-  if (!photo) return;
-  const feather = Number(values.get('feather'));
-  const fades = values.get('layout') === 'single' && feather > 0;
-  photo.style.maskImage = fades
-    ? `linear-gradient(90deg, transparent, #000 ${feather}%, #000 ${100 - feather}%, transparent)`
-    : '';
 }
 
 function offerSuggestions(suggest: HTMLElement, form: HTMLFormElement, fieldset: Element): void {
@@ -82,16 +79,18 @@ function offerSuggestions(suggest: HTMLElement, form: HTMLFormElement, fieldset:
   });
 }
 
-export async function pixelsOf(url: string): Promise<ImageData> {
+/** The pixels of a photo, made smaller first where `most` says how wide they need to be. */
+export async function pixelsOf(url: string, most = Infinity): Promise<ImageData> {
   const photo = new Image();
   photo.src = url;
   await photo.decode();
   const canvas = document.createElement('canvas');
-  canvas.width = photo.naturalWidth;
-  canvas.height = photo.naturalHeight;
+  const scale = Math.min(1, most / photo.naturalWidth);
+  canvas.width = Math.round(photo.naturalWidth * scale);
+  canvas.height = Math.round(photo.naturalHeight * scale);
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) throw new Error('No canvas');
-  context.drawImage(photo, 0, 0);
+  context.drawImage(photo, 0, 0, canvas.width, canvas.height);
   return context.getImageData(0, 0, canvas.width, canvas.height);
 }
 

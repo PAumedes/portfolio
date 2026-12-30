@@ -1,3 +1,4 @@
+import { changeSeries } from '../support/change-series';
 import { env, exports } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { peopleRepository } from '../../src/data/people';
@@ -63,11 +64,9 @@ describe('GET /share/<series>.jpg', () => {
   it('makes another for a new colour, whatever the address asks', async () => {
     const { id, key } = await addSeries('Lilac');
     await (await get('/share/lilac.jpg')).arrayBuffer();
-    valueOf(
-      await seriesRepository(env.DB).update(
-        id,
-        series('Lilac', { published: true, paper: flatPaper(colour('#000000')) }),
-      ),
+    await changeSeries(
+      id,
+      series('Lilac', { published: true, paper: flatPaper(colour('#000000')) }),
     );
 
     await (await get('/share/lilac.jpg?v=old')).arrayBuffer();

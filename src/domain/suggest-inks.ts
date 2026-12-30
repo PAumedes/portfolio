@@ -63,7 +63,7 @@ const speaks = (colour: Rgb) =>
   chroma(colour) >= 0.25 || Math.max(...colour) < 60 || Math.min(...colour) > 200;
 
 /** The colours a paper can take its inks from: the ones that say most first. */
-function voicesOf(pixels: Pixels): Rgb[] {
+export function voicesOf(pixels: Pixels): Rgb[] {
   // Sixteen steps of each channel.
   const found = grouped(
     insideOf(pixels),
@@ -117,7 +117,7 @@ export function inksFor(pixels: Pixels, paper: Paper): Colour[] {
 }
 
 /** The colour, only as much darker or lighter as it takes to be read; null if it never can. */
-function madeReadable(colour: Rgb, readable: (colour: Rgb) => boolean): Rgb | null {
+export function madeReadable(colour: Rgb, readable: (colour: Rgb) => boolean): Rgb | null {
   const [hue, saturation, lightness] = toHsl(colour);
   if (readable(colour)) return colour;
   for (let step = 0.01; step <= 1; step += 0.01) {
@@ -133,7 +133,7 @@ function madeReadable(colour: Rgb, readable: (colour: Rgb) => boolean): Rgb | nu
 }
 
 /** Hue in sixths of a turn; saturation and lightness from 0 to 1. */
-function toHsl([r, g, b]: Rgb): [number, number, number] {
+export function toHsl([r, g, b]: Rgb): [number, number, number] {
   const [red, green, blue] = [r / 255, g / 255, b / 255];
   const max = Math.max(red, green, blue);
   const min = Math.min(red, green, blue);
@@ -147,7 +147,7 @@ function toHsl([r, g, b]: Rgb): [number, number, number] {
   return [hue, saturation, lightness];
 }
 
-function fromHsl(hue: number, saturation: number, lightness: number): Rgb {
+export function fromHsl(hue: number, saturation: number, lightness: number): Rgb {
   const amount = saturation * Math.min(lightness, 1 - lightness);
   const channel = (offset: number) => {
     const place = (offset + hue * 2) % 12;

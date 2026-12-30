@@ -4,6 +4,9 @@ import type { Layout } from './series';
 
 type Shot = Pick<Photo, 'homePosition' | 'width' | 'height'>;
 
+/** How many photos the editor lets each layout open with. */
+export const OPENING_ROOM: Record<Layout, number> = { cover: 1, single: 1, pair: 2, framed: 2 };
+
 export interface Opening<T> {
   readonly layout: Layout;
   readonly photos: readonly T[];
@@ -78,4 +81,14 @@ export function placeInOpening(
     : photos
         .filter((photo) => photo.id !== id && photo.homePosition === place)
         .map((photo) => ({ id: photo.id, homePosition: left }));
+}
+
+/**
+ * The photos a series opens with once one is tapped, in the order they open it: a marked one is
+ * let go of, but never the last; any other joins, and the oldest beyond the room of the layout
+ * are let go of.
+ */
+export function tapOpening<T>(layout: Layout, opening: readonly T[], tapped: T): T[] {
+  if (!opening.includes(tapped)) return [...opening, tapped].slice(-OPENING_ROOM[layout]);
+  return opening.length > 1 ? opening.filter((one) => one !== tapped) : [...opening];
 }
