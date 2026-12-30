@@ -1,6 +1,7 @@
 import type { StoredPhoto, StoredSeries } from '../../data/rows';
 import { localisedPath } from '../../domain/language';
 import { isGraded } from '../../domain/paper';
+import { isLandscape } from '../../domain/photo';
 import { openingOf, uprightPhoto, type Opening } from '../../domain/opening';
 import type { Layout } from '../../domain/series';
 import { Credits } from '../credits';
@@ -117,6 +118,7 @@ function SceneView(props: {
     theme.feather(series.feather),
     isGraded(series.paper) ? 'graded' : '',
     isGraded(uprightLook.paper) ? 'graded-upright' : '',
+    isLandscape(upright) ? 'wide-upright' : '',
   ];
   return (
     <section

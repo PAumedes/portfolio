@@ -575,6 +575,12 @@ img.failed {
     width: min(100cqw, calc(100cqh / 0.78 * var(--ratio)));
     height: min(100cqh, 100cqw / 0.78 / var(--ratio));
   }
+
+  /* A horizontal one kept so would be a strip: it fills the stage, around its focus point. */
+  .scene.wide-upright .photos img {
+    width: 100cqw;
+    height: 100cqh;
+  }
 }
 
 /* A tablet held upright. Its bar has the navigation alone. */
