@@ -286,6 +286,32 @@ test.describe('the photos', () => {
     await expect(page.locator('#sheet li').first()).toHaveAttribute('data-home', '');
   });
 
+  test('are one alone once the layout has room for one, both again on going back', async ({
+    page,
+  }) => {
+    await seriesOf(page, 'Room', THREE);
+    const layout = async (value: string) => {
+      await openPart(page, 'Look');
+      await page.locator(`#look [value="${value}"]`).check();
+      await openPart(page, 'Photos');
+    };
+    await layout('pair');
+    await page.locator('#sheet [data-handle]').nth(2).click();
+    const two = await ticked(page);
+    expect(two.filter(Boolean)).toHaveLength(2);
+
+    await layout('cover');
+    expect((await ticked(page)).filter(Boolean)).toEqual(['Opens']);
+    await layout('pair');
+    expect(await ticked(page)).toEqual(two);
+
+    await layout('cover');
+    await save(page).click();
+    await expect(status(page)).toHaveText('Saved');
+    await layout('pair');
+    expect((await ticked(page)).filter(Boolean)).toEqual(['Opens']);
+  });
+
   test('are moved by keyboard without a request, to be saved', async ({ page }) => {
     await seriesOf(page, 'Keys and script', THREE);
     const before = await ids(page);

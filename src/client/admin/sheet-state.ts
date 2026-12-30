@@ -2,7 +2,7 @@
  * Which photos open the series, as the sheet of the editor shows them: those tapped, or while
  * none was, those the site would pick. The rules are domain/'s; this needs no page.
  */
-import { openingPhotos, tapOpening } from '../../domain/opening';
+import { OPENING_ROOM, openingPhotos, tapOpening } from '../../domain/opening';
 import type { Layout } from '../../domain/series';
 
 export interface SheetPhoto {
@@ -13,15 +13,22 @@ export interface SheetPhoto {
   readonly homePosition: number | null;
 }
 
-/** `photos` in the order of the sheet; `tapped` in the order the series opens with them. */
+/**
+ * `photos` in the order of the sheet; `tapped` in the order the series opens with them; `stored`
+ * the layout the series has. What is stored shows as it is, and a choice made since is cut to the
+ * room of the layout; the taps are kept, for a layout with more of it.
+ */
 export function openingNow(
   layout: Layout,
   photos: readonly SheetPhoto[],
   tapped: readonly number[],
+  stored: Layout = layout,
 ): number[] {
   const there = new Set(photos.map(({ id }) => id));
   const kept = tapped.filter((id) => there.has(id));
-  return kept.length > 0 ? kept : openingPhotos(layout, photos).map(({ id }) => id);
+  const opening = kept.length > 0 ? kept : openingPhotos(layout, photos).map(({ id }) => id);
+  const chosen = kept.length > 0 || layout !== stored;
+  return chosen ? opening.slice(0, OPENING_ROOM[layout]) : opening;
 }
 
 /**

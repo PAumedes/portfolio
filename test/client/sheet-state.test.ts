@@ -35,3 +35,18 @@ describe('the photos a series opens with, as the sheet shows them', () => {
     expect(afterTap('single', stored, [3], 2)).toEqual([]);
   });
 });
+
+describe('the room of the layout chosen', () => {
+  const marked = [upright(1, 0), upright(2, 1), upright(3)];
+
+  it('shows the first alone of two tapped or stored, and both again on going back', () => {
+    expect(openingNow('cover', sheet, [2, 3], 'pair')).toEqual([2]);
+    expect(openingNow('cover', marked, [], 'pair')).toEqual([1]);
+    expect(openingNow('pair', sheet, [2, 3], 'pair')).toEqual([2, 3]);
+    expect(openingNow('pair', marked, [], 'pair')).toEqual([1, 2]);
+  });
+
+  it('shows what is stored over it as it is', () => {
+    expect(openingNow('single', marked, [], 'single')).toEqual([1, 2]);
+  });
+});

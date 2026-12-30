@@ -239,19 +239,22 @@ function readOpenings(reading: Reading): Pick<Edit, 'openings'> {
 
   const ticks = (ids: readonly number[]) =>
     ticked.length === ids.length && ticked.every((id) => ids.includes(id));
+  const room = OPENING_ROOM[layout];
+  const marked = stored.photos.filter((photo) => photo.homePosition !== null);
+  const before = openingPhotos(stored.layout, marked).map(({ id }) => id);
   const untouched = tapped.length === 0 && (ticks(loaded) || ticks(byItself(layout, onSheet)));
-  if (untouched || ticked.length === 0) return {};
+  // A layout chosen with less room lets go of what no longer fits.
+  if (untouched || ticked.length === 0) {
+    return changes.layout && before.length > room ? { openings: before.slice(0, room) } : {};
+  }
 
   const base = tapped.length > 0 ? tapped : loaded;
   const kept = base.filter((id) => ticked.includes(id));
   const added = sheet.filter((id) => ticked.includes(id) && !base.includes(id));
   let openings = [...kept, ...added];
   // Without the script nothing let go of the oldest as the others were ticked.
-  if (tapped.length === 0 && added.length > 0) {
-    openings = openings.slice(-OPENING_ROOM[layout]);
-  }
-  const marked = stored.photos.filter((photo) => photo.homePosition !== null);
-  const before = openingPhotos(stored.layout, marked).map(({ id }) => id);
+  if (tapped.length === 0 && added.length > 0) openings = openings.slice(-room);
+  openings = openings.slice(0, room);
   return sameList(openings, before) ? {} : { openings };
 }
 

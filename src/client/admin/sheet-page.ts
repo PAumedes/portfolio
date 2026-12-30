@@ -27,6 +27,10 @@ export function sheetPhotos(form: HTMLFormElement): Shown[] {
 
 export const tappedOf = (value: string): number[] => value.split(',').filter(Boolean).map(Number);
 
+/** The layout the series has, as the page was served. */
+export const layoutStored = (form: HTMLFormElement): Layout | undefined =>
+  form.querySelector<HTMLElement>('#sheet')?.dataset.storedLayout as Layout | undefined;
+
 export function layoutChosen(form: HTMLFormElement): Layout {
   return (form.querySelector<HTMLInputElement>('[name="layout"]:checked')?.value ??
     'single') as Layout;
@@ -38,8 +42,9 @@ export function markedPhotos(form: HTMLFormElement): Shown[] {
     form.querySelector<HTMLInputElement>('[name="openingOrder"]')?.value ?? '',
   );
   const photos = sheetPhotos(form);
-  if (tapped.length === 0) return photos;
-  const opening = openingNow(layoutChosen(form), photos, tapped);
+  const [layout, stored] = [layoutChosen(form), layoutStored(form)];
+  if (tapped.length === 0 && layout === stored) return photos;
+  const opening = openingNow(layout, photos, tapped, stored);
   return photos.map((photo) => {
     const place = opening.indexOf(photo.id);
     return { ...photo, homePosition: place < 0 ? null : place };

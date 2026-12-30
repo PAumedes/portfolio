@@ -4,7 +4,7 @@
  */
 import { WORDS } from '../../admin/words';
 import { changed, number } from './dom';
-import { layoutChosen, sheetPhotos, tappedOf } from './sheet-page';
+import { layoutChosen, layoutStored, sheetPhotos, tappedOf } from './sheet-page';
 import { afterTap, openingNow } from './sheet-state';
 
 export function contactSheet(): void {
@@ -14,7 +14,8 @@ export function contactSheet(): void {
   if (!form || !list || !order) return;
 
   const show = () => {
-    const opening = openingNow(layoutChosen(form), sheetPhotos(form), tappedOf(order.value));
+    const [layout, photos] = [layoutChosen(form), sheetPhotos(form)];
+    const opening = openingNow(layout, photos, tappedOf(order.value), layoutStored(form));
     for (const item of list.querySelectorAll<HTMLElement>(':scope > li')) {
       const place = opening.indexOf(Number(item.dataset.item));
       const box = item.querySelector<HTMLInputElement>('[data-opens]');

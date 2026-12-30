@@ -300,3 +300,33 @@ describe('a series with a draft applied, in memory', () => {
     expect(applied({}, stored({ homePosition: 2 })).homePosition).toBeNull();
   });
 });
+
+describe('the room of a layout that opens with one', () => {
+  const pair = () =>
+    stored({
+      layout: 'pair',
+      photos: [1, 2, 3].map((id) => ({
+        ...photo(`photo-${id}`, { homePosition: id < 3 ? id - 1 : null }),
+        id,
+      })),
+    });
+
+  it.each(['single', 'cover'])('keeps the first of a changed opening: %s', (layout) => {
+    const tapped = readDraft(pair(), form({ layout, opens: ['2', '3'], openingOrder: '2,3' }));
+    const ticked = readDraft(pair(), form({ layout, opens: ['1', '2'] }));
+    const scripted = readDraft(pair(), form({ layout, opens: '1' }));
+
+    expect(tapped.edit.openings).toEqual([2]);
+    expect(ticked.edit.openings).toEqual([1]);
+    expect(scripted.edit.openings).toEqual([1]);
+  });
+
+  it('leaves alone what is stored over it, while neither it nor the layout changes', () => {
+    const over = { ...pair(), layout: 'single' as const };
+
+    expect(readDraft(over, form({ opens: ['1', '2'] })).edit.openings).toBeUndefined();
+    expect(readDraft(over, form({ layout: 'cover', opens: ['1', '2'] })).edit.openings).toEqual([
+      1,
+    ]);
+  });
+});

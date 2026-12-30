@@ -59,7 +59,7 @@ export function PhotosSection({ state, form }: SectionProps) {
       />
       <div data-refresh="sheet">
         {photos.length === 0 && <p data-none>{words.none}</p>}
-        <ol class="sheet" id="sheet" data-reorder="" data-append>
+        <ol class="sheet" id="sheet" data-reorder="" data-append data-stored-layout={series.layout}>
           {photos.map((photo, place) => (
             <Frame
               photo={photo}
