@@ -71,6 +71,7 @@ export function DetailsSection({ state, form }: SectionProps) {
               {details.takeOff}
             </button>
             <p class="hint" id="take-off-hint">
+              <span data-saves-too>{details.takeOffSaves} </span>
               {details.takeOffHint}
             </p>
           </>

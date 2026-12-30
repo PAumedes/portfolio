@@ -61,6 +61,19 @@ test.describe('the parts', () => {
     await expect(page).toHaveURL(/#details$/);
   });
 
+  test('underline nothing under the pointer, the line below saying which is chosen', async ({
+    page,
+  }) => {
+    await seriesWithPhoto(page, 'Hovered');
+    const controls = page.locator('[data-tabs] a, [data-preview-switches] button');
+    await expect(controls).toHaveCount(8);
+
+    for (const control of await controls.all()) {
+      await control.hover();
+      await expect(control).toHaveCSS('text-decoration-line', 'none');
+    }
+  });
+
   test('are chosen by the arrow keys too', async ({ page }) => {
     await seriesWithPhoto(page, 'Arrows');
     await tab(page, 'Photos').focus();
@@ -155,6 +168,21 @@ test.describe('how saving stands', () => {
     await title(page).fill('Changed');
 
     await expect(status(page)).toHaveText('Not saved yet. The site has not changed.');
+  });
+
+  test('warns that taking a series off the site saves too only while something is unsaved', async ({
+    page,
+  }) => {
+    await seriesWithPhoto(page, 'Taken off');
+    await page.getByRole('button', { name: 'Publish' }).first().click();
+    await openPart(page, 'Details');
+    const warning = page.getByText('This saves what is on the page too.');
+    await expect(page.getByText('Nothing is deleted.')).toBeVisible();
+    await expect(warning).toBeHidden();
+
+    await title(page).fill('Another');
+
+    await expect(warning).toBeVisible();
   });
 
   test('is short on a phone', async ({ page }) => {
@@ -457,6 +485,25 @@ test.describe('the credits', () => {
     await save(page).click();
     await expect(status(page)).toHaveText('Saved');
     expect(await names()).toEqual(['Cy Third', '']);
+  });
+
+  test('offer no way up from the first, nor down where nobody is below', async ({ page }) => {
+    await seriesWithPhoto(page, 'Ends of the list');
+    await openPart(page, 'Credits');
+    const credits = page.locator('#credits');
+    const button = (name: string) => credits.getByRole('button', { name });
+    const name = (person: number) =>
+      credits.getByRole('combobox', { name: `Name of person ${person}` });
+
+    await name(1).fill('Ada First');
+    await expect(button('Move up: person 1')).toBeHidden();
+    await expect(button('Move down: person 1')).toBeHidden();
+    await button('Add a person').click();
+    await name(2).fill('Bo Second');
+
+    await expect(button('Move down: person 1')).toBeVisible();
+    await expect(button('Move up: person 2')).toBeVisible();
+    await expect(button('Move down: person 2')).toBeHidden();
   });
 });
 

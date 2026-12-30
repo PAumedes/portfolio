@@ -263,6 +263,11 @@ button,
   cursor: pointer;
 }
 
+/* The display above would show a button that is put away. */
+button[hidden] {
+  display: none;
+}
+
 button.primary {
   background: #14110f;
   color: #ffffff;
@@ -572,10 +577,6 @@ button:disabled,
   border-bottom: 2px solid transparent;
   font-weight: 500;
   text-decoration: none;
-}
-
-.tabs a:hover {
-  text-decoration: underline;
 }
 
 .tabs a[aria-selected='true'] {

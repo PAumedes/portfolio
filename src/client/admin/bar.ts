@@ -12,6 +12,7 @@ export function liveBar(forms: Forms): void {
   const save = bar?.querySelector<HTMLButtonElement>('[data-save]');
   const undo = bar?.querySelector<HTMLAnchorElement>('[data-undo]');
   if (!form || !bar || !state || !save || !undo) return;
+  const savesToo = form.querySelector<HTMLElement>('[data-saves-too]');
   const narrow = window.matchMedia('(width < 1024px)');
   const words = WORDS.editor;
 
@@ -23,6 +24,7 @@ export function liveBar(forms: Forms): void {
     if (state.textContent !== said) state.textContent = said;
     state.dataset.state = unsaved ? 'unsaved' : 'saved';
     save.disabled = !unsaved;
+    if (savesToo) savesToo.hidden = !unsaved;
     bar.toggleAttribute('data-changed', unsaved);
     if (unsaved) undo.removeAttribute('aria-disabled');
     else undo.setAttribute('aria-disabled', 'true');

@@ -178,7 +178,9 @@ export const WORDS = {
     home: 'Show it on the home page',
     address: 'Address of the page',
     takeOff: 'Take it off the site',
-    takeOffHint: 'This saves what is on the page too. Nothing is deleted.',
+    /** Said only while something is unsaved, where the script can tell. */
+    takeOffSaves: 'This saves what is on the page too.',
+    takeOffHint: 'Nothing is deleted.',
   },
   photos: {
     none: 'No photos yet.',
@@ -260,7 +262,7 @@ export const WORDS = {
       `Ink on this paper: ${ratio} to 1. Hard to read: aim for 4.5 or more. You can still save it.`,
   },
   credits: {
-    hint: 'Write a name in the empty row and tick what they did. A name you have used before is the same person.',
+    hint: 'Write each name and tick what they did.',
     roles: 'Roles',
     name: 'Name',
     /** After a label, for those who do not see which row it is in. */

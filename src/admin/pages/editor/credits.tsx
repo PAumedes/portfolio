@@ -21,7 +21,12 @@ export function CreditsSection({ state, form }: SectionProps) {
       <p class="hint">{words.hint}</p>
       <ol class="rows">
         {rows.map((credit, row) => (
-          <Row form={form} row={row} credit={credit} />
+          <Row
+            form={form}
+            row={row}
+            credit={credit}
+            below={rows.slice(row + 1).some(({ name }) => name !== '')}
+          />
         ))}
       </ol>
       <datalist id="people">
@@ -49,14 +54,23 @@ function InRow({ label, row }: { label: string; row: number }) {
   );
 }
 
-function Row({ form, row, credit }: { form: Form; row: number; credit: CreditRow }) {
+interface RowProps {
+  readonly form: Form;
+  readonly row: number;
+  readonly credit: CreditRow;
+  /** Whether somebody is credited further down. */
+  readonly below: boolean;
+}
+
+function Row({ form, row, credit, below }: RowProps) {
   const words = WORDS.credits;
   // Each row is a form of its own to the fields, for ids and errors that do not repeat.
   const fields = form.row(row);
+  // Nowhere to go up from the first, nor down where nobody is below.
   const actions = [
-    ['up', WORDS.moveUp],
-    ['down', WORDS.moveDown],
-    ['remove', words.remove],
+    ['up', WORDS.moveUp, row === 0],
+    ['down', WORDS.moveDown, !below],
+    ['remove', words.remove, false],
   ] as const;
   return (
     <li data-row>
@@ -91,13 +105,14 @@ function Row({ form, row, credit }: { form: Form; row: number; credit: CreditRow
       <Problem form={fields} name="credit" />
       {credit.name !== '' && (
         <span class="moves">
-          {actions.map(([action, label]) => (
+          {actions.map(([action, label, nowhere]) => (
             <button
               name="action"
               value={`${action}:${row}`}
               formaction="#credits"
               aria-label={WORDS.ofThing(label, words.rowThing(row + 1))}
               data-credit-move={action}
+              hidden={nowhere}
             >
               {label}
             </button>

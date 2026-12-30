@@ -25,6 +25,19 @@ export function editCredits(): void {
   let last = Math.max(
     ...[...list.querySelectorAll<HTMLInputElement>('[name="row"]')].map((one) => Number(one.value)),
   );
+  /** Nowhere to go up from the first, nor down where nobody is named below. */
+  const offer = () => {
+    const rows = [...list.querySelectorAll('[data-row]')];
+    const named = rows.map((row) => row.querySelector<HTMLInputElement>(NAME_FIELD)?.value !== '');
+    for (const [place, row] of rows.entries()) {
+      const way = (action: string) =>
+        row.querySelector<HTMLElement>(`[data-credit-move="${action}"]`);
+      const up = way('up');
+      const down = way('down');
+      if (up) up.hidden = place === 0;
+      if (down) down.hidden = !named.includes(true, place + 1);
+    }
+  };
   /** Each row has its buttons, named by where it stands. */
   const tidy = () => {
     for (const [place, row] of [...list.querySelectorAll('[data-row]')].entries()) {
@@ -36,6 +49,7 @@ export function editCredits(): void {
         hidden.textContent = WORDS.credits.ofRow(place + 1);
       }
     }
+    offer();
   };
 
   const act = (action: string, row: Element) => {
@@ -51,7 +65,13 @@ export function editCredits(): void {
     tidy();
     // The button pressed is made anew with the rest, and keeps the focus.
     if (action !== 'remove') {
-      row.querySelector<HTMLElement>(`[data-credit-move="${action}"]`)?.focus();
+      // Where it can go no further, the way back takes the focus.
+      const pressed = row.querySelector<HTMLElement>(`[data-credit-move="${action}"]`);
+      const back = action === 'up' ? 'down' : 'up';
+      (pressed?.hidden
+        ? row.querySelector<HTMLElement>(`[data-credit-move="${back}"]`)
+        : pressed
+      )?.focus();
     }
   };
 
@@ -71,6 +91,7 @@ export function editCredits(): void {
     }
     changed(list);
   });
+  section.addEventListener('input', offer);
   tidy();
 }
 
