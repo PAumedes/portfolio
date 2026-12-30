@@ -363,6 +363,7 @@ export const WORDS = {
     remove: 'Remove',
     removeOf: (name: string) => `Remove ${name}`,
     added: (number: number, total: number) => `${number} of ${total} added`,
+    addedAll: (number: number) => `${count(number, 'photo')} added`,
     refused: {
       heic: 'This is a HEIC photo. Export it as a JPEG and add that one.',
       notJpeg: 'Only JPEG files can be added. Export it as a JPEG and add that one.',

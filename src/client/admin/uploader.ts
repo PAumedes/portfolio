@@ -38,8 +38,23 @@ export function uploads(batchEnded: () => void): () => boolean {
   // Said aloud as photos join, rather than every step of each.
   const summary = element('p');
   summary.setAttribute('role', 'status');
+  /** The rows of the batch under way: not those left from one that ended. */
   const count = () => {
-    summary.textContent = queue.children.length ? words.added(added, queue.children.length) : '';
+    const batch = queue.querySelectorAll(':scope > li:not([data-kept])').length;
+    summary.textContent = batch ? words.added(added, batch) : '';
+  };
+  /**
+   * With all done, what was added folds into one line, so that the sheet stays near. What failed
+   * stays, and what has something to say of a photo.
+   */
+  const fold = () => {
+    if (busy > 0 || added === 0) return;
+    for (const item of queue.querySelectorAll<HTMLElement>(':scope > li')) {
+      if (item.querySelector('[data-done]') && !item.querySelector('.note')) item.remove();
+      else item.dataset.kept = '';
+    }
+    summary.textContent = words.addedAll(added);
+    added = 0;
   };
   const add = (file: File) => {
     const item = element('li');
@@ -116,11 +131,14 @@ export function uploads(batchEnded: () => void): () => boolean {
     const giveUp = async (pressed: HTMLButtonElement) => {
       pressed.disabled = true;
       const result = await upload.discard();
-      if (result === 'added') await joined(words.alreadyAdded);
-      else if (result.ok) drop();
+      if (result === 'added') {
+        await joined(words.alreadyAdded);
+        fold();
+      } else if (result.ok) drop();
       else offerAgain(result.error);
     };
     const start = async () => {
+      delete item.dataset.kept;
       actions.replaceChildren();
       status.className = '';
       status.removeAttribute('role');
@@ -143,10 +161,12 @@ export function uploads(batchEnded: () => void): () => boolean {
           item.append(note);
         }
         await joined(words.done);
+        status.dataset.done = '';
       } finally {
         turn.done();
         busy--;
         if (busy === 0 && added > 0) batchEnded();
+        fold();
       }
     };
     void start();

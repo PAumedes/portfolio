@@ -235,8 +235,8 @@ test.describe('uploading', () => {
       await jpeg('third.jpg', 450, 300),
     ]);
 
-    await expect(queued(page, 'third.jpg')).toContainText('Done');
-    await expect(page.getByText('3 of 3 added')).toBeVisible();
+    await expect(page.getByText('3 photos added')).toBeVisible();
+    await expect(page.locator('.queue li')).toHaveCount(0);
     await expect(onSheet(page)).toHaveCount(3);
     expect(await widths(page)).toEqual(['900', '300', '450']);
     await expect(publication).toHaveValue('Typed before');
@@ -254,6 +254,33 @@ test.describe('uploading', () => {
     await leave(page);
     await expect(listed(page)).toBeVisible();
     expect(asked).toEqual([]);
+  });
+
+  test('folds what was added into one line, and keeps what failed with its reason', async ({
+    page,
+    problems,
+  }) => {
+    await newSeries(page, 'Folded');
+    await chooser(page).setInputFiles([
+      await jpeg('good.jpg'),
+      { name: 'drawing.png', mimeType: 'image/png', buffer: Buffer.from('png') },
+      await jpeg('fine.jpg'),
+    ]);
+
+    await expect(page.locator('.upload')).toContainText('2 photos added');
+    await expect(page.locator('.queue li')).toHaveCount(1);
+    await expect(queued(page, 'drawing.png')).toContainText('Only JPEG');
+
+    // A later one is counted by itself.
+    await chooser(page).setInputFiles(await jpeg('later.jpg'));
+    await expect(page.locator('.upload')).toContainText('1 photo added');
+    await expect(page.locator('.queue li')).toHaveCount(1);
+    const [line, sheet] = [
+      await page.locator('.upload [role="status"]').boundingBox(),
+      await page.locator('.upload .drop').boundingBox(),
+    ];
+    expect((line?.y ?? 0) - ((sheet?.y ?? 0) + (sheet?.height ?? 0))).toBeGreaterThanOrEqual(8);
+    problems.splice(0);
   });
 
   test('says each step, and asks before leaving in the middle', async ({ page }) => {
@@ -274,7 +301,7 @@ test.describe('uploading', () => {
     await expect.poll(() => asked).toEqual(['beforeunload']);
 
     release();
-    await expect(queued(page, 'slow.jpg')).toContainText('Done');
+    await expect(page.locator('.upload')).toContainText('1 photo added');
   });
 
   test('says why a file failed, and tries it again from there', async ({ page, problems }) => {
@@ -289,7 +316,7 @@ test.describe('uploading', () => {
     await expect(queued(page, 'again.jpg')).toContainText('Invented failure');
     await page.getByRole('button', { name: 'Retry again.jpg' }).click();
 
-    await expect(queued(page, 'again.jpg')).toContainText('Done');
+    await expect(page.locator('.upload')).toContainText('1 photo added');
     await expect(onSheet(page)).toHaveCount(1);
     // The browser reports the 422 itself.
     problems.splice(0);
@@ -444,7 +471,7 @@ test.describe('uploading', () => {
 
     await page.locator('.drop').dispatchEvent('drop', { dataTransfer: data });
 
-    await expect(queued(page, 'dropped.jpg')).toContainText('Done');
+    await expect(page.locator('.upload')).toContainText('1 photo added');
     await expect(onSheet(page)).toHaveCount(1);
   });
 });
@@ -667,7 +694,7 @@ test.describe('a series that gets its first photos', () => {
 
     await page.getByLabel(/^Add photos/).setInputFiles([await upright('a')]);
 
-    await expect(page.locator('#upload, .upload')).toContainText('1 of 1 added');
+    await expect(page.locator('#upload, .upload')).toContainText('1 photo added');
     await expect(page.locator('#sheet li')).toHaveCount(1);
     await expect(note(page)).toBeEmpty();
     await expect(page.locator('#look [value="framed"]')).toBeChecked();
@@ -743,7 +770,7 @@ test.describe('a series that gets its first photos', () => {
     await expect(note(page)).toHaveText(TAKEN);
     await page.getByLabel(/^Add photos/).setInputFiles([await upright('c')]);
     await expect(page.locator('#sheet li')).toHaveCount(3);
-    await expect(page.locator('.upload')).toContainText('3 of 3 added');
+    await expect(page.locator('.upload')).toContainText('3 photos added');
     expect(asked).toHaveLength(1);
   });
 
@@ -797,7 +824,7 @@ test.describe('a series that gets its first photos', () => {
     await page.getByLabel(/^Add photos/).setInputFiles([await upright('b')]);
 
     await expect(page.locator('#sheet li')).toHaveCount(2);
-    await expect(page.locator('.upload')).toContainText('1 of 1 added');
+    await expect(page.locator('.upload')).toContainText('1 photo added');
     expect(asked.filter((url) => url.includes('/look/'))).toEqual([]);
   });
 

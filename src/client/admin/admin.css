@@ -1172,6 +1172,10 @@ button:disabled,
   margin-bottom: 0.5rem;
 }
 
+.upload [role='status']:not(:empty) {
+  margin: 0.75rem 0;
+}
+
 /* One dashed area, the whole of it the button. */
 .drop .button {
   display: flex;
