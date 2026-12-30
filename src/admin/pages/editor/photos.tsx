@@ -57,6 +57,8 @@ export function PhotosSection({ state, form }: SectionProps) {
         value={typed?.values.get('openingOrder') ?? ''}
         data-opening-order
       />
+      {/* The script says here that it tells of every tap. */}
+      <input type="hidden" name="tapsTold" value="" data-taps-told />
       <div data-refresh="sheet">
         {photos.length === 0 && <p data-none>{words.none}</p>}
         <ol class="sheet" id="sheet" data-reorder="" data-append data-stored-layout={series.layout}>

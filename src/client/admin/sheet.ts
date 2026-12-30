@@ -12,6 +12,8 @@ export function contactSheet(): void {
   const list = form?.querySelector<HTMLElement>('#sheet');
   const order = form?.querySelector<HTMLInputElement>('[data-opening-order]');
   if (!form || !list || !order) return;
+  const told = form.querySelector<HTMLInputElement>('[data-taps-told]');
+  if (told) told.value = '1';
 
   const show = () => {
     const [layout, photos] = [layoutChosen(form), sheetPhotos(form)];
@@ -52,6 +54,9 @@ export function contactSheet(): void {
     number(list);
     changed(item);
   });
-  document.addEventListener('appended', show);
+  // The photos that join, and a look taken by itself, change what opens while none was tapped.
+  for (const name of ['appended', 'refreshed', 'lookstored']) {
+    document.addEventListener(name, show);
+  }
   show();
 }

@@ -221,8 +221,8 @@ function readOrder({ fields, stored }: Reading): Pick<Edit, 'order'> {
 
 /**
  * The photos it opens with, from the boxes ticked and, where the script has taps to tell, the
- * order of those. Nothing without a tap while the boxes are what opens by itself: as the form
- * loaded them, or as the script shows them for the layout and order chosen.
+ * order of those. Beside the script, nothing without a tap: its boxes may lag behind what opens by
+ * itself. Without it, nothing while they are what opens by itself.
  */
 function readOpenings(reading: Reading): Pick<Edit, 'openings'> {
   const { stored, fields, changes } = reading;
@@ -242,7 +242,10 @@ function readOpenings(reading: Reading): Pick<Edit, 'openings'> {
   const room = OPENING_ROOM[layout];
   const marked = stored.photos.filter((photo) => photo.homePosition !== null);
   const before = openingPhotos(stored.layout, marked).map(({ id }) => id);
-  const untouched = tapped.length === 0 && (ticks(loaded) || ticks(byItself(layout, onSheet)));
+  // The script tells of every tap: with none told, what its boxes show was chosen by nobody.
+  const told = fields.get('tapsTold') === '1';
+  const untouched =
+    tapped.length === 0 && (told || ticks(loaded) || ticks(byItself(layout, onSheet)));
   // A layout chosen with less room lets go of what no longer fits.
   if (untouched || ticked.length === 0) {
     return changes.layout && before.length > room ? { openings: before.slice(0, room) } : {};

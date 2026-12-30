@@ -16,6 +16,8 @@ function compared(form: HTMLFormElement): URLSearchParams {
  * what opens by itself; the colours not in use; and an English title that is not asked for.
  */
 function asStored(fields: URLSearchParams): void {
+  // Said by the script, of itself: nothing is stored of it.
+  fields.delete('tapsTold');
   if (fields.get('openingOrder') === '') fields.delete('opens');
   for (const name of [...new Set(fields.keys())]) {
     const row = /^(?:colour|position)([1-9]\d*)$/.exec(name)?.[1];

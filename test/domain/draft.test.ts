@@ -330,3 +330,21 @@ describe('the room of a layout that opens with one', () => {
     ]);
   });
 });
+
+describe('the boxes beside a script that tells of every tap', () => {
+  it('say nothing while there was no tap, whatever they show', () => {
+    const pair = stored({ layout: 'pair' });
+
+    const sent = readDraft(pair, form({ layout: 'pair', opens: '1', tapsTold: '1' }));
+
+    expect(sent.edit.openings).toBeUndefined();
+  });
+
+  it('are still read once there was one', () => {
+    expect(edit({ opens: '2', openingOrder: '2', tapsTold: '1' }).edit.openings).toEqual([2]);
+  });
+
+  it('are read where no script says so', () => {
+    expect(edit({ opens: '2', tapsTold: '' }).edit.openings).toEqual([2]);
+  });
+});

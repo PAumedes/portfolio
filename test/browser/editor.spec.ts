@@ -899,3 +899,119 @@ test.describe('the bar with text twice as large', () => {
     }
   }
 });
+
+test.describe('the opening while it has not been chosen', () => {
+  const file = async (name: string, backdrop: string, width = 600, height = 900) => ({
+    name,
+    mimeType: 'image/jpeg',
+    buffer: await picture(width, height, backdrop),
+  });
+  /** Two verticals and a landscape, chosen in one go. */
+  const three = async () => [
+    await file('head.jpg', '#02080a'),
+    await file('eyes.jpg', '#02080a'),
+    await file('neck.jpg', '#02080a', 900, 600),
+  ];
+  const add = (page: Page, files: Awaited<ReturnType<typeof three>>) =>
+    page.getByLabel(/^Add photos/).setInputFiles(files);
+  const marks = async (page: Page) => (await ticked(page)).join();
+  /** As stored: the place of each photo in the opening, none for one that was not chosen. */
+  const stored = async (page: Page) => {
+    const body = await (await page.request.get(page.url())).text();
+    return [...body.matchAll(/data-home="(\d*)"/g)].map(([, place]) => place).join();
+  };
+  const inPreview = (page: Page) => inside(page).locator('.scene.current picture.for-wide');
+
+  test('is what the layout taken picks: two marks, two photos, nothing stored', async ({
+    page,
+  }) => {
+    const id = await newSeries(page, 'First three');
+    // The first file arrives last of all: they still join in the order chosen.
+    let held = false;
+    await page.route(`**/admin/series/${id}/photos`, async (route) => {
+      if (!held) {
+        held = true;
+        await new Promise((resume) => setTimeout(resume, 1500));
+      }
+      await route.continue();
+    });
+
+    await add(page, await three());
+
+    await expect(page.locator('#sheet li')).toHaveCount(3);
+    await expect.poll(() => marks(page)).toBe('Opens,Second,');
+    await expect(inPreview(page)).toHaveCount(2);
+    await openPart(page, 'Look');
+    await expect(page.locator('#look [value="pair"]')).toBeChecked();
+    await expect(page.locator('[data-layout-picture="pair"] img')).toHaveCount(2);
+    await expect(status(page)).toHaveText('Saved');
+
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    await expect(status(page)).toHaveText('Saved');
+    await openPart(page, 'Photos');
+    expect(await marks(page)).toBe('Opens,Second,');
+    expect(await stored(page)).toBe(',,');
+    await page.goto('/');
+    await expect(page.locator('.scene[data-scene="first-three"] picture.for-wide')).toHaveCount(2);
+  });
+
+  test('follows the layout tapped after the upload', async ({ page }) => {
+    await newSeries(page, 'Tapped after');
+    await add(page, await three());
+    await expect.poll(() => marks(page)).toBe('Opens,Second,');
+
+    await openPart(page, 'Look');
+    await page.locator('#look [value="single"]').check();
+    expect(await marks(page)).toBe('Opens,,');
+    await expect(inPreview(page)).toHaveCount(1);
+    await page.locator('#look [value="pair"]').check();
+    expect(await marks(page)).toBe('Opens,Second,');
+    // Back where it was, there is nothing to save.
+    await expect(status(page)).toHaveText('Saved');
+    expect(await stored(page)).toBe(',,');
+  });
+
+  test('is kept once chosen, whatever is added', async ({ page }) => {
+    await newSeries(page, 'Chosen and added');
+    const [first, second, third] = [
+      await file('a.jpg', '#02080a'),
+      await file('b.jpg', '#02080a'),
+      await file('c.jpg', '#02080a', 900, 600),
+    ];
+    await add(page, [first, second]);
+    await expect.poll(() => marks(page)).toBe('Opens,Second');
+    // Let go of the first: the second opens alone.
+    await page.locator('#sheet [data-handle]').first().click();
+    await expect.poll(() => marks(page)).toBe(',Opens');
+
+    await add(page, [third]);
+
+    await expect(page.locator('#sheet li')).toHaveCount(3);
+    await expect.poll(() => marks(page)).toBe(',Opens,');
+    await save(page).click();
+    await expect(status(page)).toHaveText('Saved');
+    expect(await stored(page)).toBe(',0,');
+  });
+
+  test('takes a second photo added to a published pair that has one', async ({ page }) => {
+    const id = await newSeries(page, 'Published with one');
+    await upload(page, id, await picture(600, 900, '#02080a'));
+    await page.reload();
+    await openPart(page, 'Look');
+    await page.locator('#look [value="pair"]').check();
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    await expect(status(page)).toHaveText('Saved');
+    await openPart(page, 'Photos');
+
+    await add(page, [await file('second.jpg', '#02080a')]);
+
+    await expect.poll(() => marks(page)).toBe('Opens,Second');
+    await expect(inPreview(page)).toHaveCount(2);
+    await expect(status(page)).toHaveText('Saved');
+    await openPart(page, 'Details');
+    await title(page).fill('Renamed');
+    await save(page).click();
+    await expect(status(page)).toHaveText('Saved');
+    expect(await stored(page)).toBe(',');
+  });
+});

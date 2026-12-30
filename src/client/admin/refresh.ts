@@ -9,6 +9,9 @@ function append(list: HTMLElement, part: HTMLElement, now: Element): void {
   const there = new Set(
     [...list.querySelectorAll<HTMLElement>(':scope > li')].map((item) => item.dataset.item),
   );
+  // The layout the series has now, by which what opens is shown.
+  const stored = now.querySelector<HTMLElement>('ol[data-append]')?.dataset.storedLayout;
+  if (stored) list.dataset.storedLayout = stored;
   const added = [...now.querySelectorAll<HTMLElement>('ol[data-append] > li')]
     .filter((item) => !there.has(item.dataset.item))
     .map((item) => document.adoptNode(item));
