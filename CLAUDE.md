@@ -18,7 +18,8 @@ series that looks right from the start (`clearer-start`); credits in columns, on
 several roles, the trade's words untranslated and no name in the home page's bar
 (`credits-and-words`); the editor of a series as one page with one save, all or nothing
 (`series-editor`: with tabs, a live preview of what is not saved and colour pairs from the
-photos). Update this section in each PR.
+photos); the photo phones open with, chosen where a series opens with a horizontal one, which then
+may fill an upright screen (`phone-photo`). Update this section in each PR.
 
 ## Commands
 
