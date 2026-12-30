@@ -362,6 +362,28 @@ test.describe('the look, drawn with his photos', () => {
     await expect(status(page)).toHaveText('Saved');
   });
 
+  test('takes colours from the other photos of the series too', async ({ page }) => {
+    const id = await seriesWithPhoto(page, 'Coloured', await picture(600, 900, '#02080a'));
+    await upload(page, id, await picture(600, 900, '#c8961e'));
+    await page.reload();
+    await openPart(page, 'Look');
+
+    const inks = () =>
+      page
+        .locator('[data-pairs] button')
+        .evaluateAll((all) =>
+          all.map((one) => getComputedStyle(one).color.match(/\d+/g)?.map(Number) ?? []),
+        );
+    // Gold: much red, a good part green, little blue.
+    await expect
+      .poll(async () =>
+        (await inks()).some(
+          ([r = 0, g = 0, b = 0]) => r > 180 && g > 130 && b < r - 50 && g > b + 30,
+        ),
+      )
+      .toBe(true);
+  });
+
   test('keeps the warning of the contrast in sight with its own colours folded', async ({
     page,
   }) => {

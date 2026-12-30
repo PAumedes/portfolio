@@ -95,6 +95,126 @@ describe('the colour pairs of the opening photos', () => {
   });
 });
 
+/** Strips of colours over a backdrop, each with the share of the width given. */
+const painted = (backdrop: Rgb, strips: readonly (readonly [Rgb, number])[]) =>
+  picture((x, y) => {
+    if (x < 20 || x >= 100 || y < 20) return backdrop;
+    let edge = 20;
+    for (const [colour, width] of strips) {
+      edge += width;
+      if (x < edge) return colour;
+    }
+    return backdrop;
+  });
+
+const SKIN: Rgb = [190, 140, 115];
+const SHADOW: Rgb = [95, 60, 45];
+const SILVER: Rgb = [200, 204, 208];
+const BLUE: Rgb = [40, 110, 230];
+const PINK_PAINT: Rgb = [235, 70, 170];
+const GOLD: Rgb = [235, 175, 50];
+
+const channels = (hex: string): Rgb =>
+  [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)) as unknown as Rgb;
+const chroma = (hex: string) => {
+  const rgb = channels(hex);
+  return (Math.max(...rgb) - Math.min(...rgb)) / 255;
+};
+/** In degrees. */
+const hue = (hex: string) => {
+  const [r, g, b] = channels(hex);
+  const angle = (Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) * 180) / Math.PI;
+  return (angle + 360) % 360;
+};
+const apartInHue = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+const hasHue = (colours: readonly string[], of: Rgb) => {
+  const wanted = hue(`#${of.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`);
+  return colours.some((colour) => chroma(colour) >= 0.1 && apartInHue(hue(colour), wanted) <= 20);
+};
+/** A grey or a white: an ink or a paper with no colour of its own, near black apart. */
+const isColourless = (hex: string) => chroma(hex) < 0.1 && Math.max(...channels(hex)) > 60;
+const inksOf = (pairs: readonly ColourPair[]) => pairs.map(({ ink }) => ink);
+const papersOf = (pairs: readonly ColourPair[]) =>
+  pairs.map(({ paper }) => paper.stops[0]?.colour ?? '');
+
+describe('the colours of the pairs', () => {
+  // Mostly skin and silver, with a little vivid paint.
+  const painted1 = painted(BLACK, [
+    [SKIN, 34],
+    [SHADOW, 14],
+    [SILVER, 22],
+    [BLUE, 5],
+    [PINK_PAINT, 5],
+  ]);
+
+  it('are the vivid ones of the photo, however little there is of them', () => {
+    const inks = inksOf(suggestPairs([painted1]));
+
+    expect(hasHue(inks, BLUE)).toBe(true);
+    expect(hasHue(inks, PINK_PAINT)).toBe(true);
+  });
+
+  it('differ in hue from one ink to the next on the backdrop', () => {
+    const [first, second] = suggestPairs([painted1]);
+
+    expect(apartInHue(hue(first?.ink ?? ''), hue(second?.ink ?? ''))).toBeGreaterThanOrEqual(30);
+  });
+
+  it('have at most one grey or white ink', () => {
+    const grey = painted(BLACK, [
+      [SILVER, 50],
+      [PINK_PAINT, 6],
+    ]);
+
+    expect(inksOf(suggestPairs([grey])).filter(isColourless).length).toBeLessThanOrEqual(1);
+  });
+
+  it('give a coloured paper from a colour the photo is known for, not its skin', () => {
+    const [backdrop, ...papers] = [...new Set(papersOf(suggestPairs([painted1])))];
+
+    expect(backdrop).toBe('#020b0c');
+    expect(papers.length).toBeGreaterThan(0);
+    expect(hasHue(papers, BLUE) || hasHue(papers, PINK_PAINT)).toBe(true);
+    expect(hasHue(papers, SKIN)).toBe(false);
+  });
+
+  it('turn a warm light into a gold that is no second pink', () => {
+    const lights = painted(BLACK, [
+      [[219, 130, 145], 12],
+      [[150, 200, 225], 10],
+      [[185, 150, 135], 34],
+    ]);
+
+    const inks = inksOf(suggestPairs([lights]));
+
+    const gold = inks.find((ink) => hue(ink) >= 28 && hue(ink) <= 45);
+    expect(gold).toBeDefined();
+    expect(inks.some((ink) => hue(ink) >= 340)).toBe(true);
+  });
+
+  it.each([
+    ['dark', [2, 11, 12] as const],
+    ['light', [235, 235, 235] as const],
+  ])('still give a choice where the %s photo has no colour', (_name, backdrop) => {
+    const pairs = suggestPairs([painted(backdrop, [[[60, 60, 60], 30]])]);
+
+    expect(pairs.length).toBeGreaterThanOrEqual(3);
+    expect(inksOf(pairs).filter(isColourless).length).toBeLessThanOrEqual(1);
+    for (const pair of pairs) expect(legibility(pair.ink, pair.paper).warning).toBe(false);
+  });
+
+  it('take those of the other photos of the series too, on the paper of the opening', () => {
+    const plain = painted(BLACK, [[SILVER, 40]]);
+    const others = [painted(PINK, [[GOLD, 20]])];
+
+    const pairs = suggestPairs([plain], others);
+
+    expect(hasHue(inksOf(pairs), GOLD)).toBe(true);
+    // The paper of a photo that does not open the series is not offered.
+    expect(papersOf(pairs)).not.toContain('#f0d6e4');
+  });
+});
+
 describe('the current look among the pairs', () => {
   const pairs = suggestPairs([sitter(BLACK)]);
   const other = { paper: flatPaper(colour('#fde9fb')), ink: colour('#a3125f') };

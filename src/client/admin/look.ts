@@ -68,16 +68,18 @@ function offerSuggestions(suggest: HTMLElement, form: HTMLFormElement, fieldset:
   });
 }
 
-export async function pixelsOf(url: string): Promise<ImageData> {
+/** The pixels of a photo, made smaller first where `most` says how wide they need to be. */
+export async function pixelsOf(url: string, most = Infinity): Promise<ImageData> {
   const photo = new Image();
   photo.src = url;
   await photo.decode();
   const canvas = document.createElement('canvas');
-  canvas.width = photo.naturalWidth;
-  canvas.height = photo.naturalHeight;
+  const scale = Math.min(1, most / photo.naturalWidth);
+  canvas.width = Math.round(photo.naturalWidth * scale);
+  canvas.height = Math.round(photo.naturalHeight * scale);
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) throw new Error('No canvas');
-  context.drawImage(photo, 0, 0);
+  context.drawImage(photo, 0, 0, canvas.width, canvas.height);
   return context.getImageData(0, 0, canvas.width, canvas.height);
 }
 

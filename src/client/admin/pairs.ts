@@ -1,6 +1,7 @@
 /**
- * Ready pairs of paper and ink from the photos the series opens with, to choose from, the one in
- * use among them and marked. Which pairs, domain/ says; this reads the pixels and shows them.
+ * Ready pairs of paper and ink from the photos of the series, those it opens with first, to choose
+ * from, the one in use among them and marked. Which pairs, domain/ says; this reads the pixels and
+ * shows them.
  */
 import { WORDS } from '../../admin/words';
 import { parseColour } from '../../domain/colour';
@@ -11,6 +12,10 @@ import { element, fieldsOf } from './dom';
 import { pixelsOf, showLook } from './look';
 import { layoutChosen, markedPhotos } from './sheet-page';
 import { openingNow } from './sheet-state';
+
+/** As many photos as are read, and as wide as their colours need them. */
+const MOST_READ = 6;
+const WIDE_ENOUGH = 200;
 
 export function colourPairs(): void {
   const form = document.querySelector<HTMLFormElement>('[data-editor-form]');
@@ -47,26 +52,38 @@ export function colourPairs(): void {
   const suggest = () => {
     const photos = markedPhotos(form);
     const opening = openingNow(layoutChosen(form), photos, []);
-    const urls = opening.flatMap((id) => photos.find((photo) => photo.id === id)?.url ?? []);
-    if (urls.join() === from) return;
-    from = urls.join();
-    const pixels = urls.map((url) => {
-      const known = read.get(url) ?? pixelsOf(url);
+    const urlOf = (id: number) => photos.find((photo) => photo.id === id)?.url ?? [];
+    const openings = opening.flatMap(urlOf);
+    const others = photos
+      .filter(({ id }) => !opening.includes(id))
+      .slice(0, Math.max(0, MOST_READ - openings.length))
+      .map(({ url }) => url);
+    const key = `${openings.join()};${others.join()}`;
+    if (key === from) return;
+    from = key;
+    const pixels = (url: string) => {
+      const known = read.get(url) ?? pixelsOf(url, WIDE_ENOUGH);
       read.set(url, known);
       return known;
-    });
-    Promise.all(pixels).then(
-      (all) => {
-        // A later choice of photos is not undone by an earlier one that was slow.
-        if (urls.join() !== from) return;
-        suggested = suggestPairs(all);
-        draw();
-      },
-      () => {
-        for (const url of urls) read.delete(url);
-        from = '';
-      },
-    );
+    };
+    Promise.all([Promise.all(openings.map(pixels)), Promise.all(others.map(pixels))])
+      // The page takes what was done with it meanwhile before the colours are weighed.
+      .then(async (all) => {
+        await new Promise((resume) => setTimeout(resume));
+        return all;
+      })
+      .then(
+        ([first, rest]) => {
+          // A later choice of photos is not undone by an earlier one that was slow.
+          if (key !== from) return;
+          suggested = suggestPairs(first, rest);
+          draw();
+        },
+        () => {
+          for (const url of [...openings, ...others]) read.delete(url);
+          from = '';
+        },
+      );
   };
 
   const show = () => {
