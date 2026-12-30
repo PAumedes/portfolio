@@ -7,6 +7,7 @@ const upright = (id: number, homePosition: number | null = null): SheetPhoto => 
   width: 600,
   height: 900,
   homePosition,
+  onPhone: false,
 });
 const sheet = [upright(1), upright(2), upright(3)];
 

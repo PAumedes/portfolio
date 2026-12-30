@@ -2,7 +2,7 @@
 import { isLandscape, type Photo } from './photo';
 import type { Layout } from './series';
 
-type Shot = Pick<Photo, 'homePosition' | 'width' | 'height'>;
+type Shot = Pick<Photo, 'homePosition' | 'onPhone' | 'width' | 'height'>;
 
 /** How many photos the editor lets each layout open with. */
 export const OPENING_ROOM: Record<Layout, number> = { cover: 1, single: 1, pair: 2, framed: 2 };
@@ -50,7 +50,7 @@ export function openingOf<T extends Shot>(layout: Layout, photos: readonly T[]):
 
 /**
  * The one photo an upright screen shows: the first of the opening if it is vertical, else the
- * first vertical of the series, else the landscape.
+ * one chosen for phones, else the first vertical of the series, else the landscape.
  */
 export function uprightPhoto<T extends Shot>(
   opening: readonly T[],
@@ -58,7 +58,21 @@ export function uprightPhoto<T extends Shot>(
 ): T | undefined {
   const [first] = opening;
   if (first && !isLandscape(first)) return first;
-  return photos.find((photo) => !isLandscape(photo)) ?? first;
+  return (
+    photos.find((photo) => photo.onPhone) ?? photos.find((photo) => !isLandscape(photo)) ?? first
+  );
+}
+
+/**
+ * The photo upright screens show in place of an opening that begins with a horizontal one:
+ * nothing where it begins vertical, as there is then nothing to choose.
+ */
+export function phonePhoto<T extends Shot>(
+  opening: readonly T[],
+  photos: readonly T[],
+): T | undefined {
+  const [first] = opening;
+  return first && isLandscape(first) ? uprightPhoto(opening, photos) : undefined;
 }
 
 export interface Place {

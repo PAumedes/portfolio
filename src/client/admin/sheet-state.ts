@@ -11,6 +11,8 @@ export interface SheetPhoto {
   readonly height: number;
   /** As stored: null when it is not marked to open the series. */
   readonly homePosition: number | null;
+  /** Whether it is the one chosen for phones. */
+  readonly onPhone: boolean;
 }
 
 /**

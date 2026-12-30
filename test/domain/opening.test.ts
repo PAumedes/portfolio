@@ -5,18 +5,21 @@ import {
   placeInOpening,
   tapOpening,
   uprightPhoto,
+  phonePhoto,
 } from '../../src/domain/opening';
 import { LAYOUTS } from '../../src/domain/series';
 
 const tall = (name: string, homePosition: number | null = null) => ({
   name,
   homePosition,
+  onPhone: false,
   width: 2,
   height: 3,
 });
 const wide = (name: string, homePosition: number | null = null) => ({
   name,
   homePosition,
+  onPhone: false,
   width: 3,
   height: 2,
 });
@@ -70,6 +73,23 @@ describe('openingOf', () => {
     expect(openingOf('pair', [wide('a')])?.layout).toBe('cover');
   });
 
+  it('is the photo chosen for phones, vertical or not, when the opening starts landscape', () => {
+    const chosen = [wide('a'), tall('b'), tall('c')].map((one) => ({
+      ...one,
+      onPhone: one.name === 'c',
+    }));
+    const landscape = [wide('a'), tall('b'), { ...wide('c'), onPhone: true }];
+
+    expect(uprightPhoto([wide('a')], chosen)?.name).toBe('c');
+    expect(uprightPhoto([wide('a')], landscape)?.name).toBe('c');
+  });
+
+  it('pays no heed to the choice when the opening starts vertical', () => {
+    const photos = [tall('a'), { ...tall('b'), onPhone: true }];
+
+    expect(uprightPhoto([tall('a')], photos)?.name).toBe('a');
+  });
+
   it('is nothing without photos', () => {
     expect(openingOf('framed', [])).toBeNull();
   });
@@ -94,6 +114,21 @@ describe('uprightPhoto', () => {
 
   it('is nothing without photos', () => {
     expect(uprightPhoto<ReturnType<typeof tall>>([], [])).toBeUndefined();
+  });
+});
+
+describe('phonePhoto', () => {
+  it('is what phones show in place of an opening that starts landscape', () => {
+    const photos = [wide('a'), tall('b'), { ...tall('c'), onPhone: true }];
+
+    expect(phonePhoto([wide('a')], photos)?.name).toBe('c');
+    expect(phonePhoto([wide('a')], [wide('a'), tall('b')])?.name).toBe('b');
+    expect(phonePhoto([wide('a')], [wide('a')])?.name).toBe('a');
+  });
+
+  it('is nothing when the opening starts vertical, or without photos', () => {
+    expect(phonePhoto([tall('b')], [tall('b')])).toBeUndefined();
+    expect(phonePhoto<ReturnType<typeof tall>>([], [])).toBeUndefined();
   });
 });
 
