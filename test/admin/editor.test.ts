@@ -425,7 +425,7 @@ describe('the photo phones open with', () => {
     const words = textOf(await body(id));
 
     expect(words).toContain(
-      'With no vertical photo, phones show this one whole. Tap one to fill the screen with it.',
+      'With no vertical photo, phones show almost all of this one. Tap one to fill the screen with it.',
     );
     expect(words).toContain('Automatic');
     expect(words).not.toContain('The first vertical one');

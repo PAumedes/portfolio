@@ -202,7 +202,7 @@ export const WORDS = {
     showOnPhones: 'Show this photo on phones',
     phoneAgain: 'Press again to go back to the automatic one.',
     noVertical:
-      'With no vertical photo, phones show this one whole. Tap one to fill the screen with it.',
+      'With no vertical photo, phones show almost all of this one. Tap one to fill the screen with it.',
     automatic: 'Automatic',
     onPhones: 'On phones',
     firstVertical: 'The first vertical one',
