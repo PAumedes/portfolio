@@ -5,14 +5,20 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+/** Without the lines commented out, which run nothing. */
+const workflow = readFileSync('.github/workflows/ci.yml', 'utf8').replace(/^\s*#.*\n/gm, '');
 const config = readFileSync('playwright.config.ts', 'utf8');
 /** The lines of one job. */
 const job = (name: string) =>
   new RegExp(`^  ${name}:\\n((?: {4}.*\\n|\\n)+)`, 'm').exec(workflow)?.[1] ?? '';
 
 const PROJECTS = [...config.matchAll(/\bname: '([\w-]+)'/g)].map((found) => found[1] ?? '');
-const CHROMIUM = ['browser', 'order'];
+/** What `npm run test:browser` runs is what a deploy waits for: the rest, it does not. */
+const script =
+  (JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> }).scripts[
+    'test:browser'
+  ] ?? '';
+const GATING = [...script.matchAll(/--project[= ]([\w-]+)/g)].map((found) => found[1] ?? '');
 
 const shards = (name: string) =>
   [...job(name).matchAll(/- \{ project: ([\w-]+), shard: (\d+), of: (\d+) \}/g)].map((found) => ({
@@ -22,8 +28,8 @@ const shards = (name: string) =>
   }));
 
 describe.each([
-  { gate: 'browser', projects: PROJECTS.filter((name) => CHROMIUM.includes(name)) },
-  { gate: 'engines', projects: PROJECTS.filter((name) => !CHROMIUM.includes(name)) },
+  { gate: 'browser', projects: GATING },
+  { gate: 'engines', projects: PROJECTS.filter((name) => !GATING.includes(name)) },
 ])('the shards of $gate', ({ gate, projects }) => {
   const matrix = shards(`${gate}-shards`);
 
@@ -47,6 +53,14 @@ describe.each([
     expect(lines).toContain('fail-fast: false\n');
     expect(lines).toContain('name: playwright-report-${{ matrix.project }}-${{ matrix.shard }}\n');
     expect(lines).not.toContain('continue-on-error');
+  });
+
+  it('leave out no shard and no step', () => {
+    const lines = job(`${gate}-shards`);
+    expect(lines).not.toMatch(/^\s*exclude:/m);
+    // Of the steps, the reports of a failure alone have a condition.
+    const conditions = [...lines.matchAll(/^ {6,}(?:- )?if: (.*)$/gm)].map((found) => found[1]);
+    expect(conditions).toEqual(['failure()']);
   });
 
   it('pass as one only if every one of them passed', () => {
