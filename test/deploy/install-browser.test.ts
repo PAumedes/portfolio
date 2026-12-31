@@ -13,18 +13,25 @@ let folder = '';
 /** Each call takes the next word of the plan for its kind: ok when there is none. */
 const STAND_IN = `#!/usr/bin/env bash
 if [ "$(basename "$0")" = sudo ]; then exec "$@"; fi
-case "$*" in *install-deps*) kind=deps ;; *dpkg* | *--configure*) kind=dpkg ;; *) kind=download ;; esac
+case "$(basename "$0") $*" in
+  tee*) kind=wait; cat >/dev/null ;;
+  pkill*) kind=kill ;;
+  apt-get*) kind=repair ;;
+  dpkg*) kind=dpkg ;;
+  *install-deps*) kind=deps ;;
+  *) kind=download ;;
+esac
 echo "$kind $*" >> "$FOLDER/calls"
 plan="$FOLDER/$kind"
 [ -f "$plan" ] || exit 0
 next=$(head -n 1 "$plan")
 sed -i 1d "$plan"
-case "$next" in stall) sleep 30 ;; fail) exit 1 ;; esac
+case "$next" in stall) sleep 30 ;; slow) sleep 2 ;; fail) exit 1 ;; esac
 `;
 
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), 'install-'));
-  for (const name of ['sudo', 'npx', 'node', 'dpkg']) {
+  for (const name of ['sudo', 'npx', 'node', 'dpkg', 'apt-get', 'pkill', 'tee']) {
     writeFileSync(join(folder, name), STAND_IN);
     chmodSync(join(folder, name), 0o755);
   }
@@ -41,7 +48,8 @@ function install(plans: Record<string, string[]>, args = ['--only-shell', 'chrom
     env: {
       PATH: `${folder}:${process.env.PATH ?? ''}`,
       FOLDER: folder,
-      INSTALL_LIMIT: '1s',
+      INSTALL_FIRST_LIMIT: '1s',
+      INSTALL_SECOND_LIMIT: '4s',
     },
     timeout: 20_000,
   });
@@ -54,24 +62,43 @@ describe('installing a browser in CI', () => {
     const { status, calls, lines } = install({});
 
     expect(status).toBe(0);
-    expect(calls).toEqual(['deps', 'download']);
-    expect(lines[0]).toContain('install-deps chromium');
-    expect(lines[1]).toContain('install --only-shell chromium');
+    expect(calls).toEqual(['wait', 'deps', 'download']);
+    // apt waits for whoever holds its lock, rather than failing at once.
+    expect(lines[0]).toContain('/etc/apt/apt.conf.d/');
+    expect(lines[1]).toContain('install-deps chromium');
+    expect(lines[2]).toContain('install --only-shell chromium');
   });
 
   it.each(['stall', 'fail'])('tries the system packages again after a %s', (what) => {
     const { status, calls } = install({ deps: [what] });
 
     expect(status).toBe(0);
-    // What was stopped halfway is finished before the second try.
-    expect(calls).toEqual(['deps', 'dpkg', 'deps', 'download']);
+    // What still holds a lock is ended, and what was stopped halfway is finished, first.
+    expect(calls).toEqual(['wait', 'deps', 'kill', 'dpkg', 'repair', 'deps', 'download']);
   });
 
   it.each(['stall', 'fail'])('tries the download again after a %s', (what) => {
     const { status, calls } = install({ download: [what] });
 
     expect(status).toBe(0);
-    expect(calls).toEqual(['deps', 'download', 'download']);
+    expect(calls).toEqual(['wait', 'deps', 'download', 'download']);
+  });
+
+  it('goes on to the second try when the repair fails too', () => {
+    const { status } = install({ deps: ['fail'], dpkg: ['fail'], repair: ['fail'] });
+
+    expect(status).toBe(0);
+  });
+
+  it.each(['deps', 'download'])('gives the second try of the %s longer', (kind) => {
+    expect(install({ [kind]: ['stall', 'slow'] }).status).toBe(0);
+  });
+
+  it('limits the first try to 75 seconds and the second to 180', () => {
+    const script = readFileSync('scripts/ci/install-browser.sh', 'utf8');
+
+    expect(script).toContain('first=${INSTALL_FIRST_LIMIT:-75s}\n');
+    expect(script).toContain('second=${INSTALL_SECOND_LIMIT:-180s}\n');
   });
 
   it.each(['deps', 'download'])('fails when the %s stalls or fails twice', (kind) => {
