@@ -1,6 +1,6 @@
-import type { Colour } from '../domain/colour';
 import { localisedPath, type Language } from '../domain/language';
 import type { Photo } from '../domain/photo';
+import { frameName, type Frame } from '../domain/share';
 import type { Slug } from '../domain/slug';
 
 /** The one place that knows where a photo is served from. */
@@ -14,8 +14,8 @@ export const personUrl = (language: Language, slug: Slug): string =>
   localisedPath(language, `/people/${slug}`);
 
 /** The share image of a series. What it shows is in the query, so that apps fetch a new one. */
-export const shareUrl = (slug: Slug, { storageKey }: Photo, colour: Colour): string =>
-  `/share/${slug}.jpg?v=${storageKey}-${colour.slice(1)}`;
+export const shareUrl = (slug: Slug, { storageKey }: Photo, frame: Frame): string =>
+  `/share/${slug}.jpg?v=${storageKey}-${frameName(frame)}`;
 
 /**
  * Where the pages of one response send a browser. The public site goes to the addresses above;

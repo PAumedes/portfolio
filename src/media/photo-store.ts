@@ -1,16 +1,15 @@
 /** The files of a photo in R2: the master that was uploaded, and the sizes made from it. */
-import type { Colour } from '../domain/colour';
 import { readJpeg } from '../domain/jpeg';
 import { uprightTurn } from '../domain/orientation';
 import { fail, ok, type Result } from '../domain/result';
-import { SHARE_SIZE } from '../domain/share';
+import { SHARE_SIZE, type Frame } from '../domain/share';
 import { widthsFor } from '../domain/sizes';
 import { masterKey, shareKey, sizeKey, sizesPrefix } from './keys';
 
 /** High enough that smooth studio backdrops do not band beside the paper of the page. */
 const WEBP_QUALITY = 88;
 
-/** A flat colour and one photo: small enough for any app that shows links. */
+/** One photo, filling or on a flat colour: small enough for any app that shows links. */
 const SHARE_QUALITY = 85;
 
 const QUOTA_USED = 9422;
@@ -37,8 +36,8 @@ export interface PhotoStore {
   receive(bytes: Uint8Array): Promise<Result<Received>>;
   /** Makes the size of one of the widths of a photo, unless it is there already. */
   makeSize(key: string, width: number): Promise<Result<null>>;
-  /** Makes the share image of a photo on `colour`, unless it is there already. */
-  makeShare(key: string, colour: Colour): Promise<Result<null>>;
+  /** Makes the share image of a photo in this frame, unless it is there already. */
+  makeShare(key: string, frame: Frame): Promise<Result<null>>;
   /** A stored photo as it is seen, and the widths still to make; null without a master. */
   inspect(key: string): Promise<Stored | null>;
   /** Removes the master and every size. */
@@ -62,11 +61,13 @@ export function photoStore(bindings: { bucket: R2Bucket; images: ImagesBinding }
     const file = await bucket.get(masterKey(key));
     if (!file) return fail(`There is no photo "${key}"`);
     const turn = uprightTurn(Number(master.customMetadata?.orientation));
+    // Within one transform Images trims before it turns, and a trim is of the upright photo.
+    const apart = wanted.trim !== undefined && Object.keys(turn).length > 0;
     try {
-      const made = await images
-        // R2 types its stream loosely; it is of bytes.
-        .input(file.body as ReadableStream<Uint8Array>)
-        .transform({ ...turn, ...wanted })
+      // R2 types its stream loosely; it is of bytes.
+      const source = images.input(file.body as ReadableStream<Uint8Array>);
+      const made = await (apart ? source.transform(turn) : source)
+        .transform(apart ? wanted : { ...turn, ...wanted })
         .output(output);
       // Its length is not known until it has all arrived, and R2 asks for it. Read whole, it
       // is also stored whole or not at all.
@@ -122,12 +123,16 @@ export function photoStore(bindings: { bucket: R2Bucket; images: ImagesBinding }
       );
     },
 
-    async makeShare(key, colour) {
+    async makeShare(key, frame) {
       const master = await bucket.head(masterKey(key));
       if (!master) return fail(`There is no photo "${key}"`);
-      // The whole photo, with the colour of its paper where it does not reach.
-      const wanted = { ...SHARE_SIZE, fit: 'pad', background: colour } as const;
-      return transformed(key, master, shareKey(key, colour), wanted, {
+      // Filled by the part of the photo that was chosen here, not one that Images would choose;
+      // or the whole photo, with the colour of its paper where it does not reach.
+      const wanted: ImageTransform =
+        'crop' in frame
+          ? { trim: frame.crop, ...SHARE_SIZE, fit: 'cover' }
+          : { ...SHARE_SIZE, fit: 'pad', background: frame.colour };
+      return transformed(key, master, shareKey(key, frame), wanted, {
         format: 'image/jpeg',
         quality: SHARE_QUALITY,
       });

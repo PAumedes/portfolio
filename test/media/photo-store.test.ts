@@ -21,19 +21,22 @@ const sizeOf = async (key: string) => env.IMAGES.info(streamOf(await bytesOf(key
 
 interface Asked {
   transform?: ImageTransform;
+  /** Every one asked for, in the order Images applies them. */
+  transforms: ImageTransform[];
   output?: ImageOutputOptions;
   calls: number;
 }
 
 /** An Images binding that records what it is asked, and answers with `outcome`. */
 function fakeImages(outcome: () => Uint8Array = () => new Uint8Array([1, 2, 3])) {
-  const asked: Asked = { calls: 0 };
+  const asked: Asked = { calls: 0, transforms: [] };
   const images = {
     input: () => {
       asked.calls++;
       const transformer = {
         transform: (transform: ImageTransform) => {
           asked.transform = transform;
+          asked.transforms.push(transform);
           return transformer;
         },
         output: (output: ImageOutputOptions) => {
@@ -173,28 +176,54 @@ describe('makeShare', () => {
     const { asked, store: faked } = fakeImages();
     const { key } = valueOf(await faked.receive(jpeg(exif({ orientation: 6 }))));
 
-    valueOf(await faked.makeShare(key, colour('#fde9fb')));
-    valueOf(await faked.makeShare(key, colour('#fde9fb')));
+    valueOf(await faked.makeShare(key, { colour: colour('#fde9fb') }));
+    valueOf(await faked.makeShare(key, { colour: colour('#fde9fb') }));
 
     expect(asked).toMatchObject({
       calls: 1,
-      transform: { rotate: 90, width: 1200, height: 630, fit: 'pad', background: '#fde9fb' },
+      // One step, so that pictures made before are made the same.
+      transforms: [{ rotate: 90, width: 1200, height: 630, fit: 'pad', background: '#fde9fb' }],
       output: { format: 'image/jpeg', quality: 85 },
     });
     expect(await keys()).toContain(`sizes/${key}/share-fde9fb.jpg`);
+  });
+
+  // Images trims before it turns, so the crop of the upright photo waits for a second step.
+  it('crops after turning the photo upright, then fills the picture', async () => {
+    const { asked, store: faked } = fakeImages();
+    const { key } = valueOf(await faked.receive(jpeg(exif({ orientation: 6 }))));
+    const crop = { left: 0, top: 213, width: 3000, height: 1575 };
+
+    valueOf(await faked.makeShare(key, { crop }));
+
+    expect(asked.transforms).toEqual([
+      { rotate: 90 },
+      { trim: crop, width: 1200, height: 630, fit: 'cover' },
+    ]);
+    expect(await keys()).toContain(`sizes/${key}/share-0-213-3000-1575.jpg`);
+  });
+
+  it('crops an upright photo in one step', async () => {
+    const { asked, store: faked } = fakeImages();
+    const { key } = valueOf(await faked.receive(jpeg()));
+    const crop = { left: 0, top: 0, width: 3000, height: 1575 };
+
+    valueOf(await faked.makeShare(key, { crop }));
+
+    expect(asked.transforms).toEqual([{ trim: crop, width: 1200, height: 630, fit: 'cover' }]);
   });
 
   it('says why when the free transformations are used up', async () => {
     const faked = failing(9422);
     const { key } = valueOf(await faked.receive(jpeg()));
 
-    expect(errorOf(await faked.makeShare(key, colour('#000000')))).toContain('used up');
+    expect(errorOf(await faked.makeShare(key, { colour: colour('#000000') }))).toContain('used up');
   });
 
   it('goes with the photo', async () => {
     const faked = fakeImages().store;
     const { key } = valueOf(await faked.receive(jpeg()));
-    valueOf(await faked.makeShare(key, colour('#000000')));
+    valueOf(await faked.makeShare(key, { colour: colour('#000000') }));
 
     await faked.delete(key);
 

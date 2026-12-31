@@ -44,7 +44,7 @@ site.get(
     shotOf: async (slug) => {
       const series = await seriesRepository(env.DB).findPublishedBySlug(slug);
       const shot = series && shareShot(series);
-      return shot ? { key: shot.photo.storageKey, colour: shot.colour } : null;
+      return shot ? { key: shot.photo.storageKey, frame: shot.frame } : null;
     },
     prefix: '/share/',
     cache: PUBLIC_CACHE,
