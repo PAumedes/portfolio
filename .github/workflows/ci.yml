@@ -13,6 +13,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request cancels the run it replaces. A run of `main`, which deploys, has a
+# group of its own and is never cancelled.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   WRANGLER_SEND_METRICS: 'false'
   WRANGLER_HIDE_BANNER: 'true'
@@ -33,8 +39,19 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  browser:
+  # Chromium, in shards. The specs of `order` put whole lists of the admin in order, which the
+  # others add to: here they have a job, and so data, of their own, and need no other project first.
+  browser-shards:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: browser, shard: 1, of: 4 }
+          - { project: browser, shard: 2, of: 4 }
+          - { project: browser, shard: 3, of: 4 }
+          - { project: browser, shard: 4, of: 4 }
+          - { project: order, shard: 1, of: 1 }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -42,19 +59,44 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:browser
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run build:client && npm run build:sample
+      - run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.of }} --no-deps
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}-${{ matrix.shard }}
           path: playwright-report/
 
-  # Safari's engine and Firefox's, apart so that the Chromium run stays fast.
-  engines:
+  # Passes only if every shard did: the state at a glance.
+  browser:
+    needs: browser-shards
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - if: needs.browser-shards.result != 'success'
+        run: exit 1
+
+  # Safari's engine and Firefox's.
+  engines-shards:
     # Not part of the deploy, which waits for check and browser.
     if: ${{ !inputs.deploying }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: webkit-desktop, shard: 1, of: 4 }
+          - { project: webkit-desktop, shard: 2, of: 4 }
+          - { project: webkit-desktop, shard: 3, of: 4 }
+          - { project: webkit-desktop, shard: 4, of: 4 }
+          - { project: webkit-iphone, shard: 1, of: 4 }
+          - { project: webkit-iphone, shard: 2, of: 4 }
+          - { project: webkit-iphone, shard: 3, of: 4 }
+          - { project: webkit-iphone, shard: 4, of: 4 }
+          - { project: firefox, shard: 1, of: 3 }
+          - { project: firefox, shard: 2, of: 3 }
+          - { project: firefox, shard: 3, of: 3 }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -62,10 +104,19 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps webkit firefox
-      - run: npm run test:engines
+      - run: npx playwright install --with-deps ${{ matrix.project == 'firefox' && 'firefox' || 'webkit' }}
+      - run: npm run build:client && npm run build:sample
+      - run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.of }} --no-deps
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report-engines
+          name: playwright-report-${{ matrix.project }}-${{ matrix.shard }}
           path: playwright-report/
+
+  engines:
+    needs: engines-shards
+    if: ${{ always() && !inputs.deploying }}
+    runs-on: ubuntu-latest
+    steps:
+      - if: needs.engines-shards.result != 'success'
+        run: exit 1
