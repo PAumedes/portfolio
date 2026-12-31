@@ -7,9 +7,10 @@ import { OPENINGS } from './test/browser/openings';
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH;
 
 /** One local server with its own data, so tests never touch what `npm run dev` shows. */
-function server(port: number, state: string, prepare: string) {
+function server(port: number, state: string, prepare?: string) {
+  const first = prepare === undefined ? '' : `${prepare} && `;
   return {
-    command: `${prepare} && npx wrangler dev --ip 127.0.0.1 --port ${port} --inspector-port ${port + 1000} --persist-to ${state}`,
+    command: `${first}npx wrangler dev --ip 127.0.0.1 --port ${port} --inspector-port ${port + 1000} --persist-to ${state}`,
     url: `http://127.0.0.1:${port}/health`,
     reuseExistingServer: false,
     timeout: 120_000,
@@ -18,11 +19,20 @@ function server(port: number, state: string, prepare: string) {
 }
 
 const SAMPLE = '.wrangler/browser-tests/sample';
-/** Built by `npm run test:browser` once, so that the servers do not build it over each other. */
-const sample = (state: string) => `node build/sample.mjs --persist-to ${state}`;
+const opening = (slug: string) => `.wrangler/browser-tests/${slug}`;
 const EMPTY = '.wrangler/browser-tests/empty';
 /** The admin changes its data, so it has a server and data of its own. */
 const ADMIN = '.wrangler/browser-tests/admin';
+
+/**
+ * The sample is loaded once, by the first server, and copied for the others: loading it takes far
+ * longer than starting a server. Playwright starts the servers one after another, in the order
+ * given. Built by `npm run test:browser`.
+ */
+const SAMPLES = [
+  `node build/sample.mjs --persist-to ${SAMPLE} --copy ${ADMIN}`,
+  ...OPENINGS.map(({ slug }) => `--copy-opening ${slug} ${opening(slug)}`),
+].join(' ');
 
 const ORDER = '**/admin-order.spec.ts';
 /** What the other engines run: the specs of the public site, and one journey of the admin. */
@@ -83,14 +93,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: [
-    server(8788, SAMPLE, sample(SAMPLE)),
+    server(8788, SAMPLE, SAMPLES),
     // The same sample opening with each other layout: each layout as the first paper.
-    ...OPENINGS.map(({ port, slug }) => {
-      const state = `.wrangler/browser-tests/${slug}`;
-      return server(port, state, `${sample(state)} --first ${slug}`);
-    }),
+    ...OPENINGS.map(({ port, slug }) => server(port, opening(slug))),
     {
-      command: `rm -rf ${ADMIN} && ${sample(ADMIN)} && node scripts/dev-admin.ts --port ${ADMIN_PORT} --persist-to ${ADMIN}`,
+      command: `node scripts/dev-admin.ts --port ${ADMIN_PORT} --persist-to ${ADMIN}`,
       url: `http://127.0.0.1:${ADMIN_PORT}/health`,
       reuseExistingServer: false,
       timeout: 120_000,
