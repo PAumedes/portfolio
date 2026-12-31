@@ -1,7 +1,7 @@
 /** The admin as the owner uses it, on a phone and a desktop, with no script of its own. */
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { framesLoaded, newSeries, openPart, picture, upload } from './admin-pages';
+import { framesLoaded, newSeries, openPart, picture, toNewPage, upload } from './admin-pages';
 import { ADMIN, UNSIGNED } from './admin-server';
 import { expect, PHONE, test } from './fixtures';
 
@@ -74,12 +74,15 @@ for (const [device, viewport] of [
 
       // Not on the site yet, and on show in the preview.
       expect((await page.request.get(`/series/${slug}`)).status()).toBe(404);
-      await page.getByRole('link', { name: 'Series page, English' }).click();
+      // The editor has the title as its heading too, and photos of its own.
+      await toNewPage(page, () => page.getByRole('link', { name: 'Series page, English' }).click());
       await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
       expect(await loaded(page, 'main img')).toBe(2);
       await page.getByRole('link', { name: 'Back to the editor' }).click();
 
-      await page.getByRole('button', { name: 'Publish', exact: true }).click();
+      await toNewPage(page, () =>
+        page.getByRole('button', { name: 'Publish', exact: true }).click(),
+      );
       await expect(saved(page)).toHaveText('Saved');
 
       // Ticked from the start, it is on the home page.
@@ -158,7 +161,7 @@ test.describe('by keyboard alone', () => {
     await expect(page.getByRole('status')).toHaveText('Saved');
     await expect(across).toHaveValue('53');
 
-    await page.getByRole('link', { name: 'All photos of Keys' }).click();
+    await toNewPage(page, () => page.getByRole('link', { name: 'All photos of Keys' }).click());
     expect(await widths()).toEqual(['900', '600']);
   });
 });

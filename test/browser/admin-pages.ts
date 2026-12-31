@@ -34,6 +34,16 @@ export async function upload(page: Page, series: string, bytes: Buffer): Promise
   await post(`/admin/series/${series}/photos/${key}`);
 }
 
+/**
+ * Does `act` and waits for the page it leads to, loaded and with its script run. What the old page
+ * shows, such as "Saved" over a form with nothing to save, can look like what the new one will.
+ */
+export async function toNewPage(page: Page, act: () => Promise<unknown>): Promise<void> {
+  const loaded = page.waitForEvent('load');
+  await act();
+  await loaded;
+}
+
 /** Makes a draft and returns its id. */
 export async function newSeries(page: Page, title: string, category?: string): Promise<string> {
   await page.goto('/admin');

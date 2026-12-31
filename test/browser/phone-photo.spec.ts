@@ -5,7 +5,7 @@
 import type { Page } from '@playwright/test';
 
 import { drag, ids } from './admin-drags';
-import { newSeries, picture, upload } from './admin-pages';
+import { newSeries, picture, toNewPage, upload } from './admin-pages';
 import { ADMIN } from './admin-server';
 import { expect, PHONE, test } from './fixtures';
 
@@ -45,6 +45,7 @@ const marks = (page: Page) =>
   );
 const save = (page: Page) => page.getByRole('button', { name: 'Save', exact: true });
 const status = (page: Page) => page.locator('.topbar .state');
+const saveAndLoad = (page: Page) => toNewPage(page, () => save(page).click());
 const stage = (page: Page) => page.locator('[data-preview-stage]');
 const shown = (page: Page) =>
   page
@@ -81,7 +82,7 @@ test('a tap chooses what phones open with, which Save keeps', async ({ page }) =
   await expect(status(page)).toHaveText('Saved');
 
   await forPhones(page, 2).press('Enter');
-  await save(page).click();
+  await saveAndLoad(page);
   await expect(page).toHaveURL(/saved=series/);
   expect(await marks(page)).toEqual(['Opens', '', 'Phone']);
   await expect(status(page)).toContainText('Saved');
@@ -123,7 +124,7 @@ test.describe('the switch after the page is loaded again', () => {
     await device(page, 'Phone').click();
     await forPhones(page, 2).click();
 
-    await save(page).click();
+    await saveAndLoad(page);
     await expect(page).toHaveURL(/saved=series/);
     await phoneAsBefore(page);
     // So the next tap chooses for phones, and the opening stays.
@@ -131,7 +132,7 @@ test.describe('the switch after the page is loaded again', () => {
     expect(await marks(page)).toEqual(['Opens Phone', '', '']);
 
     page.once('dialog', (dialog) => void dialog.accept());
-    await page.locator('[data-undo]').click();
+    await toNewPage(page, () => page.locator('[data-undo]').click());
     await expect(page).toHaveURL(/undone=/);
     await phoneAsBefore(page);
     expect(await marks(page)).toEqual(['Opens', '', 'Phone']);
@@ -157,7 +158,7 @@ test.describe('the switch after the page is loaded again', () => {
     const other = await context.newPage();
     await other.goto(page.url());
     await item(other, 1).locator('.thumb').click();
-    await save(other).click();
+    await saveAndLoad(other);
     await expect(other).toHaveURL(/saved=series/);
     await other.close();
 
@@ -169,7 +170,7 @@ test.describe('the switch after the page is loaded again', () => {
     await expect(device(page, 'Computer')).toHaveAttribute('aria-pressed', 'true');
     // Nor does it come back with a horizontal opening at the next load.
     await page.locator('[data-preview-switches]').getByRole('button', { name: 'Laptop' }).click();
-    await save(page).click();
+    await saveAndLoad(page);
     await expect(page).toHaveURL(/saved=series/);
     await expect(device(page, 'Computer')).toHaveAttribute('aria-pressed', 'true');
     await expect(stage(page)).toHaveAttribute('data-screen', 'laptop');
@@ -279,7 +280,7 @@ const uprightBoxes = (page: Page) =>
 async function chooseFirst(page: Page) {
   await device(page, 'Phone').click();
   await forPhones(page, 0).click();
-  await save(page).click();
+  await saveAndLoad(page);
   await expect(page).toHaveURL(/saved=series/);
 }
 
@@ -357,12 +358,12 @@ test.describe('without the script', () => {
     await expect(device(page, 'Phone')).toBeHidden();
 
     await box(2).check();
-    await save(page).click();
+    await saveAndLoad(page);
     await expect(box(2)).toBeChecked();
     expect(await marks(page)).toEqual(['Opens', '', 'Phone']);
 
     await first.check();
-    await save(page).click();
+    await saveAndLoad(page);
     await expect(first).toBeChecked();
   });
 });
