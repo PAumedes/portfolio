@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPaper, flatPaper } from '../../src/domain/paper';
-import { fillCrop, firstInRack, shareShot } from '../../src/domain/share';
+import { fillCrop, firstInRack, frameName, shareShot } from '../../src/domain/share';
 import { colour, photo, series } from '../support/builders';
 import { valueOf } from '../support/result';
 
@@ -84,6 +84,23 @@ describe('the part of a photo that fills a share image', () => {
     [100, 495],
   ])('with the focus at %i across, starts %i from the left', (x, left) => {
     expect(cropOf(2400, 1000, x, 80)).toMatchObject({ left, top: 0 });
+  });
+});
+
+describe('the frame of a share image', () => {
+  it('is the crop of a photo that fills it, around its focus point', () => {
+    const wide = photo('one', { width: 3000, height: 2000, focus: { x: 50, y: 0 } });
+
+    const shot = shareShot({ ...series('Lilac'), photos: [wide] });
+
+    expect(shot?.frame).toEqual({ crop: { left: 0, top: 0, width: 3000, height: 1575 } });
+  });
+
+  it('is named by the colour, or by the crop', () => {
+    expect(frameName({ colour: colour('#fde9fb') })).toBe('fde9fb');
+    expect(frameName({ crop: { left: 0, top: 213, width: 3000, height: 1575 } })).toBe(
+      '0-213-3000-1575',
+    );
   });
 });
 

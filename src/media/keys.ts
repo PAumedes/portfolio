@@ -14,7 +14,8 @@ export const sizeKey = (key: string, width: number): string => `${sizesPrefix(ke
 export const shareKey = (key: string, frame: Frame): string =>
   `${sizesPrefix(key)}share-${frameName(frame)}.jpg`;
 
-const FILE = /^(?:masters\/([\w-]+)\.jpg|sizes\/([\w-]+)\/(?:\d+\.webp|share-[0-9a-f]{6}\.jpg))$/;
+const FILE =
+  /^(?:masters\/([\w-]+)\.jpg|sizes\/([\w-]+)\/(?:\d+\.webp|share-(?:[0-9a-f]{6}|\d+(?:-\d+){3})\.jpg))$/;
 
 /** The storage key of the photo a file belongs to; null for a file that is of none. */
 export function keyOfFile(file: string): string | null {

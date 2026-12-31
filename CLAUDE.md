@@ -19,7 +19,8 @@ several roles, the trade's words untranslated and no name in the home page's bar
 (`credits-and-words`); the editor of a series as one page with one save, all or nothing
 (`series-editor`: with tabs, a live preview of what is not saved and colour pairs from the
 photos); the photo phones open with, chosen where a series opens with a horizontal one, which then
-may fill an upright screen (`phone-photo`). Update this section in each PR.
+may fill an upright screen (`phone-photo`); a horizontal photo fills the picture of a shared link,
+around its focus point (`share-fills`). Update this section in each PR.
 
 ## Commands
 

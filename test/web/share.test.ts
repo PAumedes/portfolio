@@ -21,13 +21,17 @@ const get = (path: string, init?: RequestInit) =>
 const files = async () => (await env.PHOTOS.list()).objects.map(({ key }) => key).sort();
 
 /** A published series with one real photo in the bucket. */
-async function addSeries(name: string, input: Partial<SeriesInput> = {}) {
+async function addSeries(
+  name: string,
+  input: Partial<SeriesInput> = {},
+  { width, height } = { width: 600, height: 900 },
+) {
   const store = photoStore({ bucket: env.PHOTOS, images: env.IMAGES });
-  const { key } = valueOf(await store.receive(await picture(600, 900)));
+  const { key } = valueOf(await store.receive(await picture(width, height)));
   const all = seriesRepository(env.DB);
   const id = valueOf(await all.create(series(name, { published: true, ...input })));
-  valueOf(await photoRepository(env.DB).add(id, photo(key, { width: 600, height: 900 })));
-  return { id, key, store };
+  const photoId = valueOf(await photoRepository(env.DB).add(id, photo(key, { width, height })));
+  return { id, key, photoId, store };
 }
 
 beforeEach(async () => {
@@ -72,6 +76,28 @@ describe('GET /share/<series>.jpg', () => {
     await (await get('/share/lilac.jpg?v=old')).arrayBuffer();
 
     expect(await files()).toContain(`sizes/${key}/share-000000.jpg`);
+  });
+
+  it('makes another for a horizontal photo when its focus point moves', async () => {
+    const size = { width: 900, height: 600 };
+    const { key, photoId } = await addSeries('Lilac', {}, size);
+    await (await get('/share/lilac.jpg')).arrayBuffer();
+    valueOf(
+      await photoRepository(env.DB).update(
+        photoId,
+        photo(key, { ...size, focus: { x: 50, y: 0 } }),
+      ),
+    );
+
+    const moved = await get('/share/lilac.jpg?v=old');
+
+    expect(moved.status).toBe(200);
+    await moved.arrayBuffer();
+    expect(await files()).toEqual([
+      `masters/${key}.jpg`,
+      `sizes/${key}/share-0-0-900-473.jpg`,
+      `sizes/${key}/share-0-64-900-473.jpg`,
+    ]);
   });
 
   it.each(['/share/draft.jpg', '/share/none.jpg', '/share/lilac.png', '/share/lilac', '/share/'])(
@@ -146,6 +172,29 @@ describe('a link to a page', () => {
       'twitter:description': meta['og:description'],
     });
   });
+
+  it.each(['/', '/en/work', '/about', '/series/wide', '/people/ada'])(
+    'to %s names the crop of a horizontal photo, which moves with its focus point',
+    async (path) => {
+      const size = { width: 900, height: 600 };
+      const wide = await addSeries('Wide', { homePosition: 0 }, size);
+      const ada = valueOf(await peopleRepository(env.DB).create(person('Ada')));
+      valueOf(
+        await seriesRepository(env.DB).setCredits(wide.id, [{ personId: ada, role: 'model' }]),
+      );
+      const address = (crop: string) => `${ORIGIN}/share/wide.jpg?v=${wide.key}-${crop}`;
+      expect((await metaOf(path))['og:image']).toBe(address('0-64-900-473'));
+
+      valueOf(
+        await photoRepository(env.DB).update(
+          wide.photoId,
+          photo(wide.key, { ...size, homePosition: null, focus: { x: 50, y: 100 } }),
+        ),
+      );
+
+      expect((await metaOf(path))['og:image']).toBe(address('0-127-900-473'));
+    },
+  );
 
   it('says a little without a picture when the rack is empty', async () => {
     const meta = await metaOf('/about');

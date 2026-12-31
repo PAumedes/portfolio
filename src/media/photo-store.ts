@@ -9,7 +9,7 @@ import { masterKey, shareKey, sizeKey, sizesPrefix } from './keys';
 /** High enough that smooth studio backdrops do not band beside the paper of the page. */
 const WEBP_QUALITY = 88;
 
-/** A flat colour and one photo: small enough for any app that shows links. */
+/** One photo, filling or on a flat colour: small enough for any app that shows links. */
 const SHARE_QUALITY = 85;
 
 const QUOTA_USED = 9422;
@@ -61,11 +61,13 @@ export function photoStore(bindings: { bucket: R2Bucket; images: ImagesBinding }
     const file = await bucket.get(masterKey(key));
     if (!file) return fail(`There is no photo "${key}"`);
     const turn = uprightTurn(Number(master.customMetadata?.orientation));
+    // Within one transform Images trims before it turns, and a trim is of the upright photo.
+    const apart = wanted.trim !== undefined && Object.keys(turn).length > 0;
     try {
-      const made = await images
-        // R2 types its stream loosely; it is of bytes.
-        .input(file.body as ReadableStream<Uint8Array>)
-        .transform({ ...turn, ...wanted })
+      // R2 types its stream loosely; it is of bytes.
+      const source = images.input(file.body as ReadableStream<Uint8Array>);
+      const made = await (apart ? source.transform(turn) : source)
+        .transform(apart ? wanted : { ...turn, ...wanted })
         .output(output);
       // Its length is not known until it has all arrived, and R2 asks for it. Read whole, it
       // is also stored whole or not at all.
@@ -124,8 +126,12 @@ export function photoStore(bindings: { bucket: R2Bucket; images: ImagesBinding }
     async makeShare(key, frame) {
       const master = await bucket.head(masterKey(key));
       if (!master) return fail(`There is no photo "${key}"`);
-      // The whole photo, with the colour of its paper where it does not reach.
-      const wanted = { ...SHARE_SIZE, fit: 'pad', background: frame.colour } as const;
+      // Filled by the part of the photo that was chosen here, not one that Images would choose;
+      // or the whole photo, with the colour of its paper where it does not reach.
+      const wanted: ImageTransform =
+        'crop' in frame
+          ? { trim: frame.crop, ...SHARE_SIZE, fit: 'cover' }
+          : { ...SHARE_SIZE, fit: 'pad', background: frame.colour };
       return transformed(key, master, shareKey(key, frame), wanted, {
         format: 'image/jpeg',
         quality: SHARE_QUALITY,

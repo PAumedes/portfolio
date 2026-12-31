@@ -40,13 +40,15 @@ export function fillCrop({ width, height, focus }: Pick<Photo, 'width' | 'height
   } satisfies Crop;
 }
 
-/** How the photo stands in the picture: whole, on a paper of this colour. */
-export interface Frame {
-  readonly colour: Colour;
-}
+/** How the photo stands in the picture: whole on a paper of a colour, or filling it. */
+export type Frame = { readonly colour: Colour } | { readonly crop: Crop };
 
 /** What tells a picture of a photo from its others, in its address and in its file. */
-export const frameName = ({ colour }: Frame): string => colour.slice(1);
+export function frameName(frame: Frame): string {
+  if ('colour' in frame) return frame.colour.slice(1);
+  const { left, top, width, height } = frame.crop;
+  return [left, top, width, height].join('-');
+}
 
 interface Shown<T> {
   readonly layout: Layout;
@@ -54,10 +56,16 @@ interface Shown<T> {
   readonly photos: readonly T[];
 }
 
-/** The photo that opens a series, and how it is framed: on the colour of its paper there. */
+/**
+ * The photo that opens a series, and how it is framed: filling the picture if it can, else
+ * whole on the colour of its paper there.
+ */
 export function shareShot<T extends Photo>({ layout, paper, photos }: Shown<T>) {
   const [photo] = openingPhotos(layout, photos);
-  return photo ? { photo, frame: { colour: middleColour(photo.paper ?? paper) } } : null;
+  if (!photo) return null;
+  const crop = fillCrop(photo);
+  const frame: Frame = crop ? { crop } : { colour: middleColour(photo.paper ?? paper) };
+  return { photo, frame };
 }
 
 /** The first series of the home page rack, from a list in the order set in the admin. */
