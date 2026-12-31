@@ -19,6 +19,7 @@ export function sheetPhotos(form: HTMLFormElement): Shown[] {
       width: Number(image?.getAttribute('width')),
       height: Number(image?.getAttribute('height')),
       homePosition: stored === '' ? null : Number(stored),
+      onPhone: item.querySelector<HTMLInputElement>('[name="onPhone"]')?.checked ?? false,
       url: image?.getAttribute('src') ?? '',
       focus: image?.dataset.focus ?? '',
     };

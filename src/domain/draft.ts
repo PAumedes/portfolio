@@ -56,6 +56,8 @@ export interface Edit {
   readonly order?: readonly number[];
   /** The photos it opens with, in the order they do. */
   readonly openings?: readonly number[];
+  /** The photo chosen for phones; null to leave it to them. */
+  readonly onPhone?: number | null;
   /** The rows of the credits, which replace all there are. */
   readonly rows?: readonly CreditRow[];
 }
@@ -261,6 +263,15 @@ function readOpenings(reading: Reading): Pick<Edit, 'openings'> {
   return sameList(openings, before) ? {} : { openings };
 }
 
+/** The photo chosen for phones: its id, or empty for none. A form that does not say keeps it. */
+function readOnPhone({ fields, stored }: Reading): Pick<Edit, 'onPhone'> {
+  const typed = fields.get('onPhone');
+  if (typed === null) return {};
+  const onPhone = typed === '' ? null : known(stored, [typed])[0];
+  const before = stored.photos.find((photo) => photo.onPhone)?.id ?? null;
+  return onPhone === undefined || onPhone === before ? {} : { onPhone };
+}
+
 const comparable = (rows: readonly CreditRow[]) =>
   JSON.stringify(
     rows
@@ -319,6 +330,7 @@ export function readDraft(
     ...readHome(reading),
     ...readOrder(reading),
     ...readOpenings(reading),
+    ...readOnPhone(reading),
     ...readRows(reading),
   };
   return { edit, problems: reading.problems };
@@ -342,16 +354,20 @@ function creditsOf<P extends Person>(
   });
 }
 
-function photosOf<S extends Editable>(stored: S, { order, openings }: Edit): S['photos'] {
+function photosOf<S extends Editable>(stored: S, edit: Edit): S['photos'] {
+  const { order, openings, onPhone } = edit;
   const byId = new Map(stored.photos.map((photo) => [photo.id, photo]));
   const ordered = order
     ? order.flatMap((id) => byId.get(id) ?? [])
     : (stored.photos as S['photos']);
-  if (!openings) return ordered;
-  return ordered.map((photo) => {
-    const place = openings.indexOf(photo.id);
-    return { ...photo, homePosition: place < 0 ? null : place };
-  });
+  const opened = openings
+    ? ordered.map((photo) => {
+        const place = openings.indexOf(photo.id);
+        return { ...photo, homePosition: place < 0 ? null : place };
+      })
+    : ordered;
+  if (onPhone === undefined) return opened;
+  return opened.map((photo) => ({ ...photo, onPhone: photo.id === onPhone }));
 }
 
 /** A place after every other, for a series that is to be given the last one. */

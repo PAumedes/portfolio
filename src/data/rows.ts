@@ -62,6 +62,7 @@ export interface PhotoRow {
   focus_x: number;
   focus_y: number;
   home_position: number | null;
+  on_phone: number;
 }
 
 export type CreditRow = PersonRow & { series_id: number; role: string };
@@ -97,6 +98,7 @@ export function toPhoto(row: PhotoRow, seriesSlug: string): StoredPhoto {
     ink: row.ink === null ? null : intact(parseColour(row.ink), record),
     focus: { x: row.focus_x, y: row.focus_y },
     homePosition: row.home_position,
+    onPhone: row.on_phone === 1,
   });
   return { id: row.id, ...intact(photo, record) };
 }

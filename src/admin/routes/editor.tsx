@@ -168,12 +168,13 @@ function writeOf(
   // What is written has to leave a series that its rules allow.
   const made = createSeries({ ...found, ...columns });
   if (!made.ok) throw new Error(made.error);
-  const { onHome, order, openings } = edit;
+  const { onHome, order, openings, onPhone } = edit;
   return {
     ...(Object.keys(columns).length > 0 && { series: columns }),
     ...(onHome !== undefined && { onHome }),
     ...(order && { order }),
     ...(openings && { openings }),
+    ...(onPhone !== undefined && { onPhone }),
     ...(credits && { credits }),
   };
 }

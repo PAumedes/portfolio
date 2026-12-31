@@ -656,14 +656,16 @@ button:disabled,
   justify-content: space-between;
 }
 
-.switches button {
+.switches button,
+.opens-on button {
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
   padding: 0;
 }
 
-.switches [aria-pressed='true'] {
+.switches [aria-pressed='true'],
+.opens-on [aria-pressed='true'] {
   border-bottom-color: #14110f;
 }
 
@@ -1058,10 +1060,15 @@ button:disabled,
   text-align: center;
 }
 
+.shot {
+  position: relative;
+  cursor: pointer;
+}
+
 .pick {
   position: relative;
   display: block;
-  cursor: pointer;
+  cursor: inherit;
 }
 
 .pick input {
@@ -1098,18 +1105,94 @@ button:disabled,
   object-position: 50% 25%;
 }
 
-.thumb .opens {
+/* One under the other where a photo that has both marks is too narrow for them. */
+.thumb .marks {
   position: absolute;
+  right: 0;
   bottom: 0;
   left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.thumb .marks .mark {
   margin: 0;
   background: #14110f;
   padding: 0.25rem 0.625rem;
   color: #ffffff;
 }
 
-.thumb .opens:empty {
+.thumb .marks .mark:empty {
   display: none;
+}
+
+/*
+ * What phones open with: the switch, as those of the preview, and with it on Phone a button over
+ * each photo in place of its box.
+ */
+.phone-choice {
+  margin-bottom: 1rem;
+}
+
+.opens-on,
+.opens-on [role='group'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1.25rem;
+}
+
+.opens-on {
+  margin-bottom: 0.5rem;
+}
+
+.opens-on p {
+  margin: 0;
+}
+
+.opens-on[hidden],
+.check[hidden] {
+  display: none;
+}
+
+.choose-phone {
+  position: absolute;
+  inset: 0;
+  cursor: inherit;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.choose-phone:focus-visible {
+  outline: 2px solid #14110f;
+  outline-offset: 6px;
+}
+
+.sheet[data-choosing='phone'] .pick :is([data-opens], .visually-hidden) {
+  visibility: hidden;
+}
+
+/* The outline is round what the taps choose. */
+.sheet[data-choosing='phone'] .pick .thumb {
+  outline: none;
+}
+
+.sheet[data-choosing='phone'] li:has([data-phone-mark]:not(:empty)) .thumb {
+  outline: 2px solid #14110f;
+  outline-offset: 2px;
+}
+
+.sheet .on-phones {
+  justify-content: center;
+}
+
+@media (scripting: enabled) {
+  .on-phones {
+    display: none;
+  }
 }
 
 /* Small, so that twenty photos stay within two screens of a phone. */

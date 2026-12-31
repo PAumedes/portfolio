@@ -40,6 +40,12 @@ describe('publishWarnings', () => {
     expect(warnings({ layout: 'cover', photos: [wide('a')] })).toEqual(['noVertical']);
   });
 
+  it('says no more of it once a photo is chosen for phones', () => {
+    const chosen = { ...wide('a'), onPhone: true };
+
+    expect(warnings({ layout: 'cover', photos: [chosen] })).toEqual([]);
+  });
+
   it('says first of all that the colours are still those of a new series', () => {
     const fresh = { paper: flatPaper(colour('#ffffff')), credits: [] };
 

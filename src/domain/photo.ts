@@ -20,6 +20,8 @@ export interface Photo {
   readonly focus: Focus;
   /** Place among the photos that open the series on the home page; null keeps it out. */
   readonly homePosition: number | null;
+  /** Chosen for upright screens, in place of a horizontal photo that opens the series. */
+  readonly onPhone: boolean;
 }
 
 export interface PhotoInput {
@@ -33,6 +35,7 @@ export interface PhotoInput {
   readonly ink?: Colour | null;
   readonly focus?: Focus;
   readonly homePosition?: number | null;
+  readonly onPhone?: boolean;
 }
 
 export function createPhoto(input: PhotoInput): Result<Photo> {
@@ -62,6 +65,7 @@ export function createPhoto(input: PhotoInput): Result<Photo> {
     ink: input.ink ?? null,
     focus: focus.value,
     homePosition,
+    onPhone: input.onPhone ?? false,
   });
 }
 

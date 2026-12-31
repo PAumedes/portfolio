@@ -348,3 +348,44 @@ describe('the boxes beside a script that tells of every tap', () => {
     expect(edit({ opens: '2', tapsTold: '' }).edit.openings).toEqual([2]);
   });
 });
+
+describe('the photo phones open with, in a draft', () => {
+  const chosen = (id: number | null) =>
+    stored({
+      photos: [1, 2, 3].map((one) => ({
+        ...photo(`photo-${one}`, { onPhone: one === id }),
+        id: one,
+      })),
+    });
+  const onPhone = (series: Editable) =>
+    series.photos.filter((one) => one.onPhone).map(({ id }) => id);
+
+  it('is the one the form sends, where that differs', () => {
+    expect(edit({ onPhone: '2' }).edit.onPhone).toBe(2);
+    expect(edit({ onPhone: '3' }, chosen(2)).edit.onPhone).toBe(3);
+    expect(edit({ onPhone: '' }, chosen(2)).edit.onPhone).toBeNull();
+  });
+
+  it('changes nothing when it is as stored', () => {
+    expect(edit({ onPhone: '' })).toEqual(nothing);
+    expect(edit({ onPhone: '2' }, chosen(2))).toEqual(nothing);
+  });
+
+  it('is neither chosen nor let go of by a form that does not send it', () => {
+    expect(edit({}, chosen(2))).toEqual(nothing);
+  });
+
+  it('stays as stored for a photo the series has not', () => {
+    expect(edit({ onPhone: '9' }, chosen(2))).toEqual(nothing);
+    expect(edit({ onPhone: 'x' })).toEqual(nothing);
+  });
+
+  it('shows as it would be saved', () => {
+    const as = (typed: string, series: Editable) =>
+      onPhone(applyEdit(series, edit({ onPhone: typed }, series).edit, [ada]));
+
+    expect(as('3', chosen(2))).toEqual([3]);
+    expect(as('', chosen(2))).toEqual([]);
+    expect(as('2', chosen(2))).toEqual([2]);
+  });
+});

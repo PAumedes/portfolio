@@ -2,7 +2,7 @@
  * Which photos open the series, as the sheet of the editor shows them: those tapped, or while
  * none was, those the site would pick. The rules are domain/'s; this needs no page.
  */
-import { OPENING_ROOM, openingPhotos, tapOpening } from '../../domain/opening';
+import { OPENING_ROOM, openingPhotos, phonePhoto, tapOpening } from '../../domain/opening';
 import type { Layout } from '../../domain/series';
 
 export interface SheetPhoto {
@@ -11,6 +11,8 @@ export interface SheetPhoto {
   readonly height: number;
   /** As stored: null when it is not marked to open the series. */
   readonly homePosition: number | null;
+  /** Whether it is the one chosen for phones. */
+  readonly onPhone: boolean;
 }
 
 /**
@@ -46,3 +48,22 @@ export function afterTap(
   const same = next.length === byItself.length && next.every((one, at) => byItself[at] === one);
   return same ? [] : next;
 }
+
+/**
+ * The photo phones open with in place of a horizontal one, chosen or not, as the sheet has it
+ * now; nothing where the series opens with a vertical one. `photos` as `openingNow` takes them.
+ */
+export function phoneNow(
+  layout: Layout,
+  photos: readonly SheetPhoto[],
+  tapped: readonly number[],
+  stored: Layout | undefined,
+): number | undefined {
+  const byId = new Map(photos.map((photo) => [photo.id, photo]));
+  const opening = openingNow(layout, photos, tapped, stored).flatMap((id) => byId.get(id) ?? []);
+  return phonePhoto(opening, photos)?.id;
+}
+
+/** What is chosen for phones once `id` is tapped: nothing when it was the one. */
+export const afterPhoneTap = (chosen: number | undefined, id: number): number | undefined =>
+  chosen === id ? undefined : id;

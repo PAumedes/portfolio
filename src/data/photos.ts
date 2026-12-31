@@ -20,7 +20,7 @@ export interface PhotoRepository {
   usedKeys(storageKeys: readonly string[]): Promise<Set<string>>;
   /**
    * Changes everything about a photo except its file, and in the same write the place in the
-   * opening of the `others` given.
+   * opening of the `others` given. Whether phones show it is the editor's to say.
    */
   update(id: number, photo: Photo, others?: readonly Place[]): Promise<Result<null>>;
   /**
@@ -96,12 +96,19 @@ export function photoRepository(db: D1Database): PhotoRepository {
         .prepare(
           `INSERT INTO photo (series_id, storage_key, width, height, alt_es, alt_en,
              starts_developed, title_es, title_en, paper, ink, focus_x, focus_y, home_position,
-             position)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14,
+             on_phone, position)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
              (SELECT COALESCE(MAX(position) + 1, 0) FROM photo WHERE series_id = ?1))
            RETURNING id`,
         )
-        .bind(seriesId, photo.storageKey, photo.width, photo.height, ...detailValues(photo));
+        .bind(
+          seriesId,
+          photo.storageKey,
+          photo.width,
+          photo.height,
+          ...detailValues(photo),
+          Number(photo.onPhone),
+        );
       return expecting(
         {
           'UNIQUE constraint failed: photo.storage_key': 'That storage key is in use',

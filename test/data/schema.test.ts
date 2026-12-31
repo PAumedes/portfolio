@@ -244,3 +244,30 @@ describe('when a series last changed', () => {
     expect(await count('photo')).toBe(0);
   });
 });
+
+describe('the photo phones open with', () => {
+  beforeEach(async () => {
+    await insertSeries();
+  });
+
+  it('is none unless one is chosen', async () => {
+    await insertPhoto();
+
+    expect(await db.prepare('SELECT on_phone FROM photo').first<number>('on_phone')).toBe(0);
+  });
+
+  it('is 0 or 1', async () => {
+    await expect(insertPhoto({ on_phone: '2' })).rejects.toThrow(/CHECK/);
+  });
+
+  it('is one at most in a series', async () => {
+    await insertPhoto({ on_phone: '1' });
+
+    await expect(insertPhoto({ storage_key: "'photos/2'", on_phone: '1' })).rejects.toThrow(
+      /UNIQUE/,
+    );
+    await insertSeries({ id: '2', slug: "'other'" });
+    await insertPhoto({ series_id: '2', storage_key: "'photos/3'", on_phone: '1' });
+    expect(await count('photo')).toBe(2);
+  });
+});

@@ -93,6 +93,15 @@ describe('photo repository', () => {
     expect(errorOf(await photos.update(second, marked))).toContain('home position');
   });
 
+  it('keeps which photo phones show, and an update of its details leaves that be', async () => {
+    const photoId = valueOf(await photos.add(id, photo('photos/1', { onPhone: true })));
+
+    valueOf(await photos.update(photoId, photo('photos/1', { focus: { x: 0, y: 25 } })));
+
+    const found = await allSeries.findPublishedBySlug('lilac');
+    expect(found?.photos[0]).toMatchObject({ onPhone: true, focus: { x: 0, y: 25 } });
+  });
+
   it('deletes a photo and returns its storage key', async () => {
     const photoId = await add('photos/1');
     await add('photos/2');
