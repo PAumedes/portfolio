@@ -47,6 +47,10 @@ Dependencies point inwards: `web`, `admin`, `data` and `media` may use `domain`;
 - **Share images.** `/share/<slug>.jpg` is the opening photo of a published series, whole, on the colour of its paper nearest the middle: 1200×630 JPEG (`fit: pad`). Home, work and about use the first series of the rack, a person page the first of theirs. It is made on the first request and kept as `sizes/<storage key>/share-<colour>.jpg`, so only the current photo and colour can be asked for, a new one makes a new file, and it is deleted with the photo. The query names both, for apps to fetch a new one. If it cannot be made (quota), the answer is 404.
 - **Icons.** `scripts/build-client.ts` draws the touch icon and the manifest icons from `favicon.svg`.
 
+## CI
+
+`ci.yml` runs `check`, the Chromium tests in shards (`browser-shards`) and Safari's engine and Firefox's in shards (`engines-shards`, not on a deploy). `browser` and `engines` pass only if all their shards did. The specs of `order` run in a job of their own with `--no-deps`: they need data no other test has added to, not the other tests. `test/deploy/ci.test.ts` fails if a project of Playwright or a shard of one is missing from the matrix. A newer push to a pull request cancels the run it replaces.
+
 ## Deploying
 
 `.github/workflows/deploy.yml` runs on every push to `main` and by hand; started by hand on another branch it fails and says so. It calls `ci.yml`, and only when `check` and `browser` pass does the deploy job, alone with the secrets, run `scripts/deploy/main.ts`. One runs at a time, is never cancelled halfway, and every one that waits is kept (`queue: max`). A run whose commit is no longer the tip of `main` does nothing and stays green, so that an older commit never deploys over a newer one. [LAUNCH.md](LAUNCH.md) is the owner's guide.
