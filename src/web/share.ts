@@ -17,6 +17,6 @@ export function shareImage(
 ): SharedImage | undefined {
   const shot = series && shareShot(series);
   return shot
-    ? { url: shareUrl(series.slug, shot.photo, shot.colour), alt: shot.photo.alt[language] }
+    ? { url: shareUrl(series.slug, shot.photo, shot.frame), alt: shot.photo.alt[language] }
     : undefined;
 }

@@ -30,7 +30,7 @@ it('pads a photo taken sideways to 1200 by 630 with the colour of its paper', as
   const file = join(wide.subarray(0, 2), exif({ orientation: 6 }), wide.subarray(2));
   const { key } = valueOf(await store.receive(file));
 
-  valueOf(await store.makeShare(key, valueOf(parseColour('#3080c0'))));
+  valueOf(await store.makeShare(key, { colour: valueOf(parseColour('#3080c0')) }));
 
   const stored = await bucket.get(`sizes/${key}/share-3080c0.jpg`);
   const made = new Uint8Array((await stored?.arrayBuffer()) ?? new ArrayBuffer(0));

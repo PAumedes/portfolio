@@ -1,9 +1,8 @@
 /** The files of a photo in R2: the master that was uploaded, and the sizes made from it. */
-import type { Colour } from '../domain/colour';
 import { readJpeg } from '../domain/jpeg';
 import { uprightTurn } from '../domain/orientation';
 import { fail, ok, type Result } from '../domain/result';
-import { SHARE_SIZE } from '../domain/share';
+import { SHARE_SIZE, type Frame } from '../domain/share';
 import { widthsFor } from '../domain/sizes';
 import { masterKey, shareKey, sizeKey, sizesPrefix } from './keys';
 
@@ -37,8 +36,8 @@ export interface PhotoStore {
   receive(bytes: Uint8Array): Promise<Result<Received>>;
   /** Makes the size of one of the widths of a photo, unless it is there already. */
   makeSize(key: string, width: number): Promise<Result<null>>;
-  /** Makes the share image of a photo on `colour`, unless it is there already. */
-  makeShare(key: string, colour: Colour): Promise<Result<null>>;
+  /** Makes the share image of a photo in this frame, unless it is there already. */
+  makeShare(key: string, frame: Frame): Promise<Result<null>>;
   /** A stored photo as it is seen, and the widths still to make; null without a master. */
   inspect(key: string): Promise<Stored | null>;
   /** Removes the master and every size. */
@@ -122,12 +121,12 @@ export function photoStore(bindings: { bucket: R2Bucket; images: ImagesBinding }
       );
     },
 
-    async makeShare(key, colour) {
+    async makeShare(key, frame) {
       const master = await bucket.head(masterKey(key));
       if (!master) return fail(`There is no photo "${key}"`);
       // The whole photo, with the colour of its paper where it does not reach.
-      const wanted = { ...SHARE_SIZE, fit: 'pad', background: colour } as const;
-      return transformed(key, master, shareKey(key, colour), wanted, {
+      const wanted = { ...SHARE_SIZE, fit: 'pad', background: frame.colour } as const;
+      return transformed(key, master, shareKey(key, frame), wanted, {
         format: 'image/jpeg',
         quality: SHARE_QUALITY,
       });

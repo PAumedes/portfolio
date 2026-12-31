@@ -173,8 +173,8 @@ describe('makeShare', () => {
     const { asked, store: faked } = fakeImages();
     const { key } = valueOf(await faked.receive(jpeg(exif({ orientation: 6 }))));
 
-    valueOf(await faked.makeShare(key, colour('#fde9fb')));
-    valueOf(await faked.makeShare(key, colour('#fde9fb')));
+    valueOf(await faked.makeShare(key, { colour: colour('#fde9fb') }));
+    valueOf(await faked.makeShare(key, { colour: colour('#fde9fb') }));
 
     expect(asked).toMatchObject({
       calls: 1,
@@ -188,13 +188,13 @@ describe('makeShare', () => {
     const faked = failing(9422);
     const { key } = valueOf(await faked.receive(jpeg()));
 
-    expect(errorOf(await faked.makeShare(key, colour('#000000')))).toContain('used up');
+    expect(errorOf(await faked.makeShare(key, { colour: colour('#000000') }))).toContain('used up');
   });
 
   it('goes with the photo', async () => {
     const faked = fakeImages().store;
     const { key } = valueOf(await faked.receive(jpeg()));
-    valueOf(await faked.makeShare(key, colour('#000000')));
+    valueOf(await faked.makeShare(key, { colour: colour('#000000') }));
 
     await faked.delete(key);
 

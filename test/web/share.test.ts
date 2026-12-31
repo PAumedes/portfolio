@@ -91,7 +91,7 @@ describe('GET /share/<series>.jpg', () => {
       shareRoute({
         bucket: () => env.PHOTOS,
         store: () => ({ makeShare: () => Promise.resolve({ ok: false, error: 'No more' }) }),
-        shotOf: () => Promise.resolve({ key: 'one', colour: colour('#000000') }),
+        shotOf: () => Promise.resolve({ key: 'one', frame: { colour: colour('#000000') } }),
         prefix: '/share/',
         cache: 'public',
       }),

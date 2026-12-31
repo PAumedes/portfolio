@@ -19,20 +19,20 @@ describe('the picture of a link to a series', () => {
 
     expect(shareShot({ ...series('Lilac'), photos })).toEqual({
       photo: photos[1],
-      colour: '#fde9fb',
+      frame: { colour: '#fde9fb' },
     });
   });
 
   it('takes the colour nearest the middle of a paper that changes', () => {
     const shot = shareShot({ ...series('Grey', { paper: graded }), photos: [photo('one')] });
 
-    expect(shot?.colour).toBe('#222222');
+    expect(shot?.frame.colour).toBe('#222222');
   });
 
   it('takes the paper of the photo where it has its own', () => {
     const photos = [photo('one', { paper: flatPaper(colour('#abcdef')) })];
 
-    expect(shareShot({ ...series('Lilac'), photos })?.colour).toBe('#abcdef');
+    expect(shareShot({ ...series('Lilac'), photos })?.frame.colour).toBe('#abcdef');
   });
 
   it('is none for a series without photos', () => {
