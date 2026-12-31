@@ -46,6 +46,16 @@ export async function load(
   return warnings;
 }
 
+/** Makes the series at `slug` the first of the rack already loaded, as `openingWith` would. */
+export async function openWith(db: D1Database, slug: string): Promise<void> {
+  const series = seriesRepository(db);
+  const rack = await series.listRack();
+  const chosen = rack.find((one) => one.slug === slug);
+  if (!chosen) throw new Error(`There is no series "${slug}" in the rack`);
+  const rest = rack.filter((one) => one !== chosen);
+  value(await series.setRack([chosen, ...rest].map(({ id }) => id)));
+}
+
 /** Stores a file and every size of it, under a new key, so no cache shows an earlier one. */
 async function upload(store: PhotoStore, bytes: Uint8Array, details: SamplePhoto['details']) {
   const { key, width, height, warnings } = value(await store.receive(bytes));

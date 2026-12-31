@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { load } from '../../scripts/sample/load';
+import { load, openWith } from '../../scripts/sample/load';
 import { parseManifest } from '../../scripts/sample/manifest';
 import { seriesRepository } from '../../src/data/series';
 import { settingsRepository } from '../../src/data/settings';
@@ -85,5 +85,25 @@ describe('load', () => {
     const warnings = await load(env.DB, bindings(), data, adobe);
 
     expect(warnings).toEqual([expect.stringMatching(/^a\.jpg: .*Adobe RGB/)]);
+  });
+});
+
+describe('openWith', () => {
+  const rack = async () => (await seriesRepository(env.DB).listRack()).map(({ slug }) => slug);
+  const series = [sample('One'), sample('Two'), sample('Off', { rack: false }), sample('Three')];
+
+  it('puts a series first in a loaded rack, and leaves the rest as they were', async () => {
+    await fill({ series });
+
+    await openWith(env.DB, 'three');
+
+    expect(await rack()).toEqual(['three', 'one', 'two']);
+  });
+
+  it.each(['off', 'none'])('refuses "%s", which is not in the rack', async (slug) => {
+    await fill({ series });
+
+    await expect(openWith(env.DB, slug)).rejects.toThrow(slug);
+    expect(await rack()).toEqual(['one', 'two', 'three']);
   });
 });

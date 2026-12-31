@@ -8,18 +8,33 @@ describe('the arguments of npm run sample', () => {
       folder: null,
       state: '.wrangler/state',
       first: null,
+      copies: [],
     });
     expect(
       valueOf(parseArguments(['--persist-to', 'elsewhere', 'mine', '--first', 'gloss'])),
-    ).toEqual({ folder: 'mine', state: 'elsewhere', first: 'gloss' });
+    ).toEqual({ folder: 'mine', state: 'elsewhere', first: 'gloss', copies: [] });
   });
 
-  it.each([['--remote'], ['--env'], ['--persist-to'], ['--first'], ['one', 'two']])(
-    'refuses %j',
-    (...args: string[]) => {
-      expect(errorOf(parseArguments(args))).not.toBe('');
-    },
-  );
+  it('takes where else to leave what was loaded, as it is or opening with a series', () => {
+    const args = ['--copy', 'one', '--copy-opening', 'gloss', 'two'];
+
+    expect(valueOf(parseArguments(args)).copies).toEqual([
+      { directory: 'one', first: null },
+      { directory: 'two', first: 'gloss' },
+    ]);
+  });
+
+  it.each([
+    ['--remote'],
+    ['--env'],
+    ['--persist-to'],
+    ['--first'],
+    ['--copy'],
+    ['--copy-opening', 'gloss'],
+    ['one', 'two'],
+  ])('refuses %j', (...args: string[]) => {
+    expect(errorOf(parseArguments(args))).not.toBe('');
+  });
 
   it('refuses to reach Cloudflare, saying so', () => {
     expect(errorOf(parseArguments(['mine', '--remote']))).toContain('local');
