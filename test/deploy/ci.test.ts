@@ -20,6 +20,13 @@ const script =
   ] ?? '';
 const GATING = [...script.matchAll(/--project[= ]([\w-]+)/g)].map((found) => found[1] ?? '');
 
+const VERSION =
+  (
+    JSON.parse(readFileSync('package-lock.json', 'utf8')) as {
+      packages: Record<string, { version: string } | undefined>;
+    }
+  ).packages['node_modules/@playwright/test']?.version ?? 'none';
+
 const shards = (name: string) =>
   [...job(name).matchAll(/- \{ project: ([\w-]+), shard: (\d+), of: (\d+) \}/g)].map((found) => ({
     project: found[1] ?? '',
@@ -55,10 +62,15 @@ describe.each([
     expect(lines).not.toContain('continue-on-error');
   });
 
-  it('install their browser with a time limit and a second try', () => {
+  it('run in the image of Playwright, at the version the lock file installs', () => {
     const lines = job(`${gate}-shards`);
-    expect(lines).toContain('run: bash scripts/ci/install-browser.sh ');
+    // Its browsers are those of one version: another would not find them, or find old ones.
+    expect(lines).toContain(`image: mcr.microsoft.com/playwright:v${VERSION}-noble\n`);
     expect(lines).not.toContain('playwright install');
+    // As Playwright asks: shared memory for Chromium, and a home of root's own for Firefox.
+    expect(lines).toContain('options: --ipc=host\n');
+    expect(lines).toContain('HOME: /root\n');
+    expect(lines).toContain('shell: bash\n');
   });
 
   it('leave out no shard and no step', () => {

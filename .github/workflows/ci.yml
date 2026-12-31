@@ -43,6 +43,17 @@ jobs:
   # others add to: here they have a job, and so data, of their own, and need no other project first.
   browser-shards:
     runs-on: ubuntu-latest
+    # Playwright's image holds the browsers and the system packages they need, so that no run
+    # waits on a mirror of Ubuntu. Its tag follows @playwright/test (test/deploy/ci.test.ts).
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --ipc=host
+    env:
+      # Firefox does not start as root with the home the runner gives, which is another user's.
+      HOME: /root
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
@@ -59,7 +70,6 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: bash scripts/ci/install-browser.sh --only-shell chromium
       - run: npm run build:client && npm run build:sample
       - run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.of }} --no-deps
       - uses: actions/upload-artifact@v7
@@ -82,6 +92,17 @@ jobs:
     # Not part of the deploy, which waits for check and browser.
     if: ${{ !inputs.deploying }}
     runs-on: ubuntu-latest
+    # Playwright's image holds the browsers and the system packages they need, so that no run
+    # waits on a mirror of Ubuntu. Its tag follows @playwright/test (test/deploy/ci.test.ts).
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --ipc=host
+    env:
+      # Firefox does not start as root with the home the runner gives, which is another user's.
+      HOME: /root
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
@@ -104,7 +125,6 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: bash scripts/ci/install-browser.sh ${{ matrix.project == 'firefox' && 'firefox' || 'webkit' }}
       - run: npm run build:client && npm run build:sample
       - run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.of }} --no-deps
       - uses: actions/upload-artifact@v7
