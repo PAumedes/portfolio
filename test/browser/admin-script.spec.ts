@@ -3,7 +3,15 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 
 import { ADMIN } from './admin-server';
-import { framesLoaded, newSeries, openPart, picture, seriesWithPhoto, upload } from './admin-pages';
+import {
+  framesLoaded,
+  newSeries,
+  openPart,
+  picture,
+  seriesWithPhoto,
+  toNewPage,
+  upload,
+} from './admin-pages';
 import sharp from 'sharp';
 import { expect, PHONE, test } from './fixtures';
 
@@ -24,7 +32,7 @@ const leave = (page: Page) =>
   page.locator('.topbar').getByRole('link', { name: 'Series', exact: true }).click();
 const listed = (page: Page) => page.getByRole('heading', { level: 1, name: 'Series' });
 const saveAll = async (page: Page) => {
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await toNewPage(page, () => page.getByRole('button', { name: 'Save', exact: true }).click());
   await expect(page.locator('.topbar').getByRole('status')).toHaveText('Saved');
 };
 const chooseOwn = async (page: Page) => {
@@ -481,6 +489,8 @@ test.describe('the focus point', () => {
     await seriesWithPhoto(page, title);
     await page.locator('#sheet a.edit').first().click();
     await expect(page.locator('.picker img')).toBeVisible();
+    // Shown before the script that takes the taps has run.
+    await page.waitForLoadState();
   };
   const place = async (page: Page, across: number, down: number) => {
     const box = await page.locator('.picker img').boundingBox();
@@ -862,16 +872,17 @@ test.describe('the home page inside the editor', () => {
         });
       });
       await seriesWithPhoto(page, `Framed for ${device}`);
-      const frame = page.locator('[data-preview] iframe');
+      const frame = page.locator('[data-preview] iframe:not(.coming)');
 
       await frame.scrollIntoViewIfNeeded();
-      const inside = page.frameLocator('[data-preview] iframe');
+      const inside = page.frameLocator('[data-preview] iframe:not(.coming)');
       await expect(inside.locator('.scene.current')).toBeVisible();
       await expect(inside.locator('.scene.current h2')).toHaveText(`Framed for ${device}`);
-      expect(await inside.locator('html').evaluate(() => [innerWidth, innerHeight])).toEqual([
-        width,
-        height,
-      ]);
+      // Tried again if a newer preview takes the frame's place meanwhile.
+      await expect(async () => {
+        const size = await inside.locator('html').evaluate(() => [innerWidth, innerHeight]);
+        expect(size).toEqual([width, height]);
+      }).toPass();
 
       // All of it shows, within its column, and no wider than the page.
       const [shown, box, column] = await Promise.all([

@@ -1,18 +1,18 @@
 /** `npm run sample`: fills the local database and bucket with series to look at. */
 import { execFileSync } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { cp, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { getPlatformProxy } from 'wrangler';
 import { readJpeg } from '../../src/domain/jpeg';
 import { parseArguments } from './arguments';
 import { BUILT_IN } from './built-in';
 import { drawFigure } from './figures';
-import { load } from './load';
+import { load, openWith } from './load';
 import { openingWith, parseManifest, type Sample } from './manifest';
 
 const arguments_ = parseArguments(process.argv.slice(2));
 if (!arguments_.ok) fail(arguments_.error);
-const { folder, state, first } = arguments_.value;
+const { folder, state, first, copies } = arguments_.value;
 
 const data: unknown =
   folder === null
@@ -44,23 +44,39 @@ execFileSync(
   { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, CI: 'true' } },
 );
 
-// Local bindings only, whatever the configuration says.
-const platform = await getPlatformProxy<{
-  DB: D1Database;
-  PHOTOS: R2Bucket;
-  IMAGES: ImagesBinding;
-}>({ persist: { path: join(state, 'v3') }, remoteBindings: false });
-try {
-  const { DB, PHOTOS, IMAGES } = platform.env;
+await onDatabase(state, async ({ DB, PHOTOS, IMAGES }) => {
   const warnings = await load(DB, { bucket: PHOTOS, images: IMAGES }, parsed.value, (file) => {
     const image = images.get(file);
     return image ? Promise.resolve(image) : Promise.reject(new Error(`No image for ${file}`));
   });
   for (const warning of warnings) console.warn(warning);
-} finally {
-  await platform.dispose();
+});
+
+// Once the first is closed, so that everything is on disk.
+for (const copy of copies) {
+  await rm(copy.directory, { recursive: true, force: true });
+  await cp(state, copy.directory, { recursive: true });
+  const slug = copy.first;
+  if (slug !== null) await onDatabase(copy.directory, ({ DB }) => openWith(DB, slug));
 }
 console.log(`Loaded ${parsed.value.series.length} series and ${images.size} photos locally.`);
+
+/** Local bindings only, whatever the configuration says. */
+async function onDatabase(
+  directory: string,
+  use: (env: { DB: D1Database; PHOTOS: R2Bucket; IMAGES: ImagesBinding }) => Promise<void>,
+): Promise<void> {
+  const platform = await getPlatformProxy<{
+    DB: D1Database;
+    PHOTOS: R2Bucket;
+    IMAGES: ImagesBinding;
+  }>({ persist: { path: join(directory, 'v3') }, remoteBindings: false });
+  try {
+    await use(platform.env);
+  } finally {
+    await platform.dispose();
+  }
+}
 
 async function drawn(sample: Sample, file: string): Promise<Uint8Array> {
   const figures = BUILT_IN.series.flatMap((series) => series.photos);

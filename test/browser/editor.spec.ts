@@ -6,7 +6,7 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { centre, drag, ids } from './admin-drags';
-import { newSeries, openPart, picture, seriesWithPhoto, upload } from './admin-pages';
+import { newSeries, openPart, picture, seriesWithPhoto, toNewPage, upload } from './admin-pages';
 import { ADMIN } from './admin-server';
 import { expect, PHONE, test } from './fixtures';
 
@@ -16,6 +16,9 @@ const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: f
 const status = (page: Page) => page.locator('.topbar .state');
 const save = (page: Page) => page.getByRole('button', { name: 'Save', exact: true });
 const undo = (page: Page) => page.locator('[data-undo]');
+const saveAndLoad = (page: Page) => toNewPage(page, () => save(page).click());
+const publishAndLoad = (page: Page) =>
+  toNewPage(page, () => page.getByRole('button', { name: 'Publish' }).first().click());
 const title = (page: Page) => page.locator('#details').getByLabel('Title', { exact: true });
 const inside = (page: Page) => page.frameLocator('[data-preview] iframe:not(.coming)');
 const panels = (page: Page) => page.locator('[data-panel]:visible');
@@ -203,7 +206,7 @@ test.describe('how saving stands', () => {
 
   test('says of a published series that the site has not changed', async ({ page }) => {
     await seriesWithPhoto(page, 'On the site');
-    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    await publishAndLoad(page);
     await expect(status(page)).toHaveText('Saved');
     await openPart(page, 'Details');
 
@@ -216,7 +219,7 @@ test.describe('how saving stands', () => {
     page,
   }) => {
     await seriesWithPhoto(page, 'Taken off');
-    await page.getByRole('button', { name: 'Publish' }).first().click();
+    await publishAndLoad(page);
     await openPart(page, 'Details');
     const warning = page.getByText('This saves what is on the page too.');
     await expect(page.getByText('Taking it off deletes nothing.')).toBeVisible();
@@ -286,7 +289,7 @@ test.describe('the photos', () => {
     await handles.nth(0).click();
     expect(await ticked(page)).toEqual(['Second', '', 'Opens']);
 
-    await save(page).click();
+    await saveAndLoad(page);
     await expect(status(page)).toHaveText('Saved');
     expect(await ticked(page)).toEqual(['Second', '', 'Opens']);
   });
@@ -328,7 +331,7 @@ test.describe('the photos', () => {
     expect(await ticked(page)).toEqual(two);
 
     await layout('cover');
-    await save(page).click();
+    await saveAndLoad(page);
     await expect(status(page)).toHaveText('Saved');
     await layout('pair');
     expect((await ticked(page)).filter(Boolean)).toEqual(['Opens']);
@@ -550,7 +553,7 @@ test.describe('the credits', () => {
     await fill(1, 'Cy Third', 'Makeup');
     expect(sent).toEqual([]);
 
-    await save(page).click();
+    await saveAndLoad(page);
     await expect(status(page)).toHaveText('Saved');
     expect(await names()).toEqual(['Cy Third', '']);
   });
@@ -619,17 +622,13 @@ test.describe('the preview of what is not saved', () => {
 
   test('masks a single photo by its feather', async ({ page }) => {
     await seriesWithPhoto(page, 'Feathered');
-    const mask = () =>
-      inside(page)
-        .locator('.scene.current .photos img')
-        .first()
-        .evaluate((node) => getComputedStyle(node).maskImage);
     await openPart(page, 'Look');
     await page.getByText('Choose my own colours').click();
 
     await page.getByLabel('Feather').fill('21');
 
-    await expect.poll(mask).toContain('21%');
+    const photo = inside(page).locator('.scene.current .photos img').first();
+    await expect(photo).toHaveCSS('mask-image', /21%/);
   });
 
   test('has the series page too, scrolled by keyboard, where nothing is followed', async ({
@@ -657,8 +656,14 @@ test.describe('the preview of what is not saved', () => {
     await page.keyboard.press('Home');
     await expect.poll(top).toBe(0);
 
-    const box = await inside(page).locator('header a').first().boundingBox();
-    await page.mouse.click((box?.x ?? 0) + 2, (box?.y ?? 0) + 2);
+    // Tried again if a newer preview takes the frame's place meanwhile, as below.
+    let box = { x: 0, y: 0 };
+    await expect(async () => {
+      const found = await inside(page).locator('header a').first().boundingBox();
+      expect(found).not.toBeNull();
+      box = found ?? box;
+    }).toPass();
+    await page.mouse.click(box.x + 2, box.y + 2);
     await page.waitForTimeout(500);
     await expect(inside(page).locator('h1')).toHaveText('Still there');
   });
@@ -671,7 +676,7 @@ test.describe('the preview of what is not saved', () => {
     await openPart(page, 'Details');
     await title(page).fill('Remembered still');
 
-    await save(page).click();
+    await saveAndLoad(page);
 
     await expect(page.getByRole('button', { name: 'Series page', exact: true })).toHaveAttribute(
       'aria-pressed',
@@ -682,11 +687,12 @@ test.describe('the preview of what is not saved', () => {
       'true',
     );
     await expect(inside(page).locator('h1')).toHaveText('Remembered still');
-    expect(
-      await inside(page)
+    await expect(async () => {
+      const width = await inside(page)
         .locator('html')
-        .evaluate(() => innerWidth),
-    ).toBe(390);
+        .evaluate(() => innerWidth);
+      expect(width).toBe(390);
+    }).toPass();
     await expect(page.locator('.previews a:visible')).toHaveCount(2);
   });
 
@@ -859,7 +865,7 @@ test.describe('the bar with text twice as large', () => {
       test(`keeps each word whole and in sight: ${what} at ${width}`, async ({ page }) => {
         await seriesWithPhoto(page, `Large ${what} ${width}`);
         if (published) {
-          await page.getByRole('button', { name: 'Publish' }).first().click();
+          await publishAndLoad(page);
           await expect(status(page)).toHaveText('Saved');
         }
         await page.setViewportSize({ width, height });
@@ -868,6 +874,8 @@ test.describe('the bar with text twice as large', () => {
           document.documentElement.style.fontSize = '32px';
         });
         await title(page).fill('Changed');
+        // The script redraws the bar a moment after the typing.
+        await expect(page.locator('[data-bar]')).toHaveAttribute('data-changed', '');
         await page.evaluate(() => {
           window.scrollTo(0, 0);
         });
@@ -975,7 +983,7 @@ test.describe('the opening while it has not been chosen', () => {
     await expect(page.locator('[data-layout-picture="pair"] img')).toHaveCount(2);
     await expect(status(page)).toHaveText('Saved');
 
-    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    await publishAndLoad(page);
     await expect(status(page)).toHaveText('Saved');
     await openPart(page, 'Photos');
     expect(await marks(page)).toBe('Opens,Second,');
@@ -1017,7 +1025,7 @@ test.describe('the opening while it has not been chosen', () => {
 
     await expect(page.locator('#sheet li')).toHaveCount(3);
     await expect.poll(() => marks(page)).toBe(',Opens,');
-    await save(page).click();
+    await saveAndLoad(page);
     await expect(status(page)).toHaveText('Saved');
     expect(await stored(page)).toBe(',0,');
   });
@@ -1028,7 +1036,7 @@ test.describe('the opening while it has not been chosen', () => {
     await page.reload();
     await openPart(page, 'Look');
     await page.locator('#look [value="pair"]').check();
-    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    await publishAndLoad(page);
     await expect(status(page)).toHaveText('Saved');
     await openPart(page, 'Photos');
 
@@ -1039,7 +1047,7 @@ test.describe('the opening while it has not been chosen', () => {
     await expect(status(page)).toHaveText('Saved');
     await openPart(page, 'Details');
     await title(page).fill('Renamed');
-    await save(page).click();
+    await saveAndLoad(page);
     await expect(status(page)).toHaveText('Saved');
     expect(await stored(page)).toBe(',');
   });
@@ -1062,8 +1070,8 @@ test.describe('Publish on a phone', () => {
     await expect(publish(page)).toHaveCount(0);
     await expect(save(page)).toBeVisible();
     await expect(undo(page)).toBeVisible();
-    await save(page).click();
-    await publish(page).click();
+    await saveAndLoad(page);
+    await toNewPage(page, () => publish(page).click());
     await expect(status(page)).toHaveText('Saved');
     // Published: Save, quiet, is back in its place.
     await expect(publish(page)).toHaveCount(0);

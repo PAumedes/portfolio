@@ -3,7 +3,7 @@
  * admin that runs in every engine (playwright.config.ts).
  */
 import { ADMIN } from './admin-server';
-import { newSeries, openPart, picture } from './admin-pages';
+import { newSeries, openPart, picture, toNewPage } from './admin-pages';
 import { expect, test } from './fixtures';
 
 test.use({ baseURL: ADMIN });
@@ -29,7 +29,8 @@ test('a photo is added by the script, described, and published', async ({ page }
   await expect(page.getByRole('status')).toHaveText('Saved');
   await page.getByRole('link', { name: `All photos of ${title}` }).click();
 
-  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  // The editor says "Saved" before Publish too: going on then would cut the publishing short.
+  await toNewPage(page, () => page.getByRole('button', { name: 'Publish', exact: true }).click());
   await expect(page.locator('.topbar').getByRole('status')).toHaveText('Saved');
   await page.goto(`/en/series/${slug}`);
 

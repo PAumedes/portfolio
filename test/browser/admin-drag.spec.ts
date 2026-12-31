@@ -5,7 +5,7 @@
 import type { CDPSession, Page } from '@playwright/test';
 
 import { centre, drag, ids } from './admin-drags';
-import { newSeries, picture, upload } from './admin-pages';
+import { newSeries, picture, toNewPage, upload } from './admin-pages';
 import { ADMIN } from './admin-server';
 import { expect, PHONE, test } from './fixtures';
 
@@ -33,7 +33,7 @@ test.describe('with a mouse', () => {
     // The drag tapped nothing: what opens by itself follows the order.
     await expect(tapped(page)).toHaveValue('');
     await expect(ticked(page)).toHaveAttribute('value', after[0] ?? '');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await toNewPage(page, () => page.getByRole('button', { name: 'Save', exact: true }).click());
     await expect(page.locator('.topbar').getByRole('status')).toHaveText('Saved');
     expect(await ids(page)).toEqual(after);
   });

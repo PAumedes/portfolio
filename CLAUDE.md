@@ -38,6 +38,9 @@ may fill an upright screen (`phone-photo`). Update this section in each PR.
 | `npm run dev`              | Local server on port 8787, its admin closed                 |
 | `npm run dev:admin`        | The same with the admin open, at `/admin` (local data)      |
 
+CI runs the browser tests in shards: a new Playwright project goes into the matrix of
+`.github/workflows/ci.yml` too.
+
 The browser tests need ports 8788 to 8793, 8893 and 8993 free. `dev:admin` also uses the
 ports 100 and 200 above its own. Where Playwright cannot download Chromium,
 point `PLAYWRIGHT_CHROMIUM_PATH` at one. `npm run dev` does not rebuild `src/client/` on
