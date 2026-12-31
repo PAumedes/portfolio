@@ -55,6 +55,12 @@ describe.each([
     expect(lines).not.toContain('continue-on-error');
   });
 
+  it('install their browser with a time limit and a second try', () => {
+    const lines = job(`${gate}-shards`);
+    expect(lines).toContain('run: bash scripts/ci/install-browser.sh ');
+    expect(lines).not.toContain('playwright install');
+  });
+
   it('leave out no shard and no step', () => {
     const lines = job(`${gate}-shards`);
     expect(lines).not.toMatch(/^\s*exclude:/m);

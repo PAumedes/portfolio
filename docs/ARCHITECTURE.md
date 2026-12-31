@@ -49,7 +49,7 @@ Dependencies point inwards: `web`, `admin`, `data` and `media` may use `domain`;
 
 ## CI
 
-`ci.yml` runs `check`, the Chromium tests in shards (`browser-shards`) and Safari's engine and Firefox's in shards (`engines-shards`, not on a deploy). `browser` and `engines` pass only if all their shards did. The specs of `order` run in a job of their own with `--no-deps`: they need data no other test has added to, not the other tests. `test/deploy/ci.test.ts` fails if a project of Playwright or a shard of one is missing from the matrix. A newer push to a pull request cancels the run it replaces.
+`ci.yml` runs `check`, the Chromium tests in shards (`browser-shards`) and Safari's engine and Firefox's in shards (`engines-shards`, not on a deploy). `browser` and `engines` pass only if all their shards did. The specs of `order` run in a job of their own with `--no-deps`: they need data no other test has added to, not the other tests. `test/deploy/ci.test.ts` fails if a project of Playwright or a shard of one is missing from the matrix. A newer push to a pull request cancels the run it replaces. A shard installs its browser with `scripts/ci/install-browser.sh`, which gives each part a time limit and a second try, as a mirror can stall for minutes; nothing is cached.
 
 ## Deploying
 

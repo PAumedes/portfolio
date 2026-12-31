@@ -59,7 +59,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium
+      - run: bash scripts/ci/install-browser.sh --only-shell chromium
       - run: npm run build:client && npm run build:sample
       - run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.of }} --no-deps
       - uses: actions/upload-artifact@v7
@@ -104,7 +104,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.project == 'firefox' && 'firefox' || 'webkit' }}
+      - run: bash scripts/ci/install-browser.sh ${{ matrix.project == 'firefox' && 'firefox' || 'webkit' }}
       - run: npm run build:client && npm run build:sample
       - run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.of }} --no-deps
       - uses: actions/upload-artifact@v7
