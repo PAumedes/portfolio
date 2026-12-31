@@ -862,16 +862,17 @@ test.describe('the home page inside the editor', () => {
         });
       });
       await seriesWithPhoto(page, `Framed for ${device}`);
-      const frame = page.locator('[data-preview] iframe');
+      const frame = page.locator('[data-preview] iframe:not(.coming)');
 
       await frame.scrollIntoViewIfNeeded();
-      const inside = page.frameLocator('[data-preview] iframe');
+      const inside = page.frameLocator('[data-preview] iframe:not(.coming)');
       await expect(inside.locator('.scene.current')).toBeVisible();
       await expect(inside.locator('.scene.current h2')).toHaveText(`Framed for ${device}`);
-      expect(await inside.locator('html').evaluate(() => [innerWidth, innerHeight])).toEqual([
-        width,
-        height,
-      ]);
+      // Tried again if a newer preview takes the frame's place meanwhile.
+      await expect(async () => {
+        const size = await inside.locator('html').evaluate(() => [innerWidth, innerHeight]);
+        expect(size).toEqual([width, height]);
+      }).toPass();
 
       // All of it shows, within its column, and no wider than the page.
       const [shown, box, column] = await Promise.all([

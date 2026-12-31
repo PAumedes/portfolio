@@ -619,17 +619,13 @@ test.describe('the preview of what is not saved', () => {
 
   test('masks a single photo by its feather', async ({ page }) => {
     await seriesWithPhoto(page, 'Feathered');
-    const mask = () =>
-      inside(page)
-        .locator('.scene.current .photos img')
-        .first()
-        .evaluate((node) => getComputedStyle(node).maskImage);
     await openPart(page, 'Look');
     await page.getByText('Choose my own colours').click();
 
     await page.getByLabel('Feather').fill('21');
 
-    await expect.poll(mask).toContain('21%');
+    const photo = inside(page).locator('.scene.current .photos img').first();
+    await expect(photo).toHaveCSS('mask-image', /21%/);
   });
 
   test('has the series page too, scrolled by keyboard, where nothing is followed', async ({
@@ -657,8 +653,14 @@ test.describe('the preview of what is not saved', () => {
     await page.keyboard.press('Home');
     await expect.poll(top).toBe(0);
 
-    const box = await inside(page).locator('header a').first().boundingBox();
-    await page.mouse.click((box?.x ?? 0) + 2, (box?.y ?? 0) + 2);
+    // Tried again if a newer preview takes the frame's place meanwhile, as below.
+    let box = { x: 0, y: 0 };
+    await expect(async () => {
+      const found = await inside(page).locator('header a').first().boundingBox();
+      expect(found).not.toBeNull();
+      box = found ?? box;
+    }).toPass();
+    await page.mouse.click(box.x + 2, box.y + 2);
     await page.waitForTimeout(500);
     await expect(inside(page).locator('h1')).toHaveText('Still there');
   });
@@ -682,11 +684,12 @@ test.describe('the preview of what is not saved', () => {
       'true',
     );
     await expect(inside(page).locator('h1')).toHaveText('Remembered still');
-    expect(
-      await inside(page)
+    await expect(async () => {
+      const width = await inside(page)
         .locator('html')
-        .evaluate(() => innerWidth),
-    ).toBe(390);
+        .evaluate(() => innerWidth);
+      expect(width).toBe(390);
+    }).toPass();
     await expect(page.locator('.previews a:visible')).toHaveCount(2);
   });
 
